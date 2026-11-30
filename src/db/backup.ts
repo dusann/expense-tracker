@@ -5,12 +5,20 @@ import { isNull } from 'drizzle-orm';
 import { toLocalIso } from '@/lib/dates';
 
 import { notifyDataChanged } from './changes';
-import { categories, expenses, expenseStatuses, recurringExpenses, settings } from './schema';
-import type { Category, Expense, RecurringExpense } from './schema';
+import {
+  categories,
+  expenses,
+  expenseStatuses,
+  recurringExpenses,
+  settings,
+  trips,
+} from './schema';
+import type { Category, Expense, RecurringExpense, Trip } from './schema';
 import type { Db } from './types';
 
 export const BACKUP_APP = 'expense-tracker';
-export const BACKUP_FORMAT = 1;
+/** 2 added trips (F9). Format 1 files still restore (no trips). */
+export const BACKUP_FORMAT = 2;
 
 export type Backup = {
   app: typeof BACKUP_APP;
@@ -20,6 +28,7 @@ export type Backup = {
   settings: Record<string, string>;
   categories: Category[];
   recurringExpenses: RecurringExpense[];
+  trips: Trip[];
   expenses: Expense[];
 };
 
@@ -40,6 +49,7 @@ export function createBackup(db: Db, now = new Date()): Backup {
     ),
     categories: db.select().from(categories).all(),
     recurringExpenses: db.select().from(recurringExpenses).all(),
+    trips: db.select().from(trips).all(),
     expenses: db.select().from(expenses).where(isNull(expenses.deletedAt)).all(),
   };
 }
@@ -81,7 +91,7 @@ export function parseBackup(text: string): Backup {
   if (!isObject(data) || data.app !== BACKUP_APP) {
     throw new InvalidBackupError('Not an Expense Tracker backup');
   }
-  if (data.format !== BACKUP_FORMAT) {
+  if (data.format !== 1 && data.format !== BACKUP_FORMAT) {
     throw new InvalidBackupError(`Backup format ${String(data.format)} isn't supported`);
   }
   if (!str(data.createdAt) || !isObject(data.settings))
@@ -118,8 +128,23 @@ export function parseBackup(text: string): Backup {
       str(r.updatedAt),
   );
   const recurringIds = new Set(recurring.map((r) => r.id));
+  const tripRows =
+    data.format === 1
+      ? []
+      : check<Trip>(
+          data.trips,
+          'trips',
+          (r) =>
+            str(r.id) && str(r.name) && str(r.startedAt) && optStr(r.endedAt) && str(r.createdAt),
+        );
+  const tripIds = new Set(tripRows.map((t) => t.id));
+  // Format 1 expenses have no trip tag.
+  const expenseRows =
+    data.format === 1 && Array.isArray(data.expenses)
+      ? data.expenses.map((e) => (isObject(e) ? { ...e, tripId: null } : e))
+      : data.expenses;
   const rows = check<Expense>(
-    data.expenses,
+    expenseRows,
     'expenses',
     (r) =>
       str(r.id) &&
@@ -132,6 +157,7 @@ export function parseBackup(text: string): Backup {
       ISO.test(r.spentAt as string) &&
       (r.recurringId === null || recurringIds.has(r.recurringId as string)) &&
       optStr(r.recurringMonth) &&
+      (r.tripId === null || tripIds.has(r.tripId as string)) &&
       expenseStatuses.includes(r.status as never) &&
       str(r.createdAt) &&
       str(r.updatedAt) &&
@@ -146,6 +172,7 @@ export function parseBackup(text: string): Backup {
     ) as Record<string, string>,
     categories: cats,
     recurringExpenses: recurring,
+    trips: tripRows,
     expenses: rows,
   };
 }
@@ -169,12 +196,14 @@ export function restoreBackup(db: Db, backup: Backup): void {
   db.transaction((tx) => {
     tx.delete(expenses).run();
     tx.delete(recurringExpenses).run();
+    tx.delete(trips).run();
     tx.delete(categories).run();
     tx.delete(settings).run();
     insertBatched(orderedCategories, (chunk) => tx.insert(categories).values(chunk).run());
     insertBatched(backup.recurringExpenses, (chunk) =>
       tx.insert(recurringExpenses).values(chunk).run(),
     );
+    insertBatched(backup.trips, (chunk) => tx.insert(trips).values(chunk).run());
     insertBatched(backup.expenses, (chunk) => tx.insert(expenses).values(chunk).run());
     const restored = { ...backup.settings, last_backup_at: backup.createdAt };
     tx.insert(settings)

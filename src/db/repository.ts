@@ -7,7 +7,7 @@ import { assertMonthStartDay, type PeriodRange, toLocalIso } from '@/lib/dates';
 import { newId } from '@/lib/id';
 
 import { notifyDataChanged } from './changes';
-import { categories, type Category, type Expense, expenses, settings } from './schema';
+import { categories, type Category, type Expense, expenses, settings, trips } from './schema';
 import type { Db } from './types';
 
 // ---------- Settings ----------
@@ -87,6 +87,8 @@ export type NewExpense = {
   note?: string | null;
   /** Local ISO date-time; defaults to now. */
   spentAt?: string;
+  /** F9 trip tag. */
+  tripId?: string | null;
 };
 
 function assertAmount(amountMinor: number): void {
@@ -111,6 +113,7 @@ export function addExpense(db: Db, input: NewExpense, now = new Date()): Expense
         categoryId: input.categoryId ?? null,
         note: cleanNote(input.note),
         spentAt: input.spentAt ?? stamp,
+        tripId: input.tripId ?? null,
         status: 'confirmed',
         createdAt: stamp,
         updatedAt: stamp,
@@ -125,7 +128,7 @@ export function addExpense(db: Db, input: NewExpense, now = new Date()): Expense
 }
 
 export type ExpensePatch = Partial<
-  Pick<NewExpense, 'amountMinor' | 'categoryId' | 'note' | 'spentAt'>
+  Pick<NewExpense, 'amountMinor' | 'categoryId' | 'note' | 'spentAt' | 'tripId'>
 >;
 
 /**
@@ -144,6 +147,7 @@ export function updateExpense(db: Db, id: string, patch: ExpensePatch, now = new
       ...(patch.categoryId !== undefined && { categoryId: patch.categoryId }),
       ...(patch.note !== undefined && { note: cleanNote(patch.note) }),
       ...(patch.spentAt !== undefined && { spentAt: patch.spentAt }),
+      ...(patch.tripId !== undefined && { tripId: patch.tripId }),
       updatedAt: toLocalIso(now),
     })
     .where(and(eq(expenses.id, id), isNull(expenses.deletedAt)))
@@ -170,9 +174,9 @@ export function restoreExpense(db: Db, id: string): void {
 
 /** Undo for an edit: writes back every editable field exactly as it was (including status). */
 export function restoreExpenseSnapshot(db: Db, snapshot: Expense): void {
-  const { id, amountMinor, categoryId, note, spentAt, status, updatedAt } = snapshot;
+  const { id, amountMinor, categoryId, note, spentAt, status, tripId, updatedAt } = snapshot;
   db.update(expenses)
-    .set({ amountMinor, categoryId, note, spentAt, status, updatedAt })
+    .set({ amountMinor, categoryId, note, spentAt, status, tripId, updatedAt })
     .where(eq(expenses.id, id))
     .run();
   notifyDataChanged();
@@ -222,7 +226,15 @@ const inGroup = (groupId: string | null | undefined) => {
 
 export type ExpenseRow = Pick<
   Expense,
-  'id' | 'amountMinor' | 'currency' | 'note' | 'spentAt' | 'status' | 'categoryId' | 'recurringId'
+  | 'id'
+  | 'amountMinor'
+  | 'currency'
+  | 'note'
+  | 'spentAt'
+  | 'status'
+  | 'categoryId'
+  | 'recurringId'
+  | 'tripId'
 > & {
   /** Name of the category itself (a group or a subcategory). */
   categoryName: string | null;
@@ -230,13 +242,19 @@ export type ExpenseRow = Pick<
   groupName: string | null;
   /** Group colour; null for Uncategorized. */
   color: string | null;
+  /** F9 trip name, if tagged. */
+  tripName: string | null;
 };
+
+/** tripId undefined = any; a string = only that trip's expenses. */
+const inTrip = (tripId: string | undefined) =>
+  tripId === undefined ? undefined : eq(expenses.tripId, tripId);
 
 /** Expenses in a period (not deleted, any status), newest first. */
 export function listExpenses(
   db: Db,
   range: PeriodRange,
-  { groupId, limit }: { groupId?: string | null; limit?: number } = {},
+  { groupId, limit, tripId }: { groupId?: string | null; limit?: number; tripId?: string } = {},
 ): ExpenseRow[] {
   const query = db
     .select({
@@ -248,6 +266,8 @@ export function listExpenses(
       status: expenses.status,
       categoryId: expenses.categoryId,
       recurringId: expenses.recurringId,
+      tripId: expenses.tripId,
+      tripName: trips.name,
       categoryName: categories.name,
       groupId: groups.id,
       groupName: groups.name,
@@ -256,7 +276,8 @@ export function listExpenses(
     .from(expenses)
     .leftJoin(categories, eq(expenses.categoryId, categories.id))
     .leftJoin(groups, eq(groups.id, groupIdExpr))
-    .where(and(isNull(expenses.deletedAt), inRange(range), inGroup(groupId)))
+    .leftJoin(trips, eq(expenses.tripId, trips.id))
+    .where(and(isNull(expenses.deletedAt), inRange(range), inGroup(groupId), inTrip(tripId)))
     .orderBy(desc(expenses.spentAt), desc(expenses.createdAt));
   return limit === undefined ? query.all() : query.limit(limit).all();
 }
@@ -284,7 +305,11 @@ export type GroupTotal = {
 };
 
 /** Per-group totals (subcategories roll up into their group), largest first. */
-export function groupTotals(db: Db, range: PeriodRange): GroupTotal[] {
+export function groupTotals(
+  db: Db,
+  range: PeriodRange,
+  { tripId }: { tripId?: string } = {},
+): GroupTotal[] {
   return db
     .select({
       groupId: groups.id,
@@ -296,7 +321,7 @@ export function groupTotals(db: Db, range: PeriodRange): GroupTotal[] {
     .from(expenses)
     .leftJoin(categories, eq(expenses.categoryId, categories.id))
     .leftJoin(groups, eq(groups.id, groupIdExpr))
-    .where(counted(range))
+    .where(and(counted(range), inTrip(tripId)))
     .groupBy(groups.id)
     .orderBy(desc(sumAmount), asc(groups.sortOrder))
     .all();
@@ -305,13 +330,18 @@ export function groupTotals(db: Db, range: PeriodRange): GroupTotal[] {
 export type DailyTotal = { day: string; totalMinor: number };
 
 /** Totals per calendar day ('YYYY-MM-DD') that has spending, oldest first. */
-export function dailyTotals(db: Db, range: PeriodRange, groupId?: string | null): DailyTotal[] {
+export function dailyTotals(
+  db: Db,
+  range: PeriodRange,
+  groupId?: string | null,
+  tripId?: string,
+): DailyTotal[] {
   const day = sql<string>`substr(${expenses.spentAt}, 1, 10)`;
   return db
     .select({ day, totalMinor: sumAmount })
     .from(expenses)
     .leftJoin(categories, eq(expenses.categoryId, categories.id))
-    .where(and(counted(range), inGroup(groupId)))
+    .where(and(counted(range), inGroup(groupId), inTrip(tripId)))
     .groupBy(day)
     .orderBy(asc(day))
     .all();

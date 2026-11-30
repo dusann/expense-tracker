@@ -169,3 +169,14 @@ export function formatDayMonth(iso: string, locale?: string): string {
     parseLocalIso(iso),
   );
 }
+
+/** '10 Jul – 14 Jul 2026' style span for trips (year shown once, or on both if they differ). */
+export function formatSpan(fromIso: string, toIso: string, locale?: string): string {
+  const from = parseLocalIso(fromIso);
+  const to = parseLocalIso(toIso);
+  const sameYear = from.getFullYear() === to.getFullYear();
+  const short = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const long = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (sameDay(from, to)) return long.format(from);
+  return `${sameYear ? short.format(from) : long.format(from)} – ${long.format(to)}`;
+}

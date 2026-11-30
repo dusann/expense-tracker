@@ -11,6 +11,8 @@ const row = (id: string, spentAt: string): ExpenseRow => ({
   status: 'confirmed',
   categoryId: null,
   recurringId: null,
+  tripId: null,
+  tripName: null,
   categoryName: null,
   groupId: null,
   groupName: null,

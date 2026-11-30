@@ -31,7 +31,7 @@ export function ExpenseRow({
 }: Props) {
   const title = expense.categoryName ?? 'Uncategorized';
   const when = timeOnly ? formatTime(expense.spentAt) : formatWhen(expense.spentAt, now);
-  const meta = expense.note ? `${expense.note} · ${when}` : when;
+  const meta = [expense.note, expense.tripName, when].filter(Boolean).join(' · ');
   const needsAmount = expense.status === 'needs_amount';
   const amount = needsAmount ? 'Add amount' : formatAmount(expense.amountMinor);
 

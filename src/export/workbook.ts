@@ -38,6 +38,8 @@ export type ExportEntry = {
   category: string;
   note: string;
   month: PeriodKey;
+  /** F9 trip name, '' when not on a trip. */
+  trip: string;
 };
 
 export type ExportGroup = {
@@ -165,13 +167,14 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
   const GROUP = range('D');
   const CATEGORY = range('E');
   const MONTH = range('G');
+  const TRIP = range('H');
   const amountHeader = `Amount (${input.currency})`;
   const totalMinor = input.entries.reduce((sum, e) => sum + e.amountMinor, 0);
   const groups = summarize(input);
 
   // ---------- Entries ----------
   const entryRows: (Cell | null)[][] = [
-    ['Date', 'Time', amountHeader, 'Group', 'Category', 'Note', 'Month'].map((h) =>
+    ['Date', 'Time', amountHeader, 'Group', 'Category', 'Note', 'Month', 'Trip'].map((h) =>
       text(h, 'header'),
     ),
     ...input.entries.map((e) => {
@@ -184,6 +187,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
         text(e.category),
         text(e.note),
         text(e.month),
+        text(e.trip),
       ];
     }),
   ];
@@ -255,6 +259,28 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
     `${c}${firstGroupRow}:${c}${Math.max(firstGroupRow, sumRow - 1)}`;
   const top = groups[0];
 
+  /** F9: one row per trip in the period, below the group table (blank row + header first). */
+  function tripRows(): (Cell | null)[][] {
+    const names = [...new Set(input.entries.map((e) => e.trip).filter(Boolean))];
+    if (names.length === 0) return [];
+    const header = sumRow + 2;
+    return [
+      [],
+      ['Trip', amountHeader, '% of total', 'Entries'].map((h) => text(h, 'header')),
+      ...names.map((name, i) => {
+        const r = header + 1 + i;
+        const trip = input.entries.filter((e) => e.trip === name);
+        const tripMinor = trip.reduce((sum, e) => sum + e.amountMinor, 0);
+        return [
+          text(name, 'bold'),
+          formula(`SUMIFS(${AMOUNT},${TRIP},$A${r})`, toUnits(tripMinor), FORMAT.amount),
+          pct(r, tripMinor),
+          formula(`COUNTIFS(${TRIP},$A${r})`, trip.length, FORMAT.count),
+        ];
+      }),
+    ];
+  }
+
   const summaryRows: (Cell | null)[][] = [
     [text('Expense summary', 'title')],
     [text('Period', 'label'), text(input.periodLabel)],
@@ -315,6 +341,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
       ),
       formula(`COUNT(${AMOUNT})`, n, FORMAT.count, 'sum'),
     ],
+    ...tripRows(),
   ];
 
   // ---------- Monthly ----------
@@ -393,9 +420,9 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
       {
         name: 'Entries',
         rows: entryRows,
-        widths: fitWidths(entryRows, [11, 7, 13, 12, 12, 16, 9]),
+        widths: fitWidths(entryRows, [11, 7, 13, 12, 12, 16, 9, 12]),
         freezeHeader: true,
-        autoFilter: `A1:G${last}`,
+        autoFilter: `A1:H${last}`,
       },
     ],
   };

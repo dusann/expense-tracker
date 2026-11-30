@@ -20,6 +20,7 @@ import {
 } from '../repository';
 import { seedIfEmpty } from '../seed';
 import { createTestDb } from '../test-db';
+import { listTrips, startTrip } from '../trips';
 import type { Db } from '../types';
 import { ALL_TIME, periodRange } from '@/lib/dates';
 
@@ -49,6 +50,8 @@ async function usedDatabase(): Promise<Db> {
     addExpense(db, { amountMinor: 999, spentAt: '2026-11-20T10:00:00' }, NOW).id,
     NOW,
   );
+  const trip = startTrip(db, 'Greece 2026', new Date(2026, 10, 28));
+  addExpense(db, { amountMinor: 45000, spentAt: '2026-11-28T20:00:00', tripId: trip.id }, NOW);
   setSetting(db, 'currency', 'EUR');
   setMonthStartDay(db, 1);
   return db;
@@ -63,6 +66,7 @@ const snapshot = (db: Db) => ({
   recurring: recurringOverview(db).monthlyTotalMinor,
   needsAmount: generatedSummary(db, '2026-11').needsAmount.length,
   currency: getSetting(db, 'currency'),
+  trips: listTrips(db).map((t) => [t.name, t.totalMinor, t.count, t.endedAt]),
   lastGenerated: getSetting(db, 'last_generated_month'),
 });
 
@@ -94,6 +98,23 @@ it('rejects files that are not valid backups, leaving data untouched', async () 
   ];
   for (const text of bad) expect(() => parseBackup(text)).toThrow(InvalidBackupError);
   expect(snapshot(db)).toEqual(before);
+});
+
+it('still restores a format 1 backup (before trips)', async () => {
+  const source = await usedDatabase();
+  const v2 = createBackup(source, NOW);
+  const v1 = {
+    ...v2,
+    format: 1,
+    trips: undefined,
+    expenses: v2.expenses.map((e) => ({ ...e, tripId: undefined })),
+  };
+  const fresh = await createTestDb();
+  restoreBackup(fresh, parseBackup(JSON.stringify(v1)));
+  expect(listTrips(fresh)).toEqual([]);
+  expect(periodTotal(fresh, periodRange('2026-11', 1))).toBe(
+    periodTotal(source, periodRange('2026-11', 1)),
+  );
 });
 
 describe('backupIsDue', () => {

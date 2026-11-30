@@ -57,6 +57,16 @@ function App() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="recurring/index" />
             <Stack.Screen name="categories/index" />
+            <Stack.Screen name="trips/index" />
+            <Stack.Screen name="trips/[id]" />
+            <Stack.Screen
+              name="trips/edit"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
             <Stack.Screen
               name="categories/edit"
               options={{

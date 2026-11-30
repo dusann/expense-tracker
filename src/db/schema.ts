@@ -36,6 +36,15 @@ export const recurringExpenses = sqliteTable('recurring_expenses', {
   updatedAt: text('updated_at').notNull(),
 });
 
+/** F9: a trip tags expenses next to their category. ended_at NULL = the active trip. */
+export const trips = sqliteTable('trips', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  startedAt: text('started_at').notNull(),
+  endedAt: text('ended_at'),
+  createdAt: text('created_at').notNull(),
+});
+
 export const expenseStatuses = ['confirmed', 'needs_amount'] as const;
 export type ExpenseStatus = (typeof expenseStatuses)[number];
 
@@ -55,6 +64,8 @@ export const expenses = sqliteTable(
     /** 'YYYY-MM' period key. */
     recurringMonth: text('recurring_month'),
     status: text('status', { enum: expenseStatuses }).notNull().default('confirmed'),
+    /** F9 trip tag; NULL = not on a trip. */
+    tripId: text('trip_id').references(() => trips.id),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
     /** Soft delete, so Undo works. */
@@ -68,6 +79,7 @@ export const expenses = sqliteTable(
       .where(sql`${t.recurringId} IS NOT NULL`),
     index('ix_expenses_spent_at').on(t.spentAt),
     index('ix_expenses_category').on(t.categoryId, t.spentAt),
+    index('ix_expenses_trip').on(t.tripId),
   ],
 );
 
@@ -79,3 +91,4 @@ export const settings = sqliteTable('settings', {
 export type Category = typeof categories.$inferSelect;
 export type RecurringExpense = typeof recurringExpenses.$inferSelect;
 export type Expense = typeof expenses.$inferSelect;
+export type Trip = typeof trips.$inferSelect;

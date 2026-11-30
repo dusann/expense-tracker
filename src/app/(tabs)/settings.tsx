@@ -6,6 +6,7 @@ import {
   CircleDollarSign,
   Download,
   FileSpreadsheet,
+  Plane,
   Repeat,
   Tag,
   Upload,
@@ -23,6 +24,7 @@ import { categoryTree } from '@/db/categories';
 import { getDb } from '@/db/client';
 import { recurringOverview } from '@/db/recurring';
 import { getCurrency, getMonthStartDay, setMonthStartDay, setSetting } from '@/db/repository';
+import { getActiveTrip } from '@/db/trips';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { CURRENCIES } from '@/lib/currencies';
 import { formatDayMonth, ordinal } from '@/lib/dates';
@@ -71,6 +73,7 @@ export default function SettingsScreen() {
     recurring: recurringOverview(db).monthlyTotalMinor,
     currency: getCurrency(db),
     monthStartDay: getMonthStartDay(db),
+    activeTrip: getActiveTrip(db)?.name,
   }));
   const version = Constants.expoConfig?.version ?? '1.0';
 
@@ -88,6 +91,13 @@ export default function SettingsScreen() {
           label="Recurring expenses"
           value={`${formatAmount(data.recurring)} / mo`}
           onPress={() => router.push('/recurring')}
+          divider
+        />
+        <SettingsRow
+          icon={Plane}
+          label="Trips"
+          value={data.activeTrip ?? 'None active'}
+          onPress={() => router.push('/trips')}
           divider
         />
       </SettingsSection>

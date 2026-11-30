@@ -61,6 +61,7 @@ export function loadExport(db: Db, period: ExportPeriod, now = new Date()) {
         category: e.categoryId && e.categoryId !== e.groupId ? (e.categoryName ?? '') : '',
         note: e.note ?? '',
         month: periodKeyFor(parseLocalIso(e.spentAt), monthStartDay),
+        trip: e.tripName ?? '',
       })),
   };
   return { input, fileName: resolved.fileName, label: resolved.label };

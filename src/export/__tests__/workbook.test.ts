@@ -178,6 +178,7 @@ const entry = (
   category,
   note,
   month: spentAt.slice(0, 7),
+  trip: '',
 });
 
 const input: ExportInput = {
@@ -237,7 +238,7 @@ describe('buildWorkbook', () => {
     expect(new Set(ranges.map((r) => r.replace(/[A-Z]\$/g, 'X$')))).toEqual(
       new Set(['Entries!$X$2:$X$10']),
     );
-    expect(sheet(spec, 'Entries').autoFilter).toBe('A1:G10');
+    expect(sheet(spec, 'Entries').autoFilter).toBe('A1:H10');
   });
 
   it('lays out Summary: KPIs, groups by amount with subcategories, Sum = 100%', () => {
@@ -305,6 +306,7 @@ describe('buildWorkbook', () => {
       'Category',
       'Note',
       'Month',
+      'Trip',
     ]);
     expect(rows[8]![0]).toEqual({ v: 46356, z: 'yyyy-mm-dd' });
     expect(rows[8]![1]!.v).toBeCloseTo((14 * 60 + 32) / 1440);
@@ -326,7 +328,33 @@ describe('buildWorkbook', () => {
   it('stays valid with no entries', () => {
     const empty = buildWorkbook({ ...input, entries: [], groups: [], months: ['2026-11'] });
     for (const r of formulaResults(empty)) expect(r.value).toEqual(r.cached);
-    expect(sheet(empty, 'Entries').autoFilter).toBe('A1:G2');
+    expect(sheet(empty, 'Entries').autoFilter).toBe('A1:H2');
+  });
+});
+
+describe('trips', () => {
+  it('adds a Trips table to Summary and a Trip column to Entries', () => {
+    const withTrip = buildWorkbook({
+      ...input,
+      entries: input.entries.map((e) =>
+        e.note === 'Lunch' || e.note === 'Birthday "gift"' ? { ...e, trip: 'Greece 2026' } : e,
+      ),
+    });
+    for (const r of formulaResults(withTrip)) {
+      if (typeof r.cached === 'number') expect(r.value).toBeCloseTo(r.cached, 6);
+      else expect(r.value).toEqual(r.cached);
+    }
+    const summary = sheet(withTrip, 'Summary').rows;
+    expect(summary[22]!.map((c) => c?.v)).toEqual([
+      'Trip',
+      'Amount (RSD)',
+      '% of total',
+      'Entries',
+    ]);
+    expect(valueAt(withTrip, 'Summary', 'A24')).toBe('Greece 2026');
+    expect(valueAt(withTrip, 'Summary', 'B24')).toBe(7950); // 6.800 + 1.150
+    expect(valueAt(withTrip, 'Summary', 'D24')).toBe(2);
+    expect(sheet(withTrip, 'Entries').rows[6]![7]).toEqual({ v: 'Greece 2026' });
   });
 });
 

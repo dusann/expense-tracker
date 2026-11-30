@@ -11,9 +11,11 @@ import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { RecurringCard, shouldShowRecurringCard } from '@/components/RecurringCard';
 import { Screen } from '@/components/Screen';
+import { TripBanner } from '@/components/TripBanner';
 import { backupIsDue } from '@/db/backup';
 import { firstExpenseDay } from '@/db/export';
 import { generatedSummary } from '@/db/recurring';
+import { getActiveTrip, tripSummary } from '@/db/trips';
 import { getCurrency, getSetting, listExpenses, periodTotal } from '@/db/repository';
 import { comparisonRanges, percentChange } from '@/domain/aggregates';
 import { useDbQuery } from '@/hooks/useDbQuery';
@@ -51,6 +53,10 @@ export default function HomeScreen() {
       recurring: generatedSummary(db, key),
       lastBackupAt: getSetting(db, 'last_backup_at'),
       firstDay: firstExpenseDay(db),
+      trip: (() => {
+        const active = getActiveTrip(db);
+        return active ? tripSummary(db, active.id, now) : undefined;
+      })(),
       dayOfPeriod: Math.floor((now.getTime() - parseLocalIso(range.start).getTime()) / 86_400_000),
     };
   });
@@ -94,6 +100,16 @@ export default function HomeScreen() {
           />
         ) : null}
       </Pressable>
+
+      {data.trip ? (
+        <TripBanner
+          id={data.trip.trip.id}
+          name={data.trip.trip.name}
+          totalMinor={data.trip.totalMinor}
+          days={data.trip.days}
+          currency={data.currency}
+        />
+      ) : null}
 
       {isCurrent && shouldShowRecurringCard(data.recurring, data.dayOfPeriod) ? (
         <RecurringCard summary={data.recurring} currency={data.currency} />

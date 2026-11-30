@@ -19,6 +19,7 @@ const spec = buildWorkbook({
       category: '',
       note: 'Maxi',
       month: '2026-11',
+      trip: '',
     },
     {
       spentAt: '2026-11-30T12:10:00',
@@ -27,6 +28,7 @@ const spec = buildWorkbook({
       category: '',
       note: 'Lunch',
       month: '2026-11',
+      trip: '',
     },
   ],
 });
@@ -50,7 +52,7 @@ describe('toXlsx', () => {
   });
 
   it('adds the AutoFilter, number formats, header fill and column widths', () => {
-    expect(xml('xl/worksheets/sheet3.xml')).toContain('<autoFilter ref="A1:G3"');
+    expect(xml('xl/worksheets/sheet3.xml')).toContain('<autoFilter ref="A1:H3"');
     expect(xml('xl/workbook.xml')).toContain('_xlnm._FilterDatabase');
     const styles = xml('xl/styles.xml');
     for (const format of ['yyyy-mm-dd', 'hh:mm', '0.0%']) {

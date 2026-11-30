@@ -34,6 +34,12 @@ const ICONS: Record<string, LucideIcon> = {
   upload: Upload,
 };
 
+const TILE = {
+  recurring: { background: colors.recurringTint, icon: colors.recurringIcon },
+  neutral: { background: colors.neutralTint, icon: colors.textSecondary },
+  brand: { background: colors.selectedTint, icon: colors.primaryText },
+} as const;
+
 export const iconFor = (name: string | null | undefined): LucideIcon =>
   (name && ICONS[name]) || Repeat;
 
@@ -45,8 +51,8 @@ export function IconTile({
 }: {
   icon: string | null | undefined;
   tileSize?: number;
-  /** Violet for recurring items, grey for neutral tiles (e.g. the backup reminder). */
-  tone?: 'recurring' | 'neutral';
+  /** Violet for recurring items, grey for neutral tiles, green for trips. */
+  tone?: 'recurring' | 'neutral' | 'brand';
 }) {
   return (
     <View
@@ -54,14 +60,14 @@ export function IconTile({
         width: tileSize,
         height: tileSize,
         borderRadius: tileSize > size.tile ? radius.tile : radius.segmentItem,
-        backgroundColor: tone === 'recurring' ? colors.recurringTint : colors.neutralTint,
+        backgroundColor: TILE[tone].background,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       {createElement(iconFor(icon), {
         size: 18,
-        color: tone === 'recurring' ? colors.recurringIcon : colors.textSecondary,
+        color: TILE[tone].icon,
         strokeWidth: 1.5,
       })}
     </View>

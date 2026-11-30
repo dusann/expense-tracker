@@ -9,6 +9,7 @@ import { CategoryChip } from '@/components/CategoryChip';
 import { DateField } from '@/components/DateField';
 import { Keypad } from '@/components/Keypad';
 import { Sheet } from '@/components/Sheet';
+import { TripToggle } from '@/components/TripToggle';
 import { getDb } from '@/db/client';
 import {
   addExpense,
@@ -21,6 +22,7 @@ import {
   restoreExpenseSnapshot,
   updateExpense,
 } from '@/db/repository';
+import { getActiveTrip, getTrip } from '@/db/trips';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { useHardwareKeys } from '@/hooks/useHardwareKeys';
 import { toLocalIso } from '@/lib/dates';
@@ -47,10 +49,17 @@ export default function AddExpenseScreen() {
     const category = existing?.categoryId
       ? listCategories(db, { includeArchived: true }).find((c) => c.id === existing.categoryId)
       : undefined;
+    // F9: a new expense joins the active trip by default; an existing one keeps its own trip.
+    const trip = existing
+      ? existing.tripId
+        ? getTrip(db, existing.tripId)
+        : undefined
+      : getActiveTrip(db);
     return {
       existing,
       groupId: category ? (category.parentId ?? category.id) : null,
       currency: getCurrency(db),
+      trip,
     };
   });
   const { existing, currency } = initial;
@@ -61,6 +70,8 @@ export default function AddExpenseScreen() {
   const [note, setNote] = useState(existing?.note ?? '');
   const [now] = useState(() => new Date());
   const [spentAt, setSpentAt] = useState<string | null>(existing?.spentAt ?? null);
+  const [onTrip, setOnTrip] = useState(initial.trip !== undefined);
+  const tripId = onTrip && initial.trip ? initial.trip.id : null;
 
   const amountMinor = parseAmountInput(input);
   const canSave = amountMinor !== null && amountMinor > 0;
@@ -78,6 +89,7 @@ export default function AddExpenseScreen() {
         categoryId,
         note,
         spentAt: spentAt ?? existing.spentAt,
+        tripId,
       });
       close();
       showToast({
@@ -87,7 +99,13 @@ export default function AddExpenseScreen() {
       });
     } else {
       // An untouched date means "now" at the moment of saving.
-      const row = addExpense(db, { amountMinor, categoryId, note, spentAt: spentAt ?? undefined });
+      const row = addExpense(db, {
+        amountMinor,
+        categoryId,
+        note,
+        spentAt: spentAt ?? undefined,
+        tripId,
+      });
       close();
       showToast({
         message: `Saved ${formatAmount(row.amountMinor)} ${currency}`,
@@ -179,6 +197,9 @@ export default function AddExpenseScreen() {
               />
             ))}
           </ScrollView>
+          {initial.trip ? (
+            <TripToggle name={initial.trip.name} value={onTrip} onChange={setOnTrip} />
+          ) : null}
         </View>
 
         <View style={styles.fields}>
