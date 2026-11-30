@@ -1,8 +1,8 @@
-// Settings (06-settings.png). Rows appear as their features land: Recurring expenses (M5);
-// categories, preferences, export and backup follow in M6–M7.
+// Settings (06-settings.png). Rows appear as their features land: Recurring expenses (M5),
+// Export to Excel (M6); categories, preferences and backup follow in M7.
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Repeat } from 'lucide-react-native';
+import { FileSpreadsheet, Repeat } from 'lucide-react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { Screen } from '@/components/Screen';
@@ -24,6 +24,13 @@ export default function SettingsScreen() {
           label="Recurring expenses"
           value={`${formatAmount(overview.monthlyTotalMinor)} / mo`}
           onPress={() => router.push('/recurring')}
+        />
+      </SettingsSection>
+      <SettingsSection label="Data">
+        <SettingsRow
+          icon={FileSpreadsheet}
+          label="Export to Excel"
+          onPress={() => router.push('/export')}
         />
       </SettingsSection>
       <Text style={styles.version}>Version {version} · Data stays on this phone</Text>

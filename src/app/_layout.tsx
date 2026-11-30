@@ -65,6 +65,14 @@ function App() {
               }}
             />
             <Stack.Screen
+              name="export"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
               name="add"
               options={{
                 presentation: 'transparentModal',

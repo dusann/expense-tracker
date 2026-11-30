@@ -42,3 +42,6 @@ yarn-error.*
 
 # starter kit archive (contents already unpacked into docs/ and design/)
 expense-tracker-claude-code.zip
+
+# Sample exports for checking in Excel (not committed)
+exports/

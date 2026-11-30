@@ -20,4 +20,14 @@ config.server.enhanceMiddleware = (middleware, metroServer) => {
   };
 };
 
+// xlsx-js-style requires a 470 KB codepage table it only needs for legacy formats; we only write
+// .xlsx (UTF-8), so resolve it to an empty module.
+const resolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === './cpexcel.js' && context.originModulePath.includes('xlsx-js-style')) {
+    return { type: 'empty' };
+  }
+  return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+};
+
 module.exports = config;

@@ -1,7 +1,7 @@
 import { Calendar } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatWhen } from '@/lib/dates';
+import { formatWhen, parseLocalIso } from '@/lib/dates';
 import { colors, radius, size, space, type } from '@/theme/tokens';
 
 /** Props shared by every platform's DateField. */
@@ -10,15 +10,33 @@ export type DateFieldProps = {
   value: string;
   onChange: (value: string) => void;
   now: Date;
+  /** 'date' picks a day only (value at 00:00). Default 'datetime'. */
+  mode?: 'datetime' | 'date';
+  /** Field label; default 'Date'. */
+  label?: string;
+};
+
+/** 'Nov 30' this year, 'Dec 31, 2025' otherwise — short enough for two fields side by side. */
+const dateOnly = (iso: string, now: Date) => {
+  const date = parseLocalIso(iso);
+  return new Intl.DateTimeFormat(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
+  }).format(date);
 };
 
 /** The visible field: calendar icon + "Today, 14:32". Platform files add the picker. */
-export function DateFieldFace({ value, now }: Pick<DateFieldProps, 'value' | 'now'>) {
+export function DateFieldFace({
+  value,
+  now,
+  mode = 'datetime',
+}: Pick<DateFieldProps, 'value' | 'now' | 'mode'>) {
   return (
     <View style={styles.face}>
       <Calendar size={size.iconSmall} color={colors.textSecondary} strokeWidth={1.5} />
       <Text style={styles.text} numberOfLines={1}>
-        {formatWhen(value, now, { withTime: 'always' })}
+        {mode === 'date' ? dateOnly(value, now) : formatWhen(value, now, { withTime: 'always' })}
       </Text>
     </View>
   );

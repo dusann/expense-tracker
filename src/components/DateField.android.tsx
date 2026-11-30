@@ -6,7 +6,13 @@ import { parseLocalIso, toLocalIso } from '@/lib/dates';
 
 import { DateFieldFace, type DateFieldProps, dateFieldStyles } from './DateField.shared';
 
-export function DateField({ value, onChange, now }: DateFieldProps) {
+export function DateField({
+  value,
+  onChange,
+  now,
+  mode = 'datetime',
+  label = 'Date',
+}: DateFieldProps) {
   const pick = () => {
     const current = parseLocalIso(value);
     DateTimePickerAndroid.open({
@@ -15,6 +21,10 @@ export function DateField({ value, onChange, now }: DateFieldProps) {
       maximumDate: now,
       onChange: (dateEvent, date) => {
         if (dateEvent.type !== 'set' || !date) return;
+        if (mode === 'date') {
+          onChange(toLocalIso(new Date(date.getFullYear(), date.getMonth(), date.getDate())));
+          return;
+        }
         DateTimePickerAndroid.open({
           value: current,
           mode: 'time',
@@ -32,9 +42,9 @@ export function DateField({ value, onChange, now }: DateFieldProps) {
 
   return (
     <View style={dateFieldStyles.wrap}>
-      <Text style={dateFieldStyles.label}>Date</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Change date" onPress={pick}>
-        <DateFieldFace value={value} now={now} />
+      <Text style={dateFieldStyles.label}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, change`} onPress={pick}>
+        <DateFieldFace value={value} now={now} mode={mode} />
       </Pressable>
     </View>
   );

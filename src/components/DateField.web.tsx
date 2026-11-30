@@ -1,4 +1,4 @@
-// Web: an invisible <input type="datetime-local"> over the field opens the browser's picker.
+// Web: an invisible <input type="datetime-local"> (or "date") over the field opens the browser's picker.
 import type { ChangeEvent, MouseEvent } from 'react';
 import { Text, View } from 'react-native';
 
@@ -17,20 +17,29 @@ const overlay = {
   padding: 0,
 } as const;
 
-export function DateField({ value, onChange, now }: DateFieldProps) {
+export function DateField({
+  value,
+  onChange,
+  now,
+  mode = 'datetime',
+  label = 'Date',
+}: DateFieldProps) {
+  const dateOnly = mode === 'date';
+  const width = dateOnly ? 10 : 16;
   return (
     <View style={dateFieldStyles.wrap}>
-      <Text style={dateFieldStyles.label}>Date</Text>
+      <Text style={dateFieldStyles.label}>{label}</Text>
       <View>
-        <DateFieldFace value={value} now={now} />
+        <DateFieldFace value={value} now={now} mode={mode} />
         <input
-          type="datetime-local"
-          aria-label="Change date"
-          value={value.slice(0, 16)}
-          max={toLocalIso(now).slice(0, 16)}
+          type={dateOnly ? 'date' : 'datetime-local'}
+          aria-label={`${label}, change`}
+          value={value.slice(0, width)}
+          max={toLocalIso(now).slice(0, width)}
           onClick={(e: MouseEvent<HTMLInputElement>) => e.currentTarget.showPicker?.()}
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
-            if (e.target.value) onChange(`${e.target.value}:00`);
+            if (e.target.value)
+              onChange(dateOnly ? `${e.target.value}T00:00:00` : `${e.target.value}:00`);
           }}
           style={overlay}
         />

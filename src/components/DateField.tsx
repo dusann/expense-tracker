@@ -8,27 +8,37 @@ import { colors, radius, size, space, type } from '@/theme/tokens';
 
 import { DateFieldFace, type DateFieldProps, dateFieldStyles } from './DateField.shared';
 
-export function DateField({ value, onChange, now }: DateFieldProps) {
+export function DateField({
+  value,
+  onChange,
+  now,
+  mode = 'datetime',
+  label = 'Date',
+}: DateFieldProps) {
   const [open, setOpen] = useState(false);
   return (
     <View style={dateFieldStyles.wrap}>
-      <Text style={dateFieldStyles.label}>Date</Text>
+      <Text style={dateFieldStyles.label}>{label}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Change date"
+        accessibilityLabel={`${label}, change`}
         onPress={() => setOpen(true)}
       >
-        <DateFieldFace value={value} now={now} />
+        <DateFieldFace value={value} now={now} mode={mode} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.scrim} onPress={() => setOpen(false)} accessibilityLabel="Close">
           <Pressable style={styles.panel}>
             <DateTimePicker
               value={parseLocalIso(value)}
-              mode="datetime"
+              mode={mode}
               display="spinner"
               maximumDate={now}
-              onChange={(_event, date) => date && onChange(toLocalIso(date))}
+              onChange={(_event, date) => {
+                if (!date) return;
+                if (mode === 'date') date.setHours(0, 0, 0, 0);
+                onChange(toLocalIso(date));
+              }}
             />
             <Pressable
               accessibilityRole="button"
