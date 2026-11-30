@@ -19,7 +19,8 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | D1 Device checkpoint | Waiting on phone checks (you) | — |
 | M5 Recurring expenses | Done | Web, Jest router tests |
 | M6 Excel export | Done (Excel check: you) | Web download, Jest incl. formula evaluation |
-| M7–M8 | To do | — |
+| M7 Settings | Done | Web, Jest incl. backup round trip |
+| M8 | To do | — |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
   iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
@@ -87,6 +88,7 @@ Catch platform problems now, before M5–M8 build on top of them.
 - [ ] **(you)** Date picker: Android shows a date dialog, then a time dialog; iOS shows the spinner sheet
 - [ ] **(you)** Recurring (M5): set the phone's date to next month and reopen the app; the month's items appear once, with no duplicates on a second reopen
 - [ ] **(you)** Excel export on the phone (M6): Settings → Export to Excel → share sheet opens with the .xlsx; it opens in Excel or Numbers
+- [ ] **(you)** Backup on the phone (M7): Back up to file → save it; Restore from backup → pick it → data matches
 - [ ] **(you)** Swipe-to-delete on touch inside the scrolling Entries list (only tested with synthetic mouse events so far); vertical scrolling still works
 - [ ] **(you)** Sheet: Android back button and grabber swipe close it; toast sits above Add expense and the tab bar with real safe areas
 - [ ] Fix what fails; note anything deferred in the polish backlog below
@@ -124,14 +126,17 @@ Spike result: xlsx-js-style can't freeze panes, so the zip is post-processed wit
 Excel: `exports/expenses_2026-10-01_2026-11-30.xlsx`, not committed.)
 
 ## M7 · Settings (2 days)
-- [ ] Manage categories — **no mockup in the kit** (Q1). Proposed: list grouped by group, add/rename in a sheet, recolour groups from a fixed palette, reorder with up/down buttons (accessible, works on web), archive. Names unique within a parent (repository, per §4)
-- [ ] Currency (Q5) and Month starts on (1–28) pickers; Settings rows show the current values; changing the month start re-groups everything
-- [ ] Back up to file: JSON with a format version (categories, recurring, expenses, settings); native share sheet, web download; sets `last_backup_at`
-- [ ] Restore from backup: pick a file (expo-document-picker on native, file input on web), validate, confirm (replaces all data), restore in one transaction with batched inserts. Round-trip test in Jest: totals identical
-- [ ] Backup reminder when the last backup is over 30 days old (placement not designed; proposed: a Home card like the recurring one)
-- [ ] Version line "Version 1.0 · Data stays on this phone"
+- [x] Manage categories — **no mockup in the kit** (Q1). Proposed: list grouped by group, add/rename in a sheet, recolour groups from a fixed palette, reorder with up/down buttons (accessible, works on web), archive. Names unique within a parent (repository, per §4)
+- [x] Currency (Q5) and Month starts on (1–28) pickers; Settings rows show the current values; changing the month start re-groups everything
+- [x] Back up to file: JSON with a format version (categories, recurring, expenses, settings); native share sheet, web download; sets `last_backup_at`
+- [x] Restore from backup: pick a file (expo-document-picker on native, file input on web), validate, confirm (replaces all data), restore in one transaction with batched inserts. Round-trip test in Jest: totals identical
+- [x] Backup reminder when the last backup is over 30 days old (placement not designed; proposed: a Home card like the recurring one)
+- [x] Version line "Version 1.0 · Data stays on this phone"
 
 **Done when:** matches `06-settings.png`; a backup restored on a fresh install reproduces all totals.
+(Done 30 Nov 2026 on web + Jest; the round-trip test restores into a fresh install and compares every total.
+Built as proposed for Q1, Q5: Manage categories from existing components, currency relabels only. The backup
+reminder is a Home card; tapping it backs up. Restore is the one action with a confirmation, since it can't be undone.)
 
 ## M8 · Polish and install (1.5 days)
 - [ ] App icon, adaptive icon and splash (the kit has no artwork — Q3)
@@ -158,3 +163,7 @@ Excel: `exports/expenses_2026-10-01_2026-11-30.xlsx`, not committed.)
 - **Q4 [M8]** Web: a real deployment (hosting, persistent storage) or a development convenience only?
 - **Q5 [M7]** Currency: pick from a short list (RSD, EUR, USD, …); changing it relabels amounts without converting them. OK?
 - **Q6 [M5]** Recurring edit sheet: Pause as a toggle row and Delete as a header icon (like the expense sheet), as proposed?
+- **Q7 [new, before M8]** Travel / vacation mode (your request, 30 Nov): while a trip is active, new expenses
+  default to it; they count in the month as usual, plus a per-trip summary. Not in REQUIREMENTS.md yet. Open:
+  is a trip a *category* (expenses filed under Trips → "Greece 2026"), or a *tag* next to the normal category
+  (an expense is both Food/Home and Greece 2026, so the trip shows a by-category breakdown)?

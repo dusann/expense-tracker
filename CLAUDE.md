@@ -106,7 +106,10 @@ src/
     export.tsx                Export to Excel sheet (modal)
     recurring/index.tsx       Recurring expenses (template), pushed over the tabs (no tab bar)
     recurring/edit.tsx        New / edit recurring expense sheet (modal; ?id= edits)
-  db/          schema.ts, client.ts (getDb), repository.ts (sync), recurring.ts, seed.ts, useDatabaseReady.ts,
+    categories/index.tsx      Manage categories (pushed), categories/edit.tsx (sheet)
+    export.tsx                Export to Excel sheet (modal)
+  db/          schema.ts, client.ts (getDb), repository.ts (sync), recurring.ts, categories.ts, backup.ts,
+               export.ts, seed.ts, useDatabaseReady.ts,
                test-db.ts (sql.js in-memory DB with the real migrations, for tests)
   domain/      recurring.ts (monthly generation), aggregates.ts
   export/      workbook.ts (pure builder, tested with a formula evaluator), xlsx.ts, period.ts, exportWorkbook.ts
