@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppFrame } from '@/components/AppFrame';
 import { ToastHost } from '@/components/ToastHost';
 import { useDatabaseReady } from '@/db/useDatabaseReady';
+import { useRecurringOnForeground } from '@/hooks/useRecurringOnForeground';
 import { fontAssets } from '@/theme/fonts';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
 }
 
 function App() {
+  useRecurringOnForeground();
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>

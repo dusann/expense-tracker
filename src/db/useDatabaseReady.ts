@@ -5,18 +5,20 @@ import { Platform } from 'react-native';
 import migrations from '../../drizzle/migrations';
 
 import { openAppDatabase } from './client';
+import { generateRecurring } from './recurring';
 import { purgeDeleted } from './repository';
 import { seedIfEmpty } from './seed';
 
 let startup: Promise<void> | undefined;
 
-/** Open, migrate, first-launch seed and the 30-day purge — once per app process. */
+/** Open, migrate, first-launch seed, the 30-day purge and recurring generation — once per process. */
 function prepareDatabase(): Promise<void> {
   startup ??= (async () => {
     const db = await openAppDatabase();
     await migrate(db, migrations);
     seedIfEmpty(db);
     purgeDeleted(db);
+    generateRecurring(db);
     if (__DEV__ && Platform.OS === 'web') (await import('@/dev/devHandle')).installDevHandle();
   })();
   return startup;
