@@ -3,14 +3,18 @@ import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { runBackup } from '@/backup/actions';
+import { BackupReminderCard } from '@/components/BackupReminderCard';
 import { PrimaryButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { RecurringCard, shouldShowRecurringCard } from '@/components/RecurringCard';
 import { Screen } from '@/components/Screen';
+import { backupIsDue } from '@/db/backup';
+import { firstExpenseDay } from '@/db/export';
 import { generatedSummary } from '@/db/recurring';
-import { getCurrency, listExpenses, periodTotal } from '@/db/repository';
+import { getCurrency, getSetting, listExpenses, periodTotal } from '@/db/repository';
 import { comparisonRanges, percentChange } from '@/domain/aggregates';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { useSelectedPeriod } from '@/hooks/useSelectedPeriod';
@@ -31,6 +35,7 @@ export default function HomeScreen() {
   const now = new Date();
   const { key, isCurrent, monthStartDay, goTo } = useSelectedPeriod(now);
   const setDashboardView = useUiStore((s) => s.setDashboardView);
+  const showToast = useUiStore((s) => s.showToast);
 
   const data = useDbQuery((db) => {
     const range = periodRange(key, monthStartDay);
@@ -44,6 +49,8 @@ export default function HomeScreen() {
       compare,
       recent: listExpenses(db, range, { limit: RECENT_COUNT }),
       recurring: generatedSummary(db, key),
+      lastBackupAt: getSetting(db, 'last_backup_at'),
+      firstDay: firstExpenseDay(db),
       dayOfPeriod: Math.floor((now.getTime() - parseLocalIso(range.start).getTime()) / 86_400_000),
     };
   });
@@ -90,6 +97,24 @@ export default function HomeScreen() {
 
       {isCurrent && shouldShowRecurringCard(data.recurring, data.dayOfPeriod) ? (
         <RecurringCard summary={data.recurring} currency={data.currency} />
+      ) : null}
+
+      {isCurrent && backupIsDue(data.lastBackupAt, data.firstDay, now) ? (
+        <BackupReminderCard
+          daysSinceBackup={
+            data.lastBackupAt
+              ? Math.floor(
+                  (now.getTime() - parseLocalIso(data.lastBackupAt).getTime()) / 86_400_000,
+                )
+              : null
+          }
+          onPress={() =>
+            runBackup().then(
+              (fileName) => showToast({ message: `Backed up to ${fileName}` }),
+              (error: unknown) => showToast({ message: `Backup failed: ${String(error)}` }),
+            )
+          }
+        />
       ) : null}
 
       <Card>

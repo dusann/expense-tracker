@@ -9,9 +9,10 @@ const variants = {
     label: 'Varies',
   },
   paused: { backgroundColor: colors.neutralTint, color: colors.textSecondary, label: 'Paused' },
+  archived: { backgroundColor: colors.neutralTint, color: colors.textSecondary, label: 'Archived' },
 } as const;
 
-/** Small pill: "Varies" (violet) or "Paused" (neutral). */
+/** Small pill: "Varies" (violet), "Paused" or "Archived" (neutral). */
 export function Tag({ variant }: { variant: keyof typeof variants }) {
   const v = variants[variant];
   return (

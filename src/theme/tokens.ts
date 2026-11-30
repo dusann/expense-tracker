@@ -31,7 +31,23 @@ export const colors = {
   toastText: '#FFFFFF',
   toastAction: '#9FD3B4',
   onDestructive: '#FFFFFF',
+  /** Inline form errors (≥ 4.5:1 on white). */
+  error: '#B42318',
 } as const;
+
+/** Colours offered when recolouring or adding a group (the six seeds first). */
+export const groupPalette = [
+  '#7C5CD6',
+  '#F08C3A',
+  '#2F9E5B',
+  '#E05297',
+  '#14A3B8',
+  '#A3ACA8',
+  '#3E7BD9',
+  '#D64545',
+  '#C9A227',
+  '#8A6A4F',
+] as const;
 
 /** Default group colours; stored on the group row in the DB, these are the seeds. */
 export const groupColors = {

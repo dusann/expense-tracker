@@ -8,6 +8,7 @@ import {
   Plane,
   Receipt,
   Repeat,
+  Upload,
   ShoppingBasket,
   Utensils,
   Zap,
@@ -30,18 +31,22 @@ const ICONS: Record<string, LucideIcon> = {
   gift: Gift,
   plane: Plane,
   'more-horizontal': Ellipsis,
+  upload: Upload,
 };
 
 export const iconFor = (name: string | null | undefined): LucideIcon =>
   (name && ICONS[name]) || Repeat;
 
-/** Violet rounded tile with a category icon (Recurring screens). */
+/** Rounded tile with a category icon: violet on Recurring screens, grey when neutral. */
 export function IconTile({
   icon,
   tileSize = size.tile,
+  tone = 'recurring',
 }: {
   icon: string | null | undefined;
   tileSize?: number;
+  /** Violet for recurring items, grey for neutral tiles (e.g. the backup reminder). */
+  tone?: 'recurring' | 'neutral';
 }) {
   return (
     <View
@@ -49,12 +54,16 @@ export function IconTile({
         width: tileSize,
         height: tileSize,
         borderRadius: tileSize > size.tile ? radius.tile : radius.segmentItem,
-        backgroundColor: colors.recurringTint,
+        backgroundColor: tone === 'recurring' ? colors.recurringTint : colors.neutralTint,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {createElement(iconFor(icon), { size: 18, color: colors.recurringIcon, strokeWidth: 1.5 })}
+      {createElement(iconFor(icon), {
+        size: 18,
+        color: tone === 'recurring' ? colors.recurringIcon : colors.textSecondary,
+        strokeWidth: 1.5,
+      })}
     </View>
   );
 }

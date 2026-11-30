@@ -1,12 +1,11 @@
 // F7 Dashboard · History: last 12 months as bars with the monthly average, month list with change.
-import { ArrowDownRight, ArrowUpRight, Check, ChevronDown } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BarChart } from '@/components/BarChart';
 import { Card } from '@/components/Card';
-import { GroupDot } from '@/components/GroupDot';
-import { Sheet } from '@/components/Sheet';
+import { OptionSheet } from '@/components/OptionSheet';
 import { getCurrency, listGroups, periodTotal } from '@/db/repository';
 import { lastPeriods, monthlyAverage, percentChange } from '@/domain/aggregates';
 import { useDbQuery } from '@/hooks/useDbQuery';
@@ -144,38 +143,17 @@ export function HistoryView() {
         })}
       </Card>
 
-      <Modal
+      <OptionSheet
         visible={pickerOpen}
-        transparent
-        animationType="none"
-        onRequestClose={() => setPickerOpen(false)}
-      >
-        <Sheet title="Category" onClose={() => setPickerOpen(false)}>
-          <View>
-            {[{ id: null, name: 'All categories', color: undefined }, ...groups].map((g) => {
-              const selected = g.id === groupId;
-              return (
-                <Pressable
-                  key={g.id ?? 'all'}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    setGroupId(g.id);
-                    setPickerOpen(false);
-                  }}
-                  style={({ pressed }) => [styles.option, pressed && styles.pressed]}
-                >
-                  {g.color !== undefined ? <GroupDot color={g.color} /> : null}
-                  <Text style={styles.optionText}>{g.name}</Text>
-                  {selected ? (
-                    <Check size={size.icon} color={colors.primaryText} strokeWidth={1.5} />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </Sheet>
-      </Modal>
+        title="Category"
+        options={[
+          { value: null, label: 'All categories' },
+          ...groups.map((g) => ({ value: g.id as string | null, label: g.name, color: g.color })),
+        ]}
+        value={groupId}
+        onSelect={setGroupId}
+        onClose={() => setPickerOpen(false)}
+      />
     </>
   );
 }
@@ -222,11 +200,4 @@ const styles = StyleSheet.create({
   change: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   changeText: { ...type.smallNumber, color: colors.textSecondary },
   amount: { ...type.rowAmount, color: colors.text, width: size.amountColumn, textAlign: 'right' },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    minHeight: size.buttonPrimary,
-  },
-  optionText: { ...type.rowTitle, color: colors.text, flex: 1 },
 });
