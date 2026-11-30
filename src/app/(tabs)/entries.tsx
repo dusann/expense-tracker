@@ -1,8 +1,15 @@
 // F3 Entries: every expense, newest first, grouped by day with day totals. Filter by group via
 // chips (or /entries?group=<id>). Tap a row to edit; swipe left to delete, with Undo.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ScrollView,
+  type ScrollViewInstance,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryChip } from '@/components/CategoryChip';
@@ -35,11 +42,23 @@ export default function EntriesScreen() {
 
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Keep the selected filter chip in view (e.g. when opened filtered from the Dashboard).
+  const chipScroll = useRef<ScrollViewInstance>(null);
+  const chipX = useRef(new Map<string, number>());
+  const revealChip = (id: string | undefined) => {
+    const x = id ? chipX.current.get(id) : 0;
+    if (x !== undefined)
+      chipScroll.current?.scrollTo({ x: Math.max(0, x - space.screenX), animated: true });
+  };
+  useEffect(() => revealChip(groupId), [groupId]);
   const now = new Date();
 
   const groups = useDbQuery(listGroups);
   const data = useDbQuery((db) => ({
-    rows: listExpenses(db, ALL_TIME, { groupId, limit }),
+    // Page by page: one big result would hit web's ~1 MB cap on sync reads.
+    rows: Array.from({ length: limit / PAGE_SIZE }, (_, page) =>
+      listExpenses(db, ALL_TIME, { groupId, limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
+    ).flat(),
     totals: dailyTotals(db, ALL_TIME, groupId),
     currency: getCurrency(db),
   }));
@@ -68,6 +87,7 @@ export default function EntriesScreen() {
         Entries
       </Text>
       <ScrollView
+        ref={chipScroll}
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.chipScroll}
@@ -75,13 +95,20 @@ export default function EntriesScreen() {
       >
         <CategoryChip label="All" selected={!groupId} onPress={() => selectGroup(undefined)} />
         {groups.map((g) => (
-          <CategoryChip
+          <View
             key={g.id}
-            label={g.name}
-            color={g.color}
-            selected={g.id === groupId}
-            onPress={() => selectGroup(g.id === groupId ? undefined : g.id)}
-          />
+            onLayout={(e) => {
+              chipX.current.set(g.id, e.nativeEvent.layout.x);
+              if (g.id === groupId) revealChip(g.id);
+            }}
+          >
+            <CategoryChip
+              label={g.name}
+              color={g.color}
+              selected={g.id === groupId}
+              onPress={() => selectGroup(g.id === groupId ? undefined : g.id)}
+            />
+          </View>
         ))}
       </ScrollView>
     </View>

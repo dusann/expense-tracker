@@ -22,6 +22,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
+            hitSlop={{
+              top: (size.touch - size.segment) / 2,
+              bottom: (size.touch - size.segment) / 2,
+            }}
             style={[styles.item, active && styles.active]}
           >
             <Text style={active ? styles.labelActive : styles.label}>{option.label}</Text>

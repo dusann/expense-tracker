@@ -1,5 +1,7 @@
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { useEffect, useState } from 'react';
+
+import { requestPersistentStorage } from '@/lib/persistStorage';
 import { Platform } from 'react-native';
 
 import migrations from '../../drizzle/migrations';
@@ -14,6 +16,7 @@ let startup: Promise<void> | undefined;
 /** Open, migrate, first-launch seed, the 30-day purge and recurring generation — once per process. */
 function prepareDatabase(): Promise<void> {
   startup ??= (async () => {
+    requestPersistentStorage();
     const db = await openAppDatabase();
     await migrate(db, migrations);
     seedIfEmpty(db);

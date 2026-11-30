@@ -107,7 +107,9 @@ export default function TripScreen() {
                 {g.name ?? 'Uncategorized'}
               </Text>
               <Text style={styles.share}>{shares[i]}%</Text>
-              <Text style={styles.amount}>{formatAmount(g.totalMinor)}</Text>
+              <Text style={styles.amount} numberOfLines={1}>
+                {formatAmount(g.totalMinor)}
+              </Text>
             </View>
           ))}
         </Card>
@@ -181,7 +183,12 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.divider },
   groupName: { ...type.rowTitle, color: colors.text, flex: 1 },
   share: { ...type.smallNumber, color: colors.textSecondary },
-  amount: { ...type.rowAmount, color: colors.text, width: size.amountColumn, textAlign: 'right' },
+  amount: {
+    ...type.rowAmount,
+    color: colors.text,
+    minWidth: size.amountColumn,
+    textAlign: 'right',
+  },
   day: { gap: space.sm },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   dayLabel: { ...type.label, color: colors.textSecondary },

@@ -56,6 +56,10 @@ export function HistoryView() {
           accessibilityLabel={`Category: ${filterLabel}`}
           accessibilityHint="Changes the category"
           onPress={() => setPickerOpen(true)}
+          hitSlop={{
+            top: (size.touch - size.segment) / 2,
+            bottom: (size.touch - size.segment) / 2,
+          }}
           style={({ pressed }) => [styles.filter, pressed && { opacity: opacity.pressed }]}
         >
           <Text style={styles.filterText} numberOfLines={1}>
@@ -137,7 +141,9 @@ export function HistoryView() {
                   <Text style={styles.changeText}>{Math.abs(m.change)}%</Text>
                 </View>
               ) : null}
-              <Text style={styles.amount}>{formatAmount(m.totalMinor)}</Text>
+              <Text style={styles.amount} numberOfLines={1}>
+                {formatAmount(m.totalMinor)}
+              </Text>
             </Pressable>
           );
         })}
@@ -199,5 +205,10 @@ const styles = StyleSheet.create({
   soFar: { ...type.fieldLabel, fontFamily: type.meta.fontFamily, color: colors.textSecondary },
   change: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   changeText: { ...type.smallNumber, color: colors.textSecondary },
-  amount: { ...type.rowAmount, color: colors.text, width: size.amountColumn, textAlign: 'right' },
+  amount: {
+    ...type.rowAmount,
+    color: colors.text,
+    minWidth: size.amountColumn,
+    textAlign: 'right',
+  },
 });

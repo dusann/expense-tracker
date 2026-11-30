@@ -1,10 +1,11 @@
 // JSON backup and restore (M7, §7 data safety). The file holds every table; restoring replaces all
 // data in one transaction, so a failed restore leaves the app as it was.
-import { isNull } from 'drizzle-orm';
+import { asc, isNull, sql } from 'drizzle-orm';
 
 import { toLocalIso } from '@/lib/dates';
 
 import { notifyDataChanged } from './changes';
+import { readInChunks } from './chunked';
 import {
   categories,
   expenses,
@@ -50,7 +51,16 @@ export function createBackup(db: Db, now = new Date()): Backup {
     categories: db.select().from(categories).all(),
     recurringExpenses: db.select().from(recurringExpenses).all(),
     trips: db.select().from(trips).all(),
-    expenses: db.select().from(expenses).where(isNull(expenses.deletedAt)).all(),
+    expenses: readInChunks((limit, offset) =>
+      db
+        .select()
+        .from(expenses)
+        .where(isNull(expenses.deletedAt))
+        .orderBy(asc(sql`${expenses}.rowid`))
+        .limit(limit)
+        .offset(offset)
+        .all(),
+    ),
   };
 }
 

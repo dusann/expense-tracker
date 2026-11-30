@@ -5,6 +5,7 @@ import type { ExportInput } from '@/export/workbook';
 import { type ExportPeriod, resolveExport } from '@/export/period';
 import { parseLocalIso, periodKeyFor } from '@/lib/dates';
 
+import { readInChunks } from './chunked';
 import { recurringOverview } from './recurring';
 import { getCurrency, getMonthStartDay, listExpenses } from './repository';
 import { expenses } from './schema';
@@ -51,7 +52,7 @@ export function loadExport(db: Db, period: ExportPeriod, now = new Date()) {
     days: resolved.days,
     months: resolved.months,
     groups: [...plans.entries()].map(([name, plan]) => ({ name, ...plan })),
-    entries: listExpenses(db, resolved.range)
+    entries: readInChunks((limit, offset) => listExpenses(db, resolved.range, { limit, offset }))
       .filter((e) => e.status === 'confirmed')
       .reverse() // oldest first
       .map((e) => ({

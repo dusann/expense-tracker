@@ -1,15 +1,21 @@
-import { useEffect } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useEnterAnimation } from '@/hooks/useEnterAnimation';
 import { type Toast, useUiStore } from '@/store/ui';
 import { colors, motion, radius, size, space, type } from '@/theme/tokens';
 
+const animate = (value: Animated.Value, toValue: number, done?: () => void) =>
+  Animated.timing(value, {
+    toValue,
+    duration: motion.duration,
+    easing: Easing.out(Easing.cubic),
+    useNativeDriver: Platform.OS !== 'web',
+  }).start(({ finished }) => finished && done?.());
+
 /**
  * Bottom toast above the tab bar (and above a screen's pinned footer), 5 s, one optional action.
- * Mounted once in the root layout.
+ * Fades in and out. Mounted once in the root layout.
  */
 export function ToastHost() {
   const toast = useUiStore((s) => s.toast);
@@ -18,14 +24,23 @@ export function ToastHost() {
   const footerHeight = useUiStore((s) => s.footerHeight);
   const overTabs = useUiStore((s) => s.overTabs);
   const insets = useSafeAreaInsets();
+  const [progress] = useState(() => new Animated.Value(0));
+  // The toast on screen: it stays while fading out after the store clears it.
+  const [shown, setShown] = useState<Toast | null>(toast);
+  if (toast && toast !== shown) setShown(toast);
 
   useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => hideToast(toast.id), motion.toastMs);
-    return () => clearTimeout(timer);
-  }, [toast, hideToast]);
+    if (toast) {
+      progress.setValue(0);
+      animate(progress, 1);
+      const timer = setTimeout(() => hideToast(toast.id), motion.toastMs);
+      return () => clearTimeout(timer);
+    }
+    animate(progress, 0, () => setShown(null));
+  }, [toast, hideToast, progress]);
 
-  if (!toast) return null;
+  if (!shown) return null;
+  const rise = progress.interpolate({ inputRange: [0, 1], outputRange: [space.lg, 0] });
 
   return (
     <View
@@ -35,34 +50,28 @@ export function ToastHost() {
         { bottom: (overTabs ? tabBarHeight : insets.bottom) + footerHeight + space.md },
       ]}
     >
-      <ToastView key={toast.id} toast={toast} onDone={() => hideToast(toast.id)} />
+      <Animated.View
+        key={shown.id}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        pointerEvents={toast ? 'auto' : 'none'}
+        style={[styles.toast, { opacity: progress, transform: [{ translateY: rise }] }]}
+      >
+        <Text style={styles.message}>{shown.message}</Text>
+        {shown.actionLabel && shown.onAction ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              shown.onAction?.();
+              hideToast(shown.id);
+            }}
+            style={styles.action}
+          >
+            <Text style={styles.actionText}>{shown.actionLabel}</Text>
+          </Pressable>
+        ) : null}
+      </Animated.View>
     </View>
-  );
-}
-
-function ToastView({ toast, onDone }: { toast: Toast; onDone: () => void }) {
-  const enter = useEnterAnimation();
-  const rise = enter.interpolate({ inputRange: [0, 1], outputRange: [space.lg, 0] });
-  return (
-    <Animated.View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={[styles.toast, { opacity: enter, transform: [{ translateY: rise }] }]}
-    >
-      <Text style={styles.message}>{toast.message}</Text>
-      {toast.actionLabel && toast.onAction ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            toast.onAction?.();
-            onDone();
-          }}
-          style={styles.action}
-        >
-          <Text style={styles.actionText}>{toast.actionLabel}</Text>
-        </Pressable>
-      ) : null}
-    </Animated.View>
   );
 }
 

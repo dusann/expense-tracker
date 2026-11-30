@@ -27,8 +27,14 @@ export function DateField({
         <DateFieldFace value={value} now={now} mode={mode} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.scrim} onPress={() => setOpen(false)} accessibilityLabel="Close">
-          <Pressable style={styles.panel}>
+        <Pressable
+          style={styles.scrim}
+          onPress={() => setOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        >
+          {/* Swallows taps so they don't reach the scrim; not a control itself. */}
+          <Pressable style={styles.panel} accessible={false}>
             <DateTimePicker
               value={parseLocalIso(value)}
               mode={mode}

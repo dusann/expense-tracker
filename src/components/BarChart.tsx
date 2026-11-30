@@ -21,6 +21,8 @@ export function BarChart({ bars, height, gap, radius, average, accessibilityLabe
   const [width, setWidth] = useState(0);
   const max = Math.max(1, average ?? 0, ...bars.map((b) => b.value));
   const avgTop = average ? height - (average / max) * height : null;
+  // Put "avg" over the lower of the two end bars so it doesn't sit on a tall one.
+  const labelLeft = (bars[0]?.value ?? 0) < (bars[bars.length - 1]?.value ?? 0);
 
   return (
     <View
@@ -56,7 +58,15 @@ export function BarChart({ bars, height, gap, radius, average, accessibilityLabe
               strokeDasharray="4 3"
             />
           </Svg>
-          <Text style={[styles.avgLabel, { top: avgTop - 20 }]}>avg</Text>
+          <Text
+            style={[
+              styles.avgLabel,
+              labelLeft ? styles.avgLabelLeft : styles.avgLabelRight,
+              { top: avgTop - 20 },
+            ]}
+          >
+            avg
+          </Text>
         </>
       ) : null}
     </View>
@@ -69,9 +79,9 @@ const styles = StyleSheet.create({
   avgLabel: {
     ...type.axisSmall,
     position: 'absolute',
-    right: 0,
     color: colors.textSecondary,
     backgroundColor: colors.surface,
-    paddingLeft: space.xs,
   },
+  avgLabelRight: { right: 0, paddingLeft: space.xs },
+  avgLabelLeft: { left: 0, paddingRight: space.xs },
 });

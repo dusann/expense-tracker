@@ -250,11 +250,19 @@ export type ExpenseRow = Pick<
 const inTrip = (tripId: string | undefined) =>
   tripId === undefined ? undefined : eq(expenses.tripId, tripId);
 
-/** Expenses in a period (not deleted, any status), newest first. */
+/**
+ * Expenses in a period (not deleted, any status), newest first. Without `limit` everything is read in
+ * one go: for large ranges use `readInChunks` (web caps one result at ~1 MB).
+ */
 export function listExpenses(
   db: Db,
   range: PeriodRange,
-  { groupId, limit, tripId }: { groupId?: string | null; limit?: number; tripId?: string } = {},
+  {
+    groupId,
+    limit,
+    offset = 0,
+    tripId,
+  }: { groupId?: string | null; limit?: number; offset?: number; tripId?: string } = {},
 ): ExpenseRow[] {
   const query = db
     .select({
@@ -278,8 +286,9 @@ export function listExpenses(
     .leftJoin(groups, eq(groups.id, groupIdExpr))
     .leftJoin(trips, eq(expenses.tripId, trips.id))
     .where(and(isNull(expenses.deletedAt), inRange(range), inGroup(groupId), inTrip(tripId)))
-    .orderBy(desc(expenses.spentAt), desc(expenses.createdAt));
-  return limit === undefined ? query.all() : query.limit(limit).all();
+    // rowid breaks ties in insertion order and keeps offset paging stable.
+    .orderBy(desc(expenses.spentAt), desc(expenses.createdAt), desc(sql`${expenses}.rowid`));
+  return limit === undefined ? query.all() : query.limit(limit).offset(offset).all();
 }
 
 const sumAmount = sql<number>`coalesce(sum(${expenses.amountMinor}), 0)`;

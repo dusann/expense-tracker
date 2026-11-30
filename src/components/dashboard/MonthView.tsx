@@ -71,11 +71,13 @@ export function MonthView() {
               const content = (
                 <>
                   <GroupDot color={g.color} />
-                  <Text style={styles.groupName} numberOfLines={1}>
+                  <Text style={styles.groupName} numberOfLines={2}>
                     {g.name}
                   </Text>
                   <Text style={styles.share}>{g.share}%</Text>
-                  <Text style={styles.amount}>{formatAmount(g.totalMinor)}</Text>
+                  <Text style={styles.amount} numberOfLines={1}>
+                    {formatAmount(g.totalMinor)}
+                  </Text>
                 </>
               );
               const rowStyle = [styles.groupRow, i > 0 && styles.divider];
@@ -162,7 +164,12 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.divider },
   groupName: { ...type.rowTitle, color: colors.text, flex: 1 },
   share: { ...type.smallNumber, color: colors.textSecondary },
-  amount: { ...type.rowAmount, color: colors.text, width: size.amountColumn, textAlign: 'right' },
+  amount: {
+    ...type.rowAmount,
+    color: colors.text,
+    minWidth: size.amountColumn,
+    textAlign: 'right',
+  },
   sumRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -92,3 +92,24 @@ it('lists history months with change, and opens a month', async () => {
   expect(screen.getByRole('header', { name: formatPeriodLabel(lastMonth) })).toBeOnTheScreen();
   expect(screen.getByLabelText('Sum 10.000 RSD')).toBeOnTheScreen();
 });
+
+describe('empty states', () => {
+  beforeEach(async () => {
+    mockDb = await createTestDb();
+    seedIfEmpty(mockDb); // first launch: categories only, no expenses
+  });
+
+  it('renders Home, Dashboard and History with no data', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(screen.getByText('No expenses yet. Tap Add expense to log one.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /Spent this month: 0 RSD/ })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Dashboard' }));
+    expect(screen.getByText('No expenses this month.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sum 0 RSD')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'History' }));
+    expect(screen.getByLabelText('Last 12 months')).toBeOnTheScreen(); // no average yet
+    expect(screen.getByText('–')).toBeOnTheScreen();
+  });
+});

@@ -18,6 +18,7 @@ export function CategoryChip({ label, color, selected, onPress }: Props) {
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      hitSlop={TOUCH_SLOP}
       style={[styles.chip, selected && styles.selected]}
     >
       {color !== undefined ? <GroupDot color={color} size={size.chipDot} /> : null}
@@ -25,6 +26,9 @@ export function CategoryChip({ label, color, selected, onPress }: Props) {
     </Pressable>
   );
 }
+
+/** Chips are 40 high (design); the slop makes the touch area 44. */
+const TOUCH_SLOP = { top: (size.touch - size.chip) / 2, bottom: (size.touch - size.chip) / 2 };
 
 const styles = StyleSheet.create({
   chip: {
