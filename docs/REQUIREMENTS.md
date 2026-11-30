@@ -74,7 +74,16 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - A new item starts next month, unless "Also add to <current month>" is switched on.
 - Editing a generated entry never changes the template; editing the template never changes existing entries.
 
-### Settings
+### F9 — Trips (added 30 Nov 2026)
+- A **trip** is a tag on expenses, next to their normal category (an expense can be Going Out *and* "Greece 2026").
+- Start a trip with a name (Settings → Trips → Start a trip). Only one trip is active; starting another ends it.
+- While a trip is active, the Add sheet tags new expenses with it by default (removable per expense); Home shows a
+  banner with the trip's total so far. Editing an expense can add or remove its trip.
+- Trip spending counts in the month like any other expense; nothing is double-counted.
+- Trip screen: total, days, average per day, breakdown by group (with %), and its entries by day. End, rename or delete
+  a trip; deleting it keeps the expenses and only removes the tag.
+- Entries rows show the trip name; the Excel Entries sheet has a Trip column; backups include trips.
+
 - Manage categories · Recurring expenses · Currency (default RSD) · Month starts on (day 1–28, default 1) · Export to Excel · Back up to file (JSON) · Restore from backup · version line ("Data stays on this phone").
 
 ## 3. Default data (see `design/seed-data.json`)
@@ -144,6 +153,15 @@ CREATE UNIQUE INDEX ux_expenses_recurring ON expenses(recurring_id, recurring_mo
   WHERE recurring_id IS NOT NULL;
 CREATE INDEX ix_expenses_spent_at ON expenses(spent_at);
 CREATE INDEX ix_expenses_category ON expenses(category_id, spent_at);
+
+CREATE TABLE trips (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  started_at  TEXT NOT NULL,                 -- ISO local date-time
+  ended_at    TEXT,                          -- NULL = active (at most one)
+  created_at  TEXT NOT NULL
+);
+-- expenses.trip_id TEXT REFERENCES trips(id)  -- NULL = not on a trip (F9)
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at

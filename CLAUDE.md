@@ -60,7 +60,7 @@ npm run lint              # ESLint + Prettier (expo lint)
 npm run db:generate       # after changing src/db/schema.ts: new migration in drizzle/
 npm run build:web         # static web build into dist/
 npx expo run:android      # local dev build (needed once native modules beyond Expo Go are added)
-eas build -p android --profile preview   # installable APK
+npx eas-cli build -p android --profile preview   # installable APK (eas.json)
 ```
 
 After every task: run typecheck, lint and tests; all must pass before ticking a task.
@@ -77,6 +77,9 @@ After every task: run typecheck, lint and tests; all must pass before ticking a 
 - **Months respect `month_start_day`** (setting, default 1). All month grouping goes through one helper in `src/lib/dates.ts`.
 - **Offline only.** No network calls, no analytics or tracking SDKs. Data stays on the device.
 - **Soft delete** (`deleted_at`) so Undo works; purge after 30 days.
+- **Schema changes only through new Drizzle migrations** (`npm run db:generate`), never edit an applied one:
+  installed apps upgrade by running the new migrations on start. Bump the backup `format` when tables change
+  and keep restoring older formats.
 - **Recurring generation is idempotent**: guarded by the unique index on `(recurring_id, recurring_month)`.
 - **No hard-coded colours or sizes in components** — use `src/theme/tokens.ts`. Category colours come from the group's `color`.
 - Format numbers with `Intl.NumberFormat('sr-RS')` (e.g. 130.200) and dates with the device locale.
@@ -104,6 +107,7 @@ src/
     (tabs)/settings.tsx       Settings
     add.tsx                   Add / edit expense sheet (modal)
     export.tsx                Export to Excel sheet (modal)
+    trips/index.tsx, trips/[id].tsx (pushed), trips/edit.tsx (sheet)   F9 trips
     recurring/index.tsx       Recurring expenses (template), pushed over the tabs (no tab bar)
     recurring/edit.tsx        New / edit recurring expense sheet (modal; ?id= edits)
     categories/index.tsx      Manage categories (pushed), categories/edit.tsx (sheet)

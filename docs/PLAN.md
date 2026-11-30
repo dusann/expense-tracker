@@ -20,6 +20,7 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | M5 Recurring expenses | Done | Web, Jest router tests |
 | M6 Excel export | Done (Excel check: you) | Web download, Jest incl. formula evaluation |
 | M7 Settings | Done | Web, Jest incl. backup round trip |
+| M7b Trips | Done | Web, Jest |
 | M8 | To do | — |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
@@ -138,13 +139,24 @@ Excel: `exports/expenses_2026-10-01_2026-11-30.xlsx`, not committed.)
 Built as proposed for Q1, Q5: Manage categories from existing components, currency relabels only. The backup
 reminder is a Home card; tapping it backs up. Restore is the one action with a confirmation, since it can't be undone.)
 
+## M7b · Trips (1 day) (F9, your request 30 Nov)
+- [x] F9 in REQUIREMENTS.md; `trips` table + `expenses.trip_id` migration; trip repository with tests
+- [x] Add sheet: active trip tags new expenses by default (removable); edit can add/remove a trip; rows show the trip
+- [x] Settings → Trips: list, start, rename, end, delete; trip screen with total, per day, by-group breakdown, entries
+- [x] Home banner while a trip is active
+- [x] Excel Entries sheet gets a Trip column; backup format 2 includes trips (format 1 still restores)
+
+**Done when:** start a trip, add expenses → they're tagged by default, count in the month, and the trip screen
+shows the total and breakdown; ending the trip stops the default.
+(Done 30 Nov 2026 on web + Jest. Migration `0001_trips` is additive: existing data is kept on upgrade.)
+
 ## M8 · Polish and install (1.5 days)
 - [ ] App icon, adaptive icon and splash (the kit has no artwork — Q3)
 - [ ] Empty states review: first launch, empty month, empty history, empty filtered Entries
 - [ ] Accessibility pass: 44 pt targets (chips are 40 high, so add hit slop), labels, contrast; **(you)** a screen-reader pass on the phone
 - [ ] Performance with 10,000 generated entries (a dev-only generator that inserts in batches): cold start < 2 s, Dashboard < 300 ms, smooth Entries scroll — **(you)** on the phone, and on web
 - [ ] Work through the polish backlog below
-- [ ] Release APK via EAS (moved from M0) — **(you)** needs your Expo account (`npx eas-cli login`); install on the phone
+- [ ] Release APK via EAS (moved from M0) — **(you)** needs your Expo account (`npx eas-cli login`); install on the phone. `eas.json` is ready: `npx eas-cli build -p android --profile preview` gives an installable APK; later builds install over it and keep the data (same signing key, migrations run on start)
 - [ ] Web, if it's a real target (Q4): `npm run build:web`, host with COOP/COEP headers, ask the browser for persistent storage, explain that web data lives in that browser only
 
 **Done when:** the APK is installed and used for a full day without issues.
@@ -163,7 +175,7 @@ reminder is a Home card; tapping it backs up. Restore is the one action with a c
 - **Q4 [M8]** Web: a real deployment (hosting, persistent storage) or a development convenience only?
 - **Q5 [M7]** Currency: pick from a short list (RSD, EUR, USD, …); changing it relabels amounts without converting them. OK?
 - **Q6 [M5]** Recurring edit sheet: Pause as a toggle row and Delete as a header icon (like the expense sheet), as proposed?
-- **Q7 [new, before M8]** Travel / vacation mode (your request, 30 Nov): while a trip is active, new expenses
+- **Q7 [decided: tag]** Travel / vacation mode (your request, 30 Nov): while a trip is active, new expenses
   default to it; they count in the month as usual, plus a per-trip summary. Not in REQUIREMENTS.md yet. Open:
   is a trip a *category* (expenses filed under Trips → "Greece 2026"), or a *tag* next to the normal category
   (an expense is both Food/Home and Greece 2026, so the trip shows a by-category breakdown)?
