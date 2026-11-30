@@ -1,0 +1,151 @@
+# Plan — Personal Expense Tracker
+
+Milestones with checklists; this file is the progress tracker. Tick `[x]` when a task is done and
+typecheck, lint and tests pass. Requirement references (F1…F8, §n) point to `docs/REQUIREMENTS.md`.
+Tasks marked **(you)** need a person: a real phone, an account, or a decision.
+
+Revised 30 Nov 2026 after M4: M0's open tasks moved to M6/M8, a device checkpoint (D1) added before M5,
+and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 focused days.
+
+## Status (30 Nov 2026)
+
+| Milestone | State | Verified on |
+| --- | --- | --- |
+| M0 Setup | Done (two tasks moved) | Web, Jest |
+| M1 Data layer | Done | Jest (sql.js with the real migrations) |
+| M2 Quick add + Home | Done | Web (phone size), Jest router tests |
+| M3 Entries | Done | Web, Jest router tests |
+| M4 Dashboard + history | Done | Web with a year of generated data, Jest router tests |
+| D1 Device checkpoint | **Next** | — |
+| M5–M8 | To do | — |
+
+- 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
+  iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
+  target is an Android phone.
+- Repository: github.com/dusann/expense-tracker (`origin`, branch `main`). Baseline commit covers M0–M4.
+- Stack changes from the kit (own sheet instead of @gorhom/bottom-sheet, own charts instead of
+  gifted-charts, no Reanimated in app code, PanResponder gestures) are recorded in `CLAUDE.md`.
+- This Mac has no Xcode or Android SDK: native checks run on your phone with Expo Go, and the
+  release APK comes from an EAS cloud build.
+
+## M0 · Setup (0.5 day)
+- [x] Create Expo app (TypeScript strict, Expo Router) with tabs: Home, Dashboard, Entries, Settings
+- [x] ESLint, Prettier, Jest + React Native Testing Library; `npm test`, `npm run lint` scripts
+- [x] Copy `design/tokens.ts` to `src/theme/tokens.ts`; load Poppins + DM Sans with expo-font
+- [x] Web build (`npm run web`, `npm run build:web`) with the phone layout centred on wide screens
+
+Moved: the xlsx spike is now the first task of M6 (nothing needs it earlier). The development build
+moved to M8: every native module used so far ships in Expo Go, so a custom build is only needed for
+the release APK.
+
+**Done when:** the app runs with four tabs in the right fonts.
+
+## M1 · Data layer (1 day)
+- [x] Drizzle schema + first migration for §4 (categories, recurring_expenses, expenses, settings)
+- [x] `src/lib/money.ts` (parse keypad input → minor units, format sr-RS) with tests
+- [x] `src/lib/dates.ts` (period key, period range with month_start_day) with tests incl. day 28/31 edge cases
+- [x] Repository: add / update / soft delete / undo / list by period / group totals / daily totals
+- [x] Seed from `design/seed-data.json` on first launch
+- [x] Unit tests for totals (excludes deleted and needs_amount; groups include subcategories)
+
+**Done when:** tests prove totals for a seeded month match hand-calculated values.
+
+## M2 · Quick add + Home (1.5 days) — first version worth using daily (F1, F2)
+- [x] Add sheet: amount display, custom keypad, group chips (last used first), note, date picker, Save
+- [x] Save toast with Undo
+- [x] Home: month total, comparison with last month, month switcher, latest 4 entries, Add button
+- [x] Edit mode for an existing entry (opened from a row)
+
+**Done when:** launch → saved 1.250 RSD expense in ≤ 5 s; screens match `01-home.png`, `02-add-expense.png`.
+(The 5-second check on a phone is part of D1.)
+
+## M3 · Entries (1 day) (F3)
+- [x] List grouped by day with day totals, newest first
+- [x] Group filter chips; swipe to delete + Undo; tap to edit
+
+**Done when:** matches `05-entries.png`; delete + undo restores the row and totals.
+
+## M4 · Dashboard + history (2 days) (F4, F7)
+- [x] Month view: donut by group, group list with % and Sum row, tap group → filtered Entries
+- [x] Daily spending bars with average per day
+- [x] History view: 12-month bars, average line, month list with change vs. previous, group filter
+- [x] Month | History segmented control
+
+**Done when:** matches `03-dashboard-month.png` and `04-dashboard-history.png`; Sum equals Home total.
+
+## D1 · Baseline commit + device checkpoint (0.5 day)
+Android is the main target, and everything so far has only been verified on web and in Jest.
+Catch platform problems now, before M5–M8 build on top of them.
+
+- [x] Commit the M0–M4 baseline (one commit, since there's no history to split) and push to `origin` (github.com/dusann/expense-tracker); commit per task from here on
+- [ ] **(you)** Android, Expo Go: the app starts, fonts load, and Home shows 0 RSD after first launch; data survives an app restart
+- [ ] **(you)** F1 timing on the phone: launch → saved 1.250 RSD in ≤ 5 s (M2's "done when")
+- [ ] **(you)** Number and date formats on the phone's JavaScript engine (Hermes), whose Intl support differs from Node and browsers: `130.200`, `1.250,50`, "Today, 14:32", "Sat, 28 Nov", month letters on History
+- [ ] **(you)** Add sheet with the system keyboard open for Note: Save and the amount stay usable (Android resizes the window; iOS overlays it)
+- [ ] **(you)** Date picker: Android shows a date dialog, then a time dialog; iOS shows the spinner sheet
+- [ ] **(you)** Swipe-to-delete on touch inside the scrolling Entries list (only tested with synthetic mouse events so far); vertical scrolling still works
+- [ ] **(you)** Sheet: Android back button and grabber swipe close it; toast sits above Add expense and the tab bar with real safe areas
+- [ ] Fix what fails; note anything deferred in the polish backlog below
+
+**Done when:** the M2–M4 "Done when" checks pass on the phone.
+
+## M5 · Recurring expenses (2 days) (F8, §5)
+- [ ] Settings screen (`06-settings.png`) with section and row components; only rows whose feature exists are shown (Recurring expenses first, the rest added as M6/M7 land)
+- [ ] `src/domain/recurring.ts` (pure) + tests: given the template, `last_generated_month` and the current period, which (item, period) pairs to insert. Cover first launch (current period only), rerun, back-fill (at most 12), paused items, varies items (0 + `needs_amount`), year boundary, month-start-day change
+- [ ] Repository: template add / edit / pause / delete; `generateRecurring` in one transaction with batched `INSERT OR IGNORE` (web memory limit, see `CLAUDE.md`); `last_generated_month`; template list grouped by category with subtotals and the monthly total
+- [ ] Deleting a template keeps its generated entries and unlinks them (`recurring_id` → NULL; otherwise the foreign key blocks the delete) — see Q2
+- [ ] Run generation on app start (after migrations and seed) and on return to foreground (AppState; on web, tab visibility)
+- [ ] Recurring expenses screen (`08`) as a pushed route with a "‹ Settings" back link. Single-item categories show only the category row; Varies/Paused tags; secondary outline button (new component); the summary says "on day N" when the month starts on N ≠ 1 (the mockup hard-codes "the 1st")
+- [ ] New / edit sheet (`09`): name, Fixed amount | Varies + amount field and hint, group chips → category chips (hidden when the group has no subcategories; then the category is the group), "Also add to <month>" checkbox (screenshot shows a checkbox; DESIGN.md says switch), Save. Edit mode adds Pause and Delete (not in the mockups) — see Q6
+- [ ] Home "Recurring expenses added" card (`01`): total added + "N need an amount" → Recurring screen; hidden after day 7 of the period when nothing needs attention. Filling in a `needs_amount` entry confirms it (repository already does)
+- [ ] Router tests: a simulated month change generates exactly once; card visibility states; add/edit/pause/delete flows
+
+**Done when:** matches `08-recurring-expenses.png`, `09-add-recurring.png`; **(you)** changing the phone's date to the next month generates entries exactly once.
+
+## M6 · Excel export (2 days) (F6, §6)
+- [ ] Spike first (moved from M0): xlsx-js-style writes a styled 3-sheet file under Hermes (Expo Go) and on web; **(you)** it opens in Excel. If it fails, switch to ExcelJS before going further
+- [ ] `src/export/workbook.ts`: pure builder → sheet data, with tests that check every SUM/SUMIFS range and the Monthly matrix totals
+- [ ] Summary (groups + subcategories, planned vs actual for Recurring from the M5 templates, Sum row), Monthly matrix, Entries with AutoFilter
+- [ ] Formats: header fill, frozen rows, widths, number/date/% formats
+- [ ] Output per platform: native writes with expo-file-system and opens the share sheet with expo-sharing (`share.ts`); web downloads the file (`share.web.ts`)
+- [ ] Export sheet (`07`) as a modal route: period radio cards, "The workbook includes" box, file name preview, Export and share. Custom range shows two date fields (not in the mockup), so DateField gets a date-only mode
+- [ ] Settings row "Export to Excel"
+- [ ] **(you)** Verify the file in Excel, Google Sheets and Numbers
+
+**Done when:** matches `07-export-excel.png`; editing an amount in Excel updates every total.
+
+## M7 · Settings (2 days)
+- [ ] Manage categories — **no mockup in the kit** (Q1). Proposed: list grouped by group, add/rename in a sheet, recolour groups from a fixed palette, reorder with up/down buttons (accessible, works on web), archive. Names unique within a parent (repository, per §4)
+- [ ] Currency (Q5) and Month starts on (1–28) pickers; Settings rows show the current values; changing the month start re-groups everything
+- [ ] Back up to file: JSON with a format version (categories, recurring, expenses, settings); native share sheet, web download; sets `last_backup_at`
+- [ ] Restore from backup: pick a file (expo-document-picker on native, file input on web), validate, confirm (replaces all data), restore in one transaction with batched inserts. Round-trip test in Jest: totals identical
+- [ ] Backup reminder when the last backup is over 30 days old (placement not designed; proposed: a Home card like the recurring one)
+- [ ] Version line "Version 1.0 · Data stays on this phone"
+
+**Done when:** matches `06-settings.png`; a backup restored on a fresh install reproduces all totals.
+
+## M8 · Polish and install (1.5 days)
+- [ ] App icon, adaptive icon and splash (the kit has no artwork — Q3)
+- [ ] Empty states review: first launch, empty month, empty history, empty filtered Entries
+- [ ] Accessibility pass: 44 pt targets (chips are 40 high, so add hit slop), labels, contrast; **(you)** a screen-reader pass on the phone
+- [ ] Performance with 10,000 generated entries (a dev-only generator that inserts in batches): cold start < 2 s, Dashboard < 300 ms, smooth Entries scroll — **(you)** on the phone, and on web
+- [ ] Work through the polish backlog below
+- [ ] Release APK via EAS (moved from M0) — **(you)** needs your Expo account (`npx eas-cli login`); install on the phone
+- [ ] Web, if it's a real target (Q4): `npm run build:web`, host with COOP/COEP headers, ask the browser for persistent storage, explain that web data lives in that browser only
+
+**Done when:** the APK is installed and used for a full day without issues.
+
+## Polish backlog (found in M2–M4)
+- Category chips: the mockups say "Recurring" in chips but "Recurring Expenses" in lists — add a short chip label?
+- Entries opened from the Dashboard: scroll the selected filter chip into view
+- Dashboard group list: long names truncate at 375 pt wide ("Recurring Expens…")
+- History chart: the "avg" label sits on top of a bar that's taller than the average
+- Toasts disappear without an exit animation
+
+## Decisions needed (milestone in brackets)
+- **Q1 [M7]** Manage categories has no mockup. Build it from the existing components as proposed in M7, or will you design it first?
+- **Q2 [M5]** Deleting a recurring item: keep the entries it already created (unlinked), as proposed?
+- **Q3 [M8]** App icon and splash: provide artwork, or should a simple one be made in the brand green (e.g. a Lucide wallet glyph on a green tile)?
+- **Q4 [M8]** Web: a real deployment (hosting, persistent storage) or a development convenience only?
+- **Q5 [M7]** Currency: pick from a short list (RSD, EUR, USD, …); changing it relabels amounts without converting them. OK?
+- **Q6 [M5]** Recurring edit sheet: Pause as a toggle row and Delete as a header icon (like the expense sheet), as proposed?

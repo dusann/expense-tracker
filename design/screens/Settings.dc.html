@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;family=Poppins:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#14532D}a:hover{color:#0F3D22}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F6; font-family: Poppins, system-ui, sans-serif; color: #17201B; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: 1; padding: 56px 24px 16px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2">Settings</h1>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6B66">Categories</span>
+<div style="background: #FFFFFF; border: 1px solid #E5E8E6; border-radius: 12px; overflow: hidden">
+<button style="width: 100%; height: 56px; border: none; background: transparent; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; font-family: Poppins, sans-serif; font-size: 15px; color: #17201B; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg><span style="flex: 1; font-weight: 500">Manage categories</span><span style="font-size: 14px; color: #5F6B66">6 groups</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+<a href="RecurringExpenses.dc.html" style="height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; border-top: 1px solid #EEF1EF; font-size: 15px; color: #17201B; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="M7 22l-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span style="flex: 1; font-weight: 500">Recurring expenses</span><span style="font-family: 'DM Sans', sans-serif; font-size: 14px; color: #5F6B66">14.000 / mo</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6B66">Preferences</span>
+<div style="background: #FFFFFF; border: 1px solid #E5E8E6; border-radius: 12px; overflow: hidden">
+<button style="width: 100%; height: 56px; border: none; background: transparent; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; font-family: Poppins, sans-serif; font-size: 15px; color: #17201B; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"></path></svg><span style="flex: 1; font-weight: 500">Currency</span><span style="font-size: 14px; color: #5F6B66">RSD</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+<button style="width: 100%; height: 56px; border: none; border-top: 1px solid #EEF1EF; background: transparent; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; font-family: Poppins, sans-serif; font-size: 15px; color: #17201B; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span style="flex: 1; font-weight: 500">Month starts on</span><span style="font-size: 14px; color: #5F6B66">Day 1</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6B66">Data</span>
+<div style="background: #FFFFFF; border: 1px solid #E5E8E6; border-radius: 12px; overflow: hidden">
+<a href="ExportSheet.dc.html" style="height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; font-size: 15px; color: #17201B; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8M12 13v4"></path></svg><span style="flex: 1; font-weight: 500">Export to Excel</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+<button style="width: 100%; height: 56px; border: none; border-top: 1px solid #EEF1EF; background: transparent; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; font-family: Poppins, sans-serif; font-size: 15px; color: #17201B; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span style="flex: 1; font-weight: 500">Back up to file</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+<button style="width: 100%; height: 56px; border: none; border-top: 1px solid #EEF1EF; background: transparent; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; font-family: Poppins, sans-serif; font-size: 15px; color: #17201B; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span style="flex: 1; font-weight: 500">Restore from backup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA39F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div>
+</div>
+<span style="align-self: center; font-size: 12px; color: #5F6B66">Version 1.0 · Data stays on this phone</span>
+</div>
+<nav aria-label="Main" style="display: flex; justify-content: space-around; padding: 8px 8px 28px; background: #FFFFFF; border-top: 1px solid #E5E8E6">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #5F6B66; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+<a href="Dashboard.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #5F6B66; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg>Dashboard</a>
+<a href="Entries.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #5F6B66; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"></path></svg>Entries</a>
+<a href="Settings.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 6px 0; font-size: 11px; font-weight: 600; color: #14532D; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>Settings</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

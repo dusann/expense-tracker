@@ -1,0 +1,206 @@
+# Requirements — Personal Expense Tracker
+
+Version 1.0 · 30 November 2026 · Owner: Dušan
+
+## 1. Overview
+
+A personal, offline React Native app where adding an expense takes under 5 seconds: tap, type a price,
+optionally pick a category, save. Home answers one question — "how much have I spent this month?" —
+and a dashboard, a monthly history and an Excel export give the detail. Recurring monthly costs
+(electricity, fuel, tax…) are added automatically at the start of each month.
+
+**Goals**
+- Fastest possible entry: the amount is the only required field.
+- Monthly total visible the moment the app opens.
+- Dashboard by category group with a Sum row; 12-month history.
+- Recurring expenses generated automatically each month.
+- Excel export with a structured summary, monthly matrix, entries and totals.
+
+**Non-goals (v1)**
+- No accounts, login, cloud sync, bank integration or budgets.
+- No income tracking, no multiple users.
+- Not published to app stores; built for one phone.
+
+## 2. Features and acceptance criteria
+
+### F1 — Quick add
+- One tap ("Add expense" on Home) opens a bottom sheet with the amount focused and a custom numeric keypad (0–9, decimal comma, backspace).
+- Amount is required (> 0). Group chip, note and date are optional. Date defaults to now and can be changed.
+- Group chips are one horizontal scrolling row; the last-used group is first. Nothing is selected by default.
+- Save closes the sheet and shows a toast with **Undo** (5 s).
+- Tapping an existing entry opens the same sheet in edit mode (with Delete).
+- *Done when:* launch → saved expense takes ≤ 5 s and ≤ 4 taps for an amount like 1.250.
+
+### F2 — Home / monthly total
+- Shows the current month's total (confirmed expenses), a comparison with the same point of the previous month ("5% less than October so far"), and a month switcher (‹ November 2026 ›, next disabled for the current month).
+- Shows a **"Recurring expenses added"** card once the month's recurring items are generated: total added and how many still need an amount. Tap → Recurring expenses screen. Hidden when nothing needs attention after the first week.
+- Shows the latest 4 entries with "See all" → Entries.
+- Tapping the total opens the Dashboard.
+
+### F3 — Entries
+- List grouped by day, newest first, each day header shows the day total.
+- Filter chips: All + each group. Tap a row to edit; swipe left to reveal **Delete**, then Undo toast.
+- Rows show the group colour dot, group (or subcategory) name, note · time, amount.
+
+### F4 — Dashboard (Month)
+- Month | History segmented control at the top.
+- Donut chart by group with the month total in the centre.
+- Group list sorted by amount: colour dot, name, % of total, amount, ending in a **Sum** row.
+- Tapping a group opens Entries filtered to it (subcategory breakdown is a v2 nicety).
+- Daily spending bar chart for the month, today's bar highlighted, average per day shown.
+
+### F5 — Categories (two levels)
+- **Groups** are the main categories, each with its own colour. **Subcategories** are optional children that inherit the group's colour.
+- Manage in Settings: add, rename, recolour (groups), reorder, archive. Archived categories are hidden from chips but kept for history.
+- Expenses without a category show as "Uncategorized" (grey outline dot).
+- Defaults: see §3.
+
+### F6 — Excel export
+- Settings → Export to Excel opens a sheet: period = This month / Custom range / All time.
+- Shows what the workbook contains and the file name, then **Export and share** writes the .xlsx and opens the system share sheet.
+- Workbook spec: §6.
+
+### F7 — Monthly history
+- Dashboard → History: last 12 months as bars (current month highlighted), a dashed line at the monthly average, and the average value.
+- Month list: name, total, change vs. previous month (arrow + %; "so far" on the current month). Tap → that month in the Dashboard.
+- Category filter ("All categories" dropdown) shows one group's trend.
+
+### F8 — Recurring expenses
+- A **template** of recurring items: name, amount (fixed or *varies*), group (default Recurring Expenses), category within the group.
+- Settings → Recurring expenses lists the template grouped by category with subtotals and the monthly total. Single-item categories show only the category row.
+- Items can be added, edited, paused or deleted. Paused items show a "Paused" tag and are skipped.
+- On the first app open of each month, every active item is added as an expense dated the month's first day (§5).
+- *Varies* items are added with status `needs_amount` and amount 0; they are excluded from totals and listed on Home until the amount is filled in.
+- A new item starts next month, unless "Also add to <current month>" is switched on.
+- Editing a generated entry never changes the template; editing the template never changes existing entries.
+
+### Settings
+- Manage categories · Recurring expenses · Currency (default RSD) · Month starts on (day 1–28, default 1) · Export to Excel · Back up to file (JSON) · Restore from backup · version line ("Data stays on this phone").
+
+## 3. Default data (see `design/seed-data.json`)
+
+| Group | Colour | Subcategories |
+| --- | --- | --- |
+| Recurring Expenses | Violet `#7C5CD6` | Utilities, Transport, Tax, Bank fees, Fitness |
+| Going Out | Orange `#F08C3A` | — |
+| Food/Home | Green `#2F9E5B` | — |
+| Stuff/Gifts | Pink `#E05297` | — |
+| Trips | Teal `#14A3B8` | — |
+| Other | Grey `#A3ACA8` | — |
+
+**Default recurring expenses** (group Recurring Expenses, 14.000 RSD / month):
+
+| Category | Item | Amount (RSD) | State |
+| --- | --- | --- | --- |
+| Utilities | Electricity | 3.000 | active |
+| Utilities | Phone, internet & TV | 3.000 | active |
+| Transport | Fuel | 6.000 | active |
+| Transport | Car maintenance | varies | active |
+| Tax | Tax | varies | active |
+| Bank fees | Bank fees | 2.000 | active |
+| Fitness | Gym | 0 | paused |
+
+## 4. Data model (SQLite)
+
+```sql
+CREATE TABLE categories (
+  id          TEXT PRIMARY KEY,              -- UUID
+  name        TEXT NOT NULL,
+  parent_id   TEXT REFERENCES categories(id),-- NULL = group, set = subcategory
+  color       TEXT,                          -- hex, groups only; children inherit
+  icon        TEXT,                          -- icon name (Lucide-style)
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  archived    INTEGER NOT NULL DEFAULT 0
+);
+-- Name must be unique within a parent: enforce in the repository (SQLite UNIQUE ignores NULL parents).
+
+CREATE TABLE recurring_expenses (
+  id                    TEXT PRIMARY KEY,
+  name                  TEXT NOT NULL,
+  default_amount_minor  INTEGER,             -- NULL = varies
+  category_id           TEXT NOT NULL REFERENCES categories(id),
+  active                INTEGER NOT NULL DEFAULT 1,
+  sort_order            INTEGER NOT NULL DEFAULT 0,
+  created_at            TEXT NOT NULL,
+  updated_at            TEXT NOT NULL
+);
+
+CREATE TABLE expenses (
+  id               TEXT PRIMARY KEY,
+  amount_minor     INTEGER NOT NULL CHECK (amount_minor >= 0),  -- 1.250,50 RSD → 125050
+  currency         TEXT NOT NULL DEFAULT 'RSD',
+  category_id      TEXT REFERENCES categories(id),              -- NULL = Uncategorized
+  note             TEXT,
+  spent_at         TEXT NOT NULL,                               -- ISO local date-time
+  recurring_id     TEXT REFERENCES recurring_expenses(id),
+  recurring_month  TEXT,                                        -- 'YYYY-MM' period key
+  status           TEXT NOT NULL DEFAULT 'confirmed'
+                   CHECK (status IN ('confirmed', 'needs_amount')),
+  created_at       TEXT NOT NULL,
+  updated_at       TEXT NOT NULL,
+  deleted_at       TEXT                                         -- soft delete
+);
+CREATE UNIQUE INDEX ux_expenses_recurring ON expenses(recurring_id, recurring_month)
+  WHERE recurring_id IS NOT NULL;
+CREATE INDEX ix_expenses_spent_at ON expenses(spent_at);
+CREATE INDEX ix_expenses_category ON expenses(category_id, spent_at);
+
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at
+```
+
+**Totals:** `SUM(amount_minor)` over expenses with `deleted_at IS NULL AND status = 'confirmed'` in the period.
+A group's total includes its subcategories' expenses.
+
+## 5. Business rules
+
+**Month period.** With `month_start_day = N`, period `YYYY-MM` runs from day N of that month (00:00)
+to day N of the next month (exclusive). N is limited to 1–28 so every month has that day.
+
+**Recurring generation** (`src/domain/recurring.ts`, pure + tested):
+1. On app start and when the app returns to the foreground, compute the current period key.
+2. For each period after `last_generated_month` up to the current one (at most 12 back-filled):
+   for each active template item insert an expense with `recurring_id`, `recurring_month`,
+   `spent_at` = period start, `category_id` = item's category, note = item name, and
+   - fixed amount → `amount_minor` = default, `status` = confirmed
+   - varies → `amount_minor` = 0, `status` = needs_amount
+   using `INSERT OR IGNORE` (the unique index makes reruns safe).
+3. Set `last_generated_month` to the current period. First launch: generate for the current period only.
+4. Filling in a `needs_amount` entry sets the amount and `status = confirmed`.
+5. "Also add to current month" on a new item runs step 2 for that item and the current period immediately.
+
+**Comparison with last month** ("x% less/more than October so far"): current period total up to now vs.
+previous period total up to the same day offset. Hide when the previous period has no data.
+
+**Undo.** Delete = set `deleted_at`; Undo clears it. Purge rows deleted more than 30 days ago on start.
+
+## 6. Excel export
+
+One .xlsx, three sheets. Every total is a live formula (SUM/SUMIFS) over the Entries sheet, so edits in Excel update all totals.
+File name: `expenses_2026-11.xlsx` (month) or `expenses_2026-01-01_2026-11-30.xlsx` (range / all time).
+
+| Sheet | Content | Totals |
+| --- | --- | --- |
+| 1. Summary | Header: period, export date, currency. KPIs: total spent, entries, average per day, largest expense, top group. Table by group, each followed by its subcategories (indented): Group · Amount · % of total · Entries. Recurring Expenses also shows planned (template) vs. actual. | **Sum** row; % column = 100%; groups sorted by amount desc. |
+| 2. Monthly | Months (rows) × groups (columns). | Row total per month, column total per group, grand total bottom-right. |
+| 3. Entries | Date · Time · Amount · Group · Category · Note · Month (helper, e.g. 2026-11). Confirmed only. | Total row; AutoFilter on the header. |
+
+Formatting: bold header rows with fill, frozen top row, fitted column widths, amounts `#,##0.00` with the
+currency in the header ("Amount (RSD)"), real Excel dates, percentages `0.0%`.
+Out of scope v1: native Excel charts (tables are laid out so a chart can be added in two clicks).
+
+## 7. Non-functional requirements
+
+| Area | Requirement |
+| --- | --- |
+| Speed | Cold start to Home < 2 s; dashboard renders < 300 ms with 10,000 entries |
+| Offline | Works fully without network; no backend, no account |
+| Data safety | Soft delete + Undo; JSON backup/restore; remind to back up if none in 30 days |
+| Privacy | Data stays on the device; no analytics or tracking SDKs |
+| Formatting | sr-RS number format (130.200, 1.250,50); currency configurable |
+| UI | Light mode as designed; dark mode derived from tokens later; tap targets ≥ 44 pt |
+| Platforms | Android first (sideloaded APK); iOS optional |
+
+## 8. Later (not v1)
+Home-screen widget / quick action for one-tap add · budgets per group with progress · subcategory
+drill-down on the dashboard · multiple currencies · optional cloud backup.

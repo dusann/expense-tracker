@@ -1,0 +1,11 @@
+node_modules
+dist
+.expo
+ios
+android
+design
+package-lock.json
+docs
+drizzle/*.sql
+drizzle/meta
+drizzle/migrations.js

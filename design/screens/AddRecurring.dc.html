@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New recurring expense</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;family=Poppins:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#14532D}a:hover{color:#0F3D22}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F6; font-family: Poppins, system-ui, sans-serif; color: #17201B; position: relative; overflow: hidden">
+<div style="position: absolute; left: 0px; top: 0px; width: 390px; height: 844px; background: rgba(10, 20, 15, 0.45)"></div>
+<div style="position: absolute; left: 0px; bottom: 0px; width: 390px; height: 772px; box-sizing: border-box; background: #FFFFFF; border-radius: 20px 20px 0 0; padding: 10px 24px 28px; display: flex; flex-direction: column; gap: 20px">
+<div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #D6DBD8"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 17px; font-weight: 600">New recurring expense</span>
+<a href="RecurringExpenses.dc.html" aria-label="Close" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #5F6B66; border-radius: 8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #5F6B66">Name<input type="text" value="Netflix" style="height: 48px; box-sizing: border-box; border: 1.5px solid #1F7A4A; border-radius: 4px; padding: 0 14px; font-family: Poppins, sans-serif; font-size: 16px; color: #17201B; background: #FFFFFF"></label>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 500; color: #5F6B66">Amount each month</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #ECEFED; border-radius: 10px">
+<button style="height: 36px; border: none; background: #FFFFFF; border-radius: 8px; box-shadow: 0 1px 2px rgba(11,11,20,0.06), 0 1px 1px rgba(11,11,20,0.04); font-family: Poppins, sans-serif; font-size: 14px; font-weight: 600; color: #17201B">Fixed amount</button>
+<button style="height: 36px; border: none; background: transparent; border-radius: 8px; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500; color: #5F6B66">Varies</button>
+</div>
+<div style="height: 48px; box-sizing: border-box; border: 1px solid #E5E8E6; border-radius: 4px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between">
+<span style="font-family: 'DM Sans', sans-serif; font-size: 20px; font-weight: 600; font-feature-settings: 'tnum'">1.200</span>
+<span style="font-size: 14px; font-weight: 500; color: #5F6B66">RSD</span>
+</div>
+<span style="font-size: 12px; color: #5F6B66">Choose Varies for bills like tax — you’ll be asked for the amount each month.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 500; color: #5F6B66">Group</span>
+<div style="display: flex; gap: 8px; overflow: hidden; margin-right: -24px">
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #1F7A4A; background: #EAF4EE; color: #0F3D22; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #7C5CD6"></span>Recurring Expenses</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #F08C3A"></span>Going Out</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #2F9E5B"></span>Food/Home</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E05297"></span>Stuff/Gifts</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 500; color: #5F6B66">Category within the group</span>
+<div style="display: flex; gap: 8px; overflow: hidden; margin-right: -24px">
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #1F7A4A; background: #EAF4EE; color: #0F3D22; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 600">Utilities</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500">Transport</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500">Tax</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500">Bank fees</button>
+<button style="flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #E5E8E6; background: #FFFFFF; color: #17201B; font-family: Poppins, sans-serif; font-size: 14px; font-weight: 500">Fitness</button>
+</div>
+</div>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; background: #F6F7F6; border-radius: 12px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">Also add to November</span><span style="font-size: 12px; color: #5F6B66">Otherwise it starts on 1 December</span></span>
+<input type="checkbox" role="switch" style="width: 22px; height: 22px; margin: 0; accent-color: #166534">
+</label>
+<a href="RecurringExpenses.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #166534; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Save</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

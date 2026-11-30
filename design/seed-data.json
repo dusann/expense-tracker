@@ -1,0 +1,34 @@
+{
+  "_note": "Amounts are in minor units (1 RSD = 100). default_amount_minor null = varies. Seed on first launch.",
+  "currency": "RSD",
+  "month_start_day": 1,
+  "groups": [
+    {
+      "key": "recurring",
+      "name": "Recurring Expenses",
+      "color": "#7C5CD6",
+      "icon": "repeat",
+      "subcategories": [
+        { "key": "utilities", "name": "Utilities", "icon": "zap" },
+        { "key": "transport", "name": "Transport", "icon": "car" },
+        { "key": "tax", "name": "Tax", "icon": "receipt" },
+        { "key": "bank_fees", "name": "Bank fees", "icon": "landmark" },
+        { "key": "fitness", "name": "Fitness", "icon": "dumbbell" }
+      ]
+    },
+    { "key": "going_out", "name": "Going Out", "color": "#F08C3A", "icon": "utensils", "subcategories": [] },
+    { "key": "food_home", "name": "Food/Home", "color": "#2F9E5B", "icon": "shopping-basket", "subcategories": [] },
+    { "key": "stuff_gifts", "name": "Stuff/Gifts", "color": "#E05297", "icon": "gift", "subcategories": [] },
+    { "key": "trips", "name": "Trips", "color": "#14A3B8", "icon": "plane", "subcategories": [] },
+    { "key": "other", "name": "Other", "color": "#A3ACA8", "icon": "more-horizontal", "subcategories": [] }
+  ],
+  "recurring_expenses": [
+    { "name": "Electricity", "category": "utilities", "default_amount_minor": 300000, "active": true },
+    { "name": "Phone, internet & TV", "category": "utilities", "default_amount_minor": 300000, "active": true },
+    { "name": "Fuel", "category": "transport", "default_amount_minor": 600000, "active": true },
+    { "name": "Car maintenance", "category": "transport", "default_amount_minor": null, "active": true },
+    { "name": "Tax", "category": "tax", "default_amount_minor": null, "active": true },
+    { "name": "Bank fees", "category": "bank_fees", "default_amount_minor": 200000, "active": true },
+    { "name": "Gym", "category": "fitness", "default_amount_minor": 0, "active": false }
+  ]
+}

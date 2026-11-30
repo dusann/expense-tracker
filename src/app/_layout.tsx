@@ -1,0 +1,76 @@
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { AppFrame } from '@/components/AppFrame';
+import { ToastHost } from '@/components/ToastHost';
+import { useDatabaseReady } from '@/db/useDatabaseReady';
+import { fontAssets } from '@/theme/fonts';
+import { colors, space, type } from '@/theme/tokens';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const database = useDatabaseReady();
+  const ready = (fontsLoaded || fontError != null) && (database.ready || database.error != null);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  return (
+    <>
+      {/* Web tab title; ignored on native. */}
+      <Head>
+        <title>Expense Tracker</title>
+      </Head>
+      {!ready ? null : database.error ? (
+        <View style={styles.error}>
+          <Text style={styles.errorTitle}>Could not open the database</Text>
+          <Text style={styles.errorText}>{database.error.message}</Text>
+        </View>
+      ) : (
+        <App />
+      )}
+    </>
+  );
+}
+
+function App() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SafeAreaProvider>
+        <AppFrame>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="add"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+          </Stack>
+          <ToastHost />
+        </AppFrame>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  error: { flex: 1, justifyContent: 'center', padding: space.screenX, backgroundColor: colors.bg },
+  errorTitle: { ...type.sheetTitle, color: colors.text },
+  errorText: { ...type.meta, color: colors.textSecondary, marginTop: space.sm },
+});
