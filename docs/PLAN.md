@@ -16,8 +16,9 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | M2 Quick add + Home | Done | Web (phone size), Jest router tests |
 | M3 Entries | Done | Web, Jest router tests |
 | M4 Dashboard + history | Done | Web with a year of generated data, Jest router tests |
-| D1 Device checkpoint | **Next** | — |
-| M5–M8 | To do | — |
+| D1 Device checkpoint | Waiting on phone checks (you) | — |
+| M5 Recurring expenses | Done | Web, Jest router tests |
+| M6–M8 | To do | — |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
   iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
@@ -83,6 +84,7 @@ Catch platform problems now, before M5–M8 build on top of them.
 - [ ] **(you)** Number and date formats on the phone's JavaScript engine (Hermes), whose Intl support differs from Node and browsers: `130.200`, `1.250,50`, "Today, 14:32", "Sat, 28 Nov", month letters on History
 - [ ] **(you)** Add sheet with the system keyboard open for Note: Save and the amount stay usable (Android resizes the window; iOS overlays it)
 - [ ] **(you)** Date picker: Android shows a date dialog, then a time dialog; iOS shows the spinner sheet
+- [ ] **(you)** Recurring (M5): set the phone's date to next month and reopen the app; the month's items appear once, with no duplicates on a second reopen
 - [ ] **(you)** Swipe-to-delete on touch inside the scrolling Entries list (only tested with synthetic mouse events so far); vertical scrolling still works
 - [ ] **(you)** Sheet: Android back button and grabber swipe close it; toast sits above Add expense and the tab bar with real safe areas
 - [ ] Fix what fails; note anything deferred in the polish backlog below
@@ -90,17 +92,19 @@ Catch platform problems now, before M5–M8 build on top of them.
 **Done when:** the M2–M4 "Done when" checks pass on the phone.
 
 ## M5 · Recurring expenses (2 days) (F8, §5)
-- [ ] Settings screen (`06-settings.png`) with section and row components; only rows whose feature exists are shown (Recurring expenses first, the rest added as M6/M7 land)
-- [ ] `src/domain/recurring.ts` (pure) + tests: given the template, `last_generated_month` and the current period, which (item, period) pairs to insert. Cover first launch (current period only), rerun, back-fill (at most 12), paused items, varies items (0 + `needs_amount`), year boundary, month-start-day change
-- [ ] Repository: template add / edit / pause / delete; `generateRecurring` in one transaction with batched `INSERT OR IGNORE` (web memory limit, see `CLAUDE.md`); `last_generated_month`; template list grouped by category with subtotals and the monthly total
-- [ ] Deleting a template keeps its generated entries and unlinks them (`recurring_id` → NULL; otherwise the foreign key blocks the delete) — see Q2
-- [ ] Run generation on app start (after migrations and seed) and on return to foreground (AppState; on web, tab visibility)
-- [ ] Recurring expenses screen (`08`) as a pushed route with a "‹ Settings" back link. Single-item categories show only the category row; Varies/Paused tags; secondary outline button (new component); the summary says "on day N" when the month starts on N ≠ 1 (the mockup hard-codes "the 1st")
-- [ ] New / edit sheet (`09`): name, Fixed amount | Varies + amount field and hint, group chips → category chips (hidden when the group has no subcategories; then the category is the group), "Also add to <month>" checkbox (screenshot shows a checkbox; DESIGN.md says switch), Save. Edit mode adds Pause and Delete (not in the mockups) — see Q6
-- [ ] Home "Recurring expenses added" card (`01`): total added + "N need an amount" → Recurring screen; hidden after day 7 of the period when nothing needs attention. Filling in a `needs_amount` entry confirms it (repository already does)
-- [ ] Router tests: a simulated month change generates exactly once; card visibility states; add/edit/pause/delete flows
+- [x] Settings screen (`06-settings.png`) with section and row components; only rows whose feature exists are shown (Recurring expenses first, the rest added as M6/M7 land)
+- [x] `src/domain/recurring.ts` (pure) + tests: given the template, `last_generated_month` and the current period, which (item, period) pairs to insert. Cover first launch (current period only), rerun, back-fill (at most 12), paused items, varies items (0 + `needs_amount`), year boundary, month-start-day change
+- [x] Repository: template add / edit / pause / delete; `generateRecurring` in one transaction with batched `INSERT OR IGNORE` (web memory limit, see `CLAUDE.md`); `last_generated_month`; template list grouped by category with subtotals and the monthly total
+- [x] Deleting a template keeps its generated entries and unlinks them (`recurring_id` → NULL; otherwise the foreign key blocks the delete) — see Q2
+- [x] Run generation on app start (after migrations and seed) and on return to foreground (AppState; on web, tab visibility)
+- [x] Recurring expenses screen (`08`) as a pushed route with a "‹ Settings" back link. Single-item categories show only the category row; Varies/Paused tags; secondary outline button (new component); the summary says "on day N" when the month starts on N ≠ 1 (the mockup hard-codes "the 1st")
+- [x] New / edit sheet (`09`): name, Fixed amount | Varies + amount field and hint, group chips → category chips (hidden when the group has no subcategories; then the category is the group), "Also add to <month>" checkbox (screenshot shows a checkbox; DESIGN.md says switch), Save. Edit mode adds Pause and Delete (not in the mockups) — see Q6
+- [x] Home "Recurring expenses added" card (`01`): total added + "N need an amount" → Recurring screen; hidden after day 7 of the period when nothing needs attention. Filling in a `needs_amount` entry confirms it (repository already does)
+- [x] Router tests: a simulated month change generates exactly once; card visibility states; add/edit/pause/delete flows
 
 **Done when:** matches `08-recurring-expenses.png`, `09-add-recurring.png`; **(you)** changing the phone's date to the next month generates entries exactly once.
+(Done 30 Nov 2026 on web + Jest; exactly-once is covered by repository tests. The phone date check is part of D1.
+Added beyond the mockups: needs-amount rows inside the Home card, Undo for deleting a template.)
 
 ## M6 · Excel export (2 days) (F6, §6)
 - [ ] Spike first (moved from M0): xlsx-js-style writes a styled 3-sheet file under Hermes (Expo Go) and on web; **(you)** it opens in Excel. If it fails, switch to ExcelJS before going further
