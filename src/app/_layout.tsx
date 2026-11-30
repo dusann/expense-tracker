@@ -55,6 +55,15 @@ function App() {
             screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
           >
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="recurring/index" />
+            <Stack.Screen
+              name="recurring/edit"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
             <Stack.Screen
               name="add"
               options={{

@@ -155,3 +155,17 @@ export function formatShortDate(day: string, locale?: string): string {
 export function formatMonthLetter(key: PeriodKey, locale?: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'narrow' }).format(monthStart(key));
 }
+
+/** '1st', '2nd', '25th' — for "Added automatically on the 1st of every month". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}
+
+/** '1 December' (or 'December 1') for a local ISO date-time. */
+export function formatDayMonth(iso: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(
+    parseLocalIso(iso),
+  );
+}

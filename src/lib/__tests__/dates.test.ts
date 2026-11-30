@@ -1,5 +1,7 @@
 import {
   assertMonthStartDay,
+  formatDayMonth,
+  ordinal,
   formatMonthLetter,
   formatShortDate,
   formatDayHeader,
@@ -162,5 +164,26 @@ describe('chart labels', () => {
   it('formats axis days and month letters', () => {
     expect(formatShortDate('2026-11-01', 'en-US')).toBe('Nov 1');
     expect(formatMonthLetter('2026-11', 'en-US')).toBe('N');
+  });
+});
+
+describe('recurring labels', () => {
+  it.each([
+    [1, '1st'],
+    [2, '2nd'],
+    [3, '3rd'],
+    [4, '4th'],
+    [11, '11th'],
+    [12, '12th'],
+    [13, '13th'],
+    [21, '21st'],
+    [22, '22nd'],
+    [28, '28th'],
+  ])('ordinal(%p) is %p', (n, expected) => {
+    expect(ordinal(n)).toBe(expected);
+  });
+
+  it('formats a day and month', () => {
+    expect(formatDayMonth('2026-12-01T00:00:00', 'en-GB')).toBe('1 December');
   });
 });

@@ -7,12 +7,20 @@ import { PrimaryButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
+import { RecurringCard, shouldShowRecurringCard } from '@/components/RecurringCard';
 import { Screen } from '@/components/Screen';
+import { generatedSummary } from '@/db/recurring';
 import { getCurrency, listExpenses, periodTotal } from '@/db/repository';
 import { comparisonRanges, percentChange } from '@/domain/aggregates';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { useSelectedPeriod } from '@/hooks/useSelectedPeriod';
-import { formatMonthName, formatPeriodLabel, periodRange, shiftPeriod } from '@/lib/dates';
+import {
+  formatMonthName,
+  formatPeriodLabel,
+  parseLocalIso,
+  periodRange,
+  shiftPeriod,
+} from '@/lib/dates';
 import { formatAmount } from '@/lib/money';
 import { useUiStore } from '@/store/ui';
 import { colors, opacity, space, type } from '@/theme/tokens';
@@ -35,6 +43,8 @@ export default function HomeScreen() {
         : null, // hidden when the previous month has no data
       compare,
       recent: listExpenses(db, range, { limit: RECENT_COUNT }),
+      recurring: generatedSummary(db, key),
+      dayOfPeriod: Math.floor((now.getTime() - parseLocalIso(range.start).getTime()) / 86_400_000),
     };
   });
 
@@ -77,6 +87,10 @@ export default function HomeScreen() {
           />
         ) : null}
       </Pressable>
+
+      {isCurrent && shouldShowRecurringCard(data.recurring, data.dayOfPeriod) ? (
+        <RecurringCard summary={data.recurring} currency={data.currency} />
+      ) : null}
 
       <Card>
         <View style={styles.cardHeader}>

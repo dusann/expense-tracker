@@ -82,3 +82,45 @@ const styles = StyleSheet.create({
     borderRadius: radius.segmentItem,
   },
 });
+
+/** Outline button for a screen's secondary action (52 high, 1.5 px brand border). */
+export function SecondaryButton({
+  label,
+  onPress,
+  icon: Icon,
+  disabled,
+  accessibilityHint,
+}: Props) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      accessibilityHint={accessibilityHint}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        secondary.button,
+        pressed && { backgroundColor: colors.selectedTintSoft },
+        disabled && { opacity: opacity.disabled },
+      ]}
+    >
+      {Icon ? <Icon size={20} color={colors.primaryText} strokeWidth={1.75} /> : null}
+      <Text style={secondary.label}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const secondary = StyleSheet.create({
+  button: {
+    height: size.buttonSecondary,
+    borderRadius: radius.button,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+  },
+  label: { ...type.buttonSecondary, color: colors.primaryText },
+});

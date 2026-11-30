@@ -8,21 +8,32 @@ import { colors, space, type } from '@/theme/tokens';
 
 type Props = PropsWithChildren<{
   title?: string;
+  /** Space between blocks; DESIGN: 20 (Settings uses 24). */
+  gap?: number;
+  /** Pushed screens (with a back link) start at 48 instead of 56. */
+  pushed?: boolean;
+  /** Rendered above the title (e.g. a back link). */
+  header?: ReactNode;
   /** Pinned below the scrolling content, above the tab bar (e.g. the primary button). */
   footer?: ReactNode;
 }>;
 
 /** Scrollable screen body with the design's safe-area top padding and horizontal gutter. */
-export function Screen({ title, footer, children }: Props) {
+export function Screen({ title, gap, pushed, header, footer, children }: Props) {
   const insets = useSafeAreaInsets();
   const setFooterHeight = useUiStore((s) => s.setFooterHeight);
+  const setOverTabs = useUiStore((s) => s.setOverTabs);
   const [footerHeight, setOwnFooterHeight] = useState(0);
   // While this screen is focused, toasts sit above its footer.
   useFocusEffect(
     useCallback(() => {
       setFooterHeight(footerHeight);
-      return () => setFooterHeight(0);
-    }, [footerHeight, setFooterHeight]),
+      if (pushed) setOverTabs(false);
+      return () => {
+        setFooterHeight(0);
+        if (pushed) setOverTabs(true);
+      };
+    }, [footerHeight, setFooterHeight, pushed, setOverTabs]),
   );
 
   return (
@@ -31,13 +42,23 @@ export function Screen({ title, footer, children }: Props) {
         style={styles.root}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: Math.max(insets.top, space.safeTop) },
+          {
+            paddingTop: Math.max(insets.top, pushed ? space.safeTopPushed : space.safeTop),
+            // Pushed screens have no tab bar below them, so they clear the home indicator.
+            paddingBottom: space.xxl + (pushed ? insets.bottom : 0),
+          },
+          gap !== undefined && { gap },
         ]}
       >
-        {title ? (
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
+        {header || title ? (
+          <View style={styles.titleBlock}>
+            {header}
+            {title ? (
+              <Text accessibilityRole="header" style={styles.title}>
+                {title}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
         {children}
       </ScrollView>
@@ -55,7 +76,8 @@ export function Screen({ title, footer, children }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.xl },
+  content: { paddingHorizontal: space.screenX, gap: space.xl },
+  titleBlock: { gap: space.xs },
   title: { ...type.title, color: colors.text },
   footer: { paddingHorizontal: space.screenX, paddingVertical: space.lg },
 });

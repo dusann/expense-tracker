@@ -30,6 +30,9 @@ type UiState = {
   /** Height of the focused screen's pinned footer (e.g. Add expense), so toasts don't cover it. */
   footerHeight: number;
   setFooterHeight: (height: number) => void;
+  /** False while a pushed screen (no tab bar) is focused, so toasts drop to the safe area. */
+  overTabs: boolean;
+  setOverTabs: (overTabs: boolean) => void;
 };
 
 let nextToastId = 1;
@@ -48,4 +51,6 @@ export const useUiStore = create<UiState>((set) => ({
   setTabBarHeight: (tabBarHeight) => set({ tabBarHeight }),
   footerHeight: 0,
   setFooterHeight: (footerHeight) => set({ footerHeight }),
+  overTabs: true,
+  setOverTabs: (overTabs) => set({ overTabs }),
 }));

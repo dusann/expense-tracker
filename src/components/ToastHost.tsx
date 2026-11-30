@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { useEnterAnimation } from '@/hooks/useEnterAnimation';
 import { type Toast, useUiStore } from '@/store/ui';
 import { colors, motion, radius, size, space, type } from '@/theme/tokens';
@@ -14,6 +16,8 @@ export function ToastHost() {
   const hideToast = useUiStore((s) => s.hideToast);
   const tabBarHeight = useUiStore((s) => s.tabBarHeight);
   const footerHeight = useUiStore((s) => s.footerHeight);
+  const overTabs = useUiStore((s) => s.overTabs);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!toast) return;
@@ -26,7 +30,10 @@ export function ToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.wrap, { bottom: tabBarHeight + footerHeight + space.md }]}
+      style={[
+        styles.wrap,
+        { bottom: (overTabs ? tabBarHeight : insets.bottom) + footerHeight + space.md },
+      ]}
     >
       <ToastView key={toast.id} toast={toast} onDone={() => hideToast(toast.id)} />
     </View>

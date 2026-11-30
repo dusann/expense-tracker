@@ -95,6 +95,13 @@ export const type = {
   sumAmount: { fontFamily: fonts.numBold, fontSize: 16, ...tabular },
   segment: { fontFamily: fonts.medium, fontSize: 14 },
   segmentActive: { fontFamily: fonts.semibold, fontSize: 14 },
+  tag: { fontFamily: fonts.semibold, fontSize: 12 },
+  small: { fontFamily: fonts.regular, fontSize: 12 },
+  listItem: { fontFamily: fonts.regular, fontSize: 14 },
+  smallAmount: { fontFamily: fonts.numMedium, fontSize: 14, ...tabular },
+  fieldInput: { fontFamily: fonts.regular, fontSize: 16 },
+  fieldAmount: { fontFamily: fonts.numSemibold, fontSize: 20, ...tabular },
+  buttonSecondary: { fontFamily: fonts.semibold, fontSize: 15 },
   /** Swipe action caption ("Delete"). */
   actionLabel: { fontFamily: fonts.medium, fontSize: 12 },
   tab: { fontFamily: fonts.medium, fontSize: 11 },
@@ -118,6 +125,8 @@ export const space = {
   xxl: 24,
   screenX: 24,
   safeTop: 56,
+  /** Pushed screens (with a back link) start a little higher. */
+  safeTopPushed: 48,
   rowY: 12,
   rowX: 20,
 } as const;
@@ -165,6 +174,12 @@ export const size = {
   amountColumn: 76,
   /** Shortest visible bar, so zero days still show a sliver. */
   minBar: 2,
+  settingsRow: 56,
+  tile: 32,
+  homeTile: 36,
+  tag: 24,
+  checkbox: 22,
+  field: 48,
   /** Width of a row's revealed swipe action (Delete). */
   swipeAction: 88,
   /** Swipe distance that closes a sheet. */
