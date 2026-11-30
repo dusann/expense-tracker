@@ -41,7 +41,10 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
   react-native-reanimated in app code: its Jest mock is broken in this SDK, so it breaks screen tests.
 - @react-native-community/datetimepicker on iOS/Android; `<input type="datetime-local">` on web
   (`src/components/DateField.*.tsx`)
-- xlsx-js-style for the Excel export (fallback: ExcelJS with polyfills), expo-file-system + expo-sharing
+- Excel export: `src/export/workbook.ts` (pure layout, every total a formula + cached value) →
+  `xlsx.ts` (xlsx-js-style; fflate post-processes the zip to freeze header rows, which the library
+  can't do) → `src/lib/shareFile.ts` (expo-file-system + expo-sharing; `.web.ts` downloads).
+  `metro.config.js` stubs xlsx-js-style's 470 KB codepage table (not needed for .xlsx).
 - expo-crypto (UUIDs), date-fns
 - Jest + React Native Testing Library
 
@@ -106,7 +109,7 @@ src/
   db/          schema.ts, client.ts (getDb), repository.ts (sync), recurring.ts, seed.ts, useDatabaseReady.ts,
                test-db.ts (sql.js in-memory DB with the real migrations, for tests)
   domain/      recurring.ts (monthly generation), aggregates.ts
-  export/      workbook.ts (pure builder, tested), share.ts
+  export/      workbook.ts (pure builder, tested with a formula evaluator), xlsx.ts, period.ts, exportWorkbook.ts
   hooks/       useDbQuery (re-runs a repository read after any write), useEnterAnimation,
                useHardwareKeys (+ .web: physical keyboard on web)
   components/  AppFrame (+ .web), Screen, TabBar, AmountText, CategoryChip, ListRow, Card, SegmentedControl, Keypad…

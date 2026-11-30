@@ -18,7 +18,8 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | M4 Dashboard + history | Done | Web with a year of generated data, Jest router tests |
 | D1 Device checkpoint | Waiting on phone checks (you) | — |
 | M5 Recurring expenses | Done | Web, Jest router tests |
-| M6–M8 | To do | — |
+| M6 Excel export | Done (Excel check: you) | Web download, Jest incl. formula evaluation |
+| M7–M8 | To do | — |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
   iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
@@ -85,6 +86,7 @@ Catch platform problems now, before M5–M8 build on top of them.
 - [ ] **(you)** Add sheet with the system keyboard open for Note: Save and the amount stay usable (Android resizes the window; iOS overlays it)
 - [ ] **(you)** Date picker: Android shows a date dialog, then a time dialog; iOS shows the spinner sheet
 - [ ] **(you)** Recurring (M5): set the phone's date to next month and reopen the app; the month's items appear once, with no duplicates on a second reopen
+- [ ] **(you)** Excel export on the phone (M6): Settings → Export to Excel → share sheet opens with the .xlsx; it opens in Excel or Numbers
 - [ ] **(you)** Swipe-to-delete on touch inside the scrolling Entries list (only tested with synthetic mouse events so far); vertical scrolling still works
 - [ ] **(you)** Sheet: Android back button and grabber swipe close it; toast sits above Add expense and the tab bar with real safe areas
 - [ ] Fix what fails; note anything deferred in the polish backlog below
@@ -107,16 +109,19 @@ Catch platform problems now, before M5–M8 build on top of them.
 Added beyond the mockups: needs-amount rows inside the Home card, Undo for deleting a template.)
 
 ## M6 · Excel export (2 days) (F6, §6)
-- [ ] Spike first (moved from M0): xlsx-js-style writes a styled 3-sheet file under Hermes (Expo Go) and on web; **(you)** it opens in Excel. If it fails, switch to ExcelJS before going further
-- [ ] `src/export/workbook.ts`: pure builder → sheet data, with tests that check every SUM/SUMIFS range and the Monthly matrix totals
-- [ ] Summary (groups + subcategories, planned vs actual for Recurring from the M5 templates, Sum row), Monthly matrix, Entries with AutoFilter
-- [ ] Formats: header fill, frozen rows, widths, number/date/% formats
-- [ ] Output per platform: native writes with expo-file-system and opens the share sheet with expo-sharing (`share.ts`); web downloads the file (`share.web.ts`)
-- [ ] Export sheet (`07`) as a modal route: period radio cards, "The workbook includes" box, file name preview, Export and share. Custom range shows two date fields (not in the mockup), so DateField gets a date-only mode
-- [ ] Settings row "Export to Excel"
+- [x] Spike first (moved from M0): xlsx-js-style writes a styled 3-sheet file under Hermes (Expo Go) and on web; **(you)** it opens in Excel. If it fails, switch to ExcelJS before going further
+- [x] `src/export/workbook.ts`: pure builder → sheet data, with tests that check every SUM/SUMIFS range and the Monthly matrix totals
+- [x] Summary (groups + subcategories, planned vs actual for Recurring from the M5 templates, Sum row), Monthly matrix, Entries with AutoFilter
+- [x] Formats: header fill, frozen rows, widths, number/date/% formats
+- [x] Output per platform: native writes with expo-file-system and opens the share sheet with expo-sharing (`share.ts`); web downloads the file (`share.web.ts`)
+- [x] Export sheet (`07`) as a modal route: period radio cards, "The workbook includes" box, file name preview, Export and share. Custom range shows two date fields (not in the mockup), so DateField gets a date-only mode
+- [x] Settings row "Export to Excel"
 - [ ] **(you)** Verify the file in Excel, Google Sheets and Numbers
 
 **Done when:** matches `07-export-excel.png`; editing an amount in Excel updates every total.
+(Done 30 Nov 2026 on web + Jest. A formula evaluator in the tests proves every total follows an edited amount.
+Spike result: xlsx-js-style can't freeze panes, so the zip is post-processed with fflate. Sample to open in
+Excel: `exports/expenses_2026-10-01_2026-11-30.xlsx`, not committed.)
 
 ## M7 · Settings (2 days)
 - [ ] Manage categories — **no mockup in the kit** (Q1). Proposed: list grouped by group, add/rename in a sheet, recolour groups from a fixed palette, reorder with up/down buttons (accessible, works on web), archive. Names unique within a parent (repository, per §4)
