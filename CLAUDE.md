@@ -130,7 +130,8 @@ src/
 In a dev build on web, the browser console has `__expenseTracker` (`src/dev/devHandle.ts`): `getDb()`,
 `schema`, `notifyDataChanged()` and every repository function. Insert generated data in batches
 (`getDb().insert(schema.expenses).values(rows).run()`), then call `notifyDataChanged()`. Thousands of
-single sync calls in one loop exhaust the SharedArrayBuffer memory expo-sqlite uses on web.
+single sync calls in one loop exhaust the SharedArrayBuffer memory expo-sqlite uses on web, and one sync
+result is capped at ~1 MB on web: read anything unbounded with `readInChunks` (src/db/chunked.ts).
 
 ## Workflow
 

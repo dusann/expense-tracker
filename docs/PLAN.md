@@ -21,7 +21,7 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | M6 Excel export | Done (Excel check: you) | Web download, Jest incl. formula evaluation |
 | M7 Settings | Done | Web, Jest incl. backup round trip |
 | M7b Trips | Done | Web, Jest |
-| M8 | To do | — |
+| M8 Polish | Done except phone checks + APK (you) | Web at 10,000 entries, Jest |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
   iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
@@ -151,22 +151,27 @@ shows the total and breakdown; ending the trip stops the default.
 (Done 30 Nov 2026 on web + Jest. Migration `0001_trips` is additive: existing data is kept on upgrade.)
 
 ## M8 · Polish and install (1.5 days)
-- [ ] App icon, adaptive icon and splash (the kit has no artwork — Q3)
-- [ ] Empty states review: first launch, empty month, empty history, empty filtered Entries
-- [ ] Accessibility pass: 44 pt targets (chips are 40 high, so add hit slop), labels, contrast; **(you)** a screen-reader pass on the phone
-- [ ] Performance with 10,000 generated entries (a dev-only generator that inserts in batches): cold start < 2 s, Dashboard < 300 ms, smooth Entries scroll — **(you)** on the phone, and on web
-- [ ] Work through the polish backlog below
+- [x] App icon, adaptive icon and splash: white wallet glyph on brand green (`scripts/render-icons.js`; swap in your artwork any time, Q3)
+- [x] Empty states review: first launch, empty month, empty history, empty filtered Entries (router test)
+- [x] Accessibility pass: 44 pt targets (hit slop on chips, segments, filter pill), labels on every icon button, WCAG AA contrast test for all text/background pairs
+- [ ] **(you)** Screen-reader pass on the phone (TalkBack / VoiceOver)
+- [x] Performance with 10,000 entries on web (WASM SQLite, the slowest target): Home 3.6 ms, Dashboard 2.9 ms,
+  History 12.5 ms, Entries page 12.3 ms per refresh. Found and fixed: web caps one sync result at ~1 MB, so Entries,
+  export and backup now read in chunks (backup of 10,006 entries = 4.1 MB, All time export = 372 KB)
+- [ ] **(you)** Cold start < 2 s and smooth scrolling on the phone
+- [x] Work through the polish backlog below
 - [ ] Release APK via EAS (moved from M0) — **(you)** needs your Expo account (`npx eas-cli login`); install on the phone. `eas.json` is ready: `npx eas-cli build -p android --profile preview` gives an installable APK; later builds install over it and keep the data (same signing key, migrations run on start)
 - [ ] Web, if it's a real target (Q4): `npm run build:web`, host with COOP/COEP headers, ask the browser for persistent storage, explain that web data lives in that browser only
 
 **Done when:** the APK is installed and used for a full day without issues.
 
 ## Polish backlog (found in M2–M4)
-- Category chips: the mockups say "Recurring" in chips but "Recurring Expenses" in lists — add a short chip label?
-- Entries opened from the Dashboard: scroll the selected filter chip into view
-- Dashboard group list: long names truncate at 375 pt wide ("Recurring Expens…")
-- History chart: the "avg" label sits on top of a bar that's taller than the average
-- Toasts disappear without an exit animation
+- ~~Category chips "Recurring" vs "Recurring Expenses"~~: rename the group in Manage categories if you prefer the short name
+- ~~Entries opened from the Dashboard: selected chip off-screen~~: scrolls into view
+- ~~Dashboard long group names truncate~~: wrap to two lines; amounts never wrap (min-width column)
+- ~~History "avg" label on a tall bar~~: sits over the lower end bar
+- ~~Toasts disappear without an exit animation~~: fade out
+- Placeholders ("Optional", "e.g. Netflix") use the design's `textDisabled` grey (below 4.5:1); kept as designed
 
 ## Decisions needed (milestone in brackets)
 - **Q1 [M7]** Manage categories has no mockup. Build it from the existing components as proposed in M7, or will you design it first?
