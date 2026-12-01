@@ -66,29 +66,29 @@ export default function HomeScreen() {
   return (
     <Screen>
       {/* Account and Support are placeholders for later: for now they only say so. */}
-      <View style={styles.header}>
-        <View style={styles.month}>
-          <MonthSwitcher
-            label={formatPeriodLabel(key)}
-            onPrevious={() => goTo(shiftPeriod(key, -1))}
-            onNext={() => goTo(shiftPeriod(key, 1))}
-            nextDisabled={isCurrent}
+      <View style={styles.top}>
+        <View style={styles.icons}>
+          <CircleIconButton
+            icon={Heart}
+            accessibilityLabel="Support the app"
+            onPress={() => showToast({ message: 'Donations are coming later' })}
+            color={colors.support}
+            backgroundColor={colors.surface}
+            bordered
+          />
+          <CircleIconButton
+            icon={User}
+            accessibilityLabel="Account"
+            onPress={() => showToast({ message: 'Accounts are coming later' })}
+            color={colors.primaryText}
+            backgroundColor={colors.selectedTint}
           />
         </View>
-        <CircleIconButton
-          icon={Heart}
-          accessibilityLabel="Support the app"
-          onPress={() => showToast({ message: 'Donations are coming later' })}
-          color={colors.support}
-          backgroundColor={colors.surface}
-          bordered
-        />
-        <CircleIconButton
-          icon={User}
-          accessibilityLabel="Account"
-          onPress={() => showToast({ message: 'Accounts are coming later' })}
-          color={colors.primaryText}
-          backgroundColor={colors.selectedTint}
+        <MonthSwitcher
+          label={formatPeriodLabel(key)}
+          onPrevious={() => goTo(shiftPeriod(key, -1))}
+          onNext={() => goTo(shiftPeriod(key, 1))}
+          nextDisabled={isCurrent}
         />
       </View>
 
@@ -209,8 +209,8 @@ function Comparison({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  month: { flex: 1, marginRight: space.sm },
+  top: { gap: space.sm },
+  icons: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },
   // Soft mint card, everything centred (chosen by the user over the mockup's bare total).
   totalCard: {
     minHeight: size.totalCard,
