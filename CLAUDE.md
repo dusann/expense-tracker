@@ -62,6 +62,7 @@ npm run db:generate       # after changing src/db/schema.ts: new migration in dr
 npm run build:web         # static web build into dist/
 npx expo run:android      # local dev build (needed once native modules beyond Expo Go are added)
 npx eas-cli build -p android --profile preview   # installable APK (eas.json)
+npx eas-cli workflow:run .eas/workflows/build-android.yml   # same APK after typecheck/lint/tests (also on v* tags)
 ```
 
 After every task: run typecheck, lint and tests; all must pass before ticking a task.
