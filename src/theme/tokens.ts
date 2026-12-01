@@ -202,6 +202,8 @@ export const size = {
   swipeAction: 88,
   /** Swipe distance that closes a sheet. */
   sheetDismissDistance: 120,
+  /** Tooltip bubble width. */
+  tooltip: 240,
   /** Home's month total card. */
   totalCard: 170,
   /** Round Add expense button in the tab bar (with its white ring). */

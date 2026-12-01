@@ -74,12 +74,13 @@ it('shows groups with percentages and a Sum that equals the Home total', async (
 it('compares Home’s total with the 12-month average', async () => {
   await renderRouter(routes, { initialUrl: '/' });
   // Only last month has data before this one: average 10.000, this month 8.500 so far.
-  expect(
-    screen.getByRole('button', {
-      name: /^Spent this month: 8.500 RSD.*, 15% below 12-month average so far$/,
-    }),
-  ).toBeOnTheScreen();
-  expect(screen.getByText('15% below 12-month average')).toBeOnTheScreen();
+  expect(screen.getByText('15% below average')).toBeOnTheScreen();
+
+  // The pill's tooltip has the whole comparison.
+  const tip =
+    'Average of the 12 months before: 10.000 RSD a month. This month so far: 8.500 RSD, 15% below.';
+  await fireEvent.press(screen.getByRole('button', { name: tip }));
+  expect(screen.getByText(tip, { includeHiddenElements: true })).toBeOnTheScreen();
 });
 
 it('opens Entries filtered to a tapped group (subcategories included)', async () => {

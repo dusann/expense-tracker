@@ -11,6 +11,7 @@ import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { RecurringHint } from '@/components/RecurringHint';
 import { Screen } from '@/components/Screen';
+import { Tooltip } from '@/components/Tooltip';
 import { TripBanner } from '@/components/TripBanner';
 import { backupIsDue } from '@/db/backup';
 import { firstExpenseDay } from '@/db/export';
@@ -27,7 +28,7 @@ import {
   periodRange,
   shiftPeriod,
 } from '@/lib/dates';
-import { formatAmount } from '@/lib/money';
+import { formatAmount, roundToWhole } from '@/lib/money';
 import { useUiStore } from '@/store/ui';
 import { colors, opacity, radius, size, space, type } from '@/theme/tokens';
 
@@ -79,14 +80,25 @@ export default function HomeScreen() {
         ? `Same as ${previousName}${suffix}`
         : `${Math.abs(data.change)}% ${data.change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`;
   const vsAverage = data.average ? percentChange(data.total, data.average) : null;
-  // Short on screen (one line); screen readers also hear "so far" for the running month.
   const averageText =
     vsAverage === null
       ? null
       : vsAverage === 0
-        ? 'Same as 12-month average'
-        : `${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'} 12-month average`;
-  const averageSpoken = averageText && `${averageText}${isCurrent ? ' so far' : ''}`;
+        ? 'Same as average'
+        : `${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'} average`;
+  // The whole story, in the pill's tooltip (and for screen readers).
+  const averageTip =
+    vsAverage === null || data.average === null
+      ? null
+      : `Average of the 12 months before: ${formatAmount(roundToWhole(data.average))} ${
+          data.currency
+        } a month. ${isCurrent ? 'This month so far' : formatMonthName(key)}: ${formatAmount(
+          data.total,
+        )} ${data.currency}${
+          vsAverage === 0
+            ? ', the same.'
+            : `, ${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'}.`
+        }`;
 
   return (
     <Screen compactTop>
@@ -117,38 +129,39 @@ export default function HomeScreen() {
         />
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={[
-          `${totalLabel}: ${formatAmount(data.total)} ${data.currency}`,
-          previousText,
-          averageSpoken,
-        ]
-          .filter(Boolean)
-          .join(', ')}
-        accessibilityHint="Opens the dashboard"
-        onPress={() => {
-          setDashboardView('month');
-          router.navigate('/dashboard');
-        }}
-        style={({ pressed }) => [styles.totalCard, pressed && { opacity: opacity.pressed }]}
-      >
-        <Text style={styles.label}>{totalLabel}</Text>
-        <View style={styles.totalRow}>
-          <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
-            {formatAmount(data.total)}
-          </Text>
-          <Text style={styles.currency}>{data.currency}</Text>
-        </View>
-        {previousText !== null || averageText !== null ? (
-          <View style={styles.pills}>
-            {previousText !== null ? (
-              <ChangePill change={data.change!} text={previousText} />
-            ) : null}
-            {averageText !== null ? <ChangePill change={vsAverage!} text={averageText} /> : null}
+      {/* The card opens the Dashboard; the average pill is its own button (tooltip), so it sits
+          beside that area rather than inside it (no nested buttons on web). */}
+      <View style={styles.totalCard}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={[
+            `${totalLabel}: ${formatAmount(data.total)} ${data.currency}`,
+            previousText,
+          ]
+            .filter(Boolean)
+            .join(', ')}
+          accessibilityHint="Opens the dashboard"
+          onPress={() => {
+            setDashboardView('month');
+            router.navigate('/dashboard');
+          }}
+          style={({ pressed }) => [styles.totalMain, pressed && { opacity: opacity.pressed }]}
+        >
+          <Text style={styles.label}>{totalLabel}</Text>
+          <View style={styles.totalRow}>
+            <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
+              {formatAmount(data.total)}
+            </Text>
+            <Text style={styles.currency}>{data.currency}</Text>
           </View>
+          {previousText !== null ? <ChangePill change={data.change!} text={previousText} /> : null}
+        </Pressable>
+        {averageText !== null && averageTip !== null ? (
+          <Tooltip text={averageTip}>
+            <ChangePill change={vsAverage!} text={averageText} />
+          </Tooltip>
         ) : null}
-      </Pressable>
+      </View>
 
       {isCurrent && data.recurring.needsAmount.length > 0 ? (
         <RecurringHint missing={data.recurring.needsAmount.length} />
@@ -239,13 +252,15 @@ const styles = StyleSheet.create({
     gap: space.md,
     backgroundColor: colors.selectedTint,
     borderRadius: radius.sheet,
+    // Above the blocks below, so the average tooltip can overlap them.
+    zIndex: 1,
     padding: space.xl,
   },
   label: { ...type.label, color: colors.primaryText },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   hero: { ...type.hero, color: colors.text, flexShrink: 1 },
   currency: { ...type.currency, color: colors.textSecondary },
-  pills: { alignItems: 'center', gap: space.sm },
+  totalMain: { alignItems: 'center', gap: space.md },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
