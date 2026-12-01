@@ -29,7 +29,7 @@ import {
 } from '@/lib/dates';
 import { formatAmount } from '@/lib/money';
 import { useUiStore } from '@/store/ui';
-import { colors, opacity, space, type } from '@/theme/tokens';
+import { colors, opacity, radius, size, space, type } from '@/theme/tokens';
 
 const RECENT_COUNT = 4;
 
@@ -82,7 +82,7 @@ export default function HomeScreen() {
           setDashboardView('month');
           router.navigate('/dashboard');
         }}
-        style={({ pressed }) => [styles.totalBlock, pressed && { opacity: opacity.pressed }]}
+        style={({ pressed }) => [styles.totalCard, pressed && { opacity: opacity.pressed }]}
       >
         <Text style={styles.label}>{totalLabel}</Text>
         <View style={styles.totalRow}>
@@ -175,37 +175,42 @@ function Comparison({
   soFar: boolean;
 }) {
   const suffix = soFar ? ' so far' : '';
-  if (change === 0) {
-    return <Text style={styles.comparison}>{`Same as ${previousName}${suffix}`}</Text>;
-  }
   const Arrow = change < 0 ? ArrowDownRight : ArrowUpRight;
   return (
-    <View style={styles.comparisonRow}>
-      <View style={styles.change}>
-        <Arrow size={18} color={colors.primaryText} strokeWidth={1.75} />
-        <Text style={styles.changeText}>
-          {Math.abs(change)}% {change < 0 ? 'less' : 'more'}
-        </Text>
-      </View>
-      <Text style={styles.comparison}>{`than ${previousName}${suffix}`}</Text>
+    <View style={styles.pill}>
+      {change !== 0 ? <Arrow size={size.iconSmall} color={colors.onHero} strokeWidth={2} /> : null}
+      <Text style={styles.pillText}>
+        {change === 0
+          ? `Same as ${previousName}${suffix}`
+          : `${Math.abs(change)}% ${change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  totalBlock: { gap: space.sm },
-  label: { ...type.label, color: colors.textSecondary },
-  totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  hero: { ...type.hero, color: colors.text, flexShrink: 1 },
-  currency: { ...type.currency, color: colors.textSecondary },
-  comparisonRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  change: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  changeText: {
-    ...type.body,
-    fontFamily: type.rowTitleStrong.fontFamily,
-    color: colors.primaryText,
+  totalCard: {
+    gap: space.sm,
+    backgroundColor: colors.heroBg,
+    borderRadius: radius.sheet,
+    padding: space.xl,
   },
-  comparison: { ...type.comparison, color: colors.textSecondary },
+  label: { ...type.label, color: colors.heroMuted },
+  totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  hero: { ...type.hero, color: colors.onHero, flexShrink: 1 },
+  currency: { ...type.currency, color: colors.heroMuted },
+  pill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    backgroundColor: colors.heroPill,
+    borderRadius: radius.pill,
+    paddingVertical: 6,
+    paddingHorizontal: space.md,
+    marginTop: space.xs,
+  },
+  pillText: { ...type.body, color: colors.onHero, flexShrink: 1 },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',

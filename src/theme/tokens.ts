@@ -31,6 +31,12 @@ export const colors = {
   toastText: '#FFFFFF',
   toastAction: '#9FD3B4',
   onDestructive: '#FFFFFF',
+  // Home total card (not in the mockups; chosen later): dark green block, light text.
+  heroBg: '#14532D',
+  onHero: '#FFFFFF',
+  /** Label and currency on heroBg (5:1). */
+  heroMuted: '#9FD3B4',
+  heroPill: '#166534',
   /** Inline form errors (≥ 4.5:1 on white). */
   error: '#B42318',
 } as const;
