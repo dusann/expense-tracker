@@ -76,6 +76,14 @@ function App() {
               }}
             />
             <Stack.Screen
+              name="recurring/pending"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
               name="recurring/edit"
               options={{
                 presentation: 'transparentModal',

@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
-import { RecurringCard, shouldShowRecurringCard } from '@/components/RecurringCard';
+import { RecurringHint } from '@/components/RecurringHint';
 import { Screen } from '@/components/Screen';
 import { TripBanner } from '@/components/TripBanner';
 import { backupIsDue } from '@/db/backup';
@@ -57,7 +57,6 @@ export default function HomeScreen() {
         const active = getActiveTrip(db);
         return active ? tripSummary(db, active.id, now) : undefined;
       })(),
-      dayOfPeriod: Math.floor((now.getTime() - parseLocalIso(range.start).getTime()) / 86_400_000),
     };
   });
 
@@ -101,6 +100,10 @@ export default function HomeScreen() {
         ) : null}
       </Pressable>
 
+      {isCurrent && data.recurring.needsAmount.length > 0 ? (
+        <RecurringHint missing={data.recurring.needsAmount.length} />
+      ) : null}
+
       {data.trip ? (
         <TripBanner
           id={data.trip.trip.id}
@@ -109,10 +112,6 @@ export default function HomeScreen() {
           days={data.trip.days}
           currency={data.currency}
         />
-      ) : null}
-
-      {isCurrent && shouldShowRecurringCard(data.recurring, data.dayOfPeriod) ? (
-        <RecurringCard summary={data.recurring} currency={data.currency} />
       ) : null}
 
       {isCurrent && backupIsDue(data.lastBackupAt, data.firstDay, now) ? (

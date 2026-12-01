@@ -33,7 +33,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 
 ### F2 — Home / monthly total
 - Shows the current month's total (confirmed expenses), a comparison with the same point of the previous month ("5% less than October so far"), and a month switcher (‹ November 2026 ›, next disabled for the current month).
-- Shows a **"Recurring expenses added"** card once the month's recurring items are generated: total added and how many still need an amount. Tap → Recurring expenses screen. Hidden when nothing needs attention after the first week.
+- While generated recurring entries still need an amount, a single line sits under the comparison ("↻ 2 recurring need an amount ›"). Tap → a sheet listing them; tapping one opens it to enter the amount, and a link goes to the Recurring expenses screen. Nothing shows once every entry has an amount.
 - Shows the latest 4 entries with "See all" → Entries.
 - Tapping the total opens the Dashboard.
 

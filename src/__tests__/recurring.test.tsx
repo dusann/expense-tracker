@@ -1,4 +1,4 @@
-// F8 through the router: Settings → Recurring screen, add / pause / delete + undo, Home card.
+// F8 through the router: Settings → Recurring screen, add / pause / delete + undo, Home hint.
 import { Stack } from 'expo-router';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
@@ -10,7 +10,7 @@ import SettingsScreen from '@/app/(tabs)/settings';
 import AddExpenseScreen from '@/app/add';
 import EditRecurringScreen from '@/app/recurring/edit';
 import RecurringScreen from '@/app/recurring/index';
-import { shouldShowRecurringCard } from '@/components/RecurringCard';
+import PendingRecurringScreen from '@/app/recurring/pending';
 import { ToastHost } from '@/components/ToastHost';
 import { generatedSummary, generateRecurring, recurringOverview } from '@/db/recurring';
 import { seedIfEmpty } from '@/db/seed';
@@ -41,6 +41,7 @@ const routes = {
   add: AddExpenseScreen,
   'recurring/index': RecurringScreen,
   'recurring/edit': EditRecurringScreen,
+  'recurring/pending': PendingRecurringScreen,
 };
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
@@ -113,40 +114,30 @@ it('deletes an item with undo', async () => {
   expect(screen.getByRole('button', { name: 'Electricity, 3.000 RSD' })).toBeOnTheScreen();
 });
 
-it('shows the Home card with entries that need an amount, and fills one in', async () => {
+it('shows a Home hint while entries need an amount, and fills them in from its sheet', async () => {
   await renderRouter(routes, { initialUrl: '/' });
-  expect(
-    screen.getByRole('button', {
-      name: 'Recurring expenses added, 14.000 RSD · 2 need an amount',
-    }),
-  ).toBeOnTheScreen();
+  await press('2 recurring need an amount');
+  expect(await screen.findByRole('header', { name: 'Needs an amount' })).toBeOnTheScreen();
 
-  await press('Tax needs an amount');
+  await press('Tax, add amount');
   for (const key of ['4', '2', '0', '0']) await press(key);
   await press('Save');
   expect(
-    await screen.findByRole('button', {
-      name: 'Recurring expenses added, 18.200 RSD · 1 needs an amount',
-    }),
+    await screen.findByRole('button', { name: '1 recurring needs an amount' }),
   ).toBeOnTheScreen();
+
+  await press('1 recurring needs an amount');
+  await press(/, add amount$/);
+  for (const key of ['9', '0', '0']) await press(key);
+  await press('Save');
+  expect(await screen.findByText('Spent this month')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /recurring needs? an amount/ })).toBeNull();
 });
 
-describe('shouldShowRecurringCard', () => {
-  const summary = (count: number, missing: number) => ({
-    count,
-    addedMinor: 0,
-    needsAmount: Array.from({ length: missing }, (_, i) => ({
-      id: String(i),
-      note: null,
-      categoryName: null,
-    })),
-  });
-
-  it('shows during the first week, then only while something needs an amount', () => {
-    expect(shouldShowRecurringCard(summary(6, 0), 0)).toBe(true);
-    expect(shouldShowRecurringCard(summary(6, 0), 6)).toBe(true);
-    expect(shouldShowRecurringCard(summary(6, 0), 7)).toBe(false);
-    expect(shouldShowRecurringCard(summary(6, 1), 20)).toBe(true);
-    expect(shouldShowRecurringCard(summary(0, 0), 0)).toBe(false);
-  });
+it('links from the sheet to the Recurring screen', async () => {
+  await renderRouter(routes, { initialUrl: '/recurring/pending' });
+  await fireEvent.press(screen.getByRole('link', { name: 'All recurring expenses' }));
+  expect(
+    await screen.findByText('Added automatically on the 1st of every month'),
+  ).toBeOnTheScreen();
 });

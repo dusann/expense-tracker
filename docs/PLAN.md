@@ -104,7 +104,7 @@ Catch platform problems now, before M5–M8 build on top of them.
 - [x] Run generation on app start (after migrations and seed) and on return to foreground (AppState; on web, tab visibility)
 - [x] Recurring expenses screen (`08`) as a pushed route with a "‹ Settings" back link. Single-item categories show only the category row; Varies/Paused tags; secondary outline button (new component); the summary says "on day N" when the month starts on N ≠ 1 (the mockup hard-codes "the 1st")
 - [x] New / edit sheet (`09`): name, Fixed amount | Varies + amount field and hint, group chips → category chips (hidden when the group has no subcategories; then the category is the group), "Also add to <month>" checkbox (screenshot shows a checkbox; DESIGN.md says switch), Save. Edit mode adds Pause and Delete (not in the mockups) — see Q6
-- [x] Home "Recurring expenses added" card (`01`): total added + "N need an amount" → Recurring screen; hidden after day 7 of the period when nothing needs attention. Filling in a `needs_amount` entry confirms it (repository already does)
+- [x] Home recurring hint (replaced the `01` card at the user's request): one line "N recurring need an amount" under the total while something is missing → sheet listing them (`recurring/pending`). Filling in a `needs_amount` entry confirms it (repository already does)
 - [x] Router tests: a simulated month change generates exactly once; card visibility states; add/edit/pause/delete flows
 
 **Done when:** matches `08-recurring-expenses.png`, `09-add-recurring.png`; **(you)** changing the phone's date to the next month generates entries exactly once.

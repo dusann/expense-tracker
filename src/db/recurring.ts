@@ -279,7 +279,7 @@ export type GeneratedSummary = {
   needsAmount: { id: string; note: string | null; categoryName: string | null }[];
 };
 
-/** What recurring generation added to a period — for Home's "Recurring expenses added" card. */
+/** What recurring generation added to a period — for Home's "needs an amount" hint. */
 export function generatedSummary(db: Db, period: PeriodKey): GeneratedSummary {
   const rows = db
     .select({
