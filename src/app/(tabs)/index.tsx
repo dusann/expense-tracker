@@ -17,7 +17,7 @@ import { firstExpenseDay } from '@/db/export';
 import { generatedSummary } from '@/db/recurring';
 import { getActiveTrip, tripSummary } from '@/db/trips';
 import { getCurrency, getSetting, listExpenses, periodTotal } from '@/db/repository';
-import { comparisonRanges, percentChange } from '@/domain/aggregates';
+import { comparisonRanges, lastPeriods, monthlyAverage, percentChange } from '@/domain/aggregates';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { useSelectedPeriod } from '@/hooks/useSelectedPeriod';
 import {
@@ -32,6 +32,7 @@ import { useUiStore } from '@/store/ui';
 import { colors, opacity, radius, size, space, type } from '@/theme/tokens';
 
 const RECENT_COUNT = 4;
+const AVERAGE_MONTHS = 12;
 
 export default function HomeScreen() {
   const now = new Date();
@@ -48,6 +49,14 @@ export default function HomeScreen() {
       change: periodTotal(db, periodRange(compare.previousKey, monthStartDay))
         ? percentChange(periodTotal(db, compare.current), periodTotal(db, compare.previous))
         : null, // hidden when the previous month has no data
+      // Average of the 12 months before this one (from the first with data); null without history.
+      average: monthlyAverage(
+        lastPeriods(shiftPeriod(key, -1), AVERAGE_MONTHS).map((k) => ({
+          key: k,
+          totalMinor: periodTotal(db, periodRange(k, monthStartDay)),
+        })),
+        key,
+      ),
       compare,
       recent: listExpenses(db, range, { limit: RECENT_COUNT }),
       recurring: generatedSummary(db, key),
@@ -62,6 +71,22 @@ export default function HomeScreen() {
 
   const previousName = formatMonthName(data.compare.previousKey);
   const totalLabel = isCurrent ? 'Spent this month' : `Spent in ${formatMonthName(key)}`;
+  const suffix = data.compare.partial ? ' so far' : '';
+  const previousText =
+    data.change === null
+      ? null
+      : data.change === 0
+        ? `Same as ${previousName}${suffix}`
+        : `${Math.abs(data.change)}% ${data.change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`;
+  const vsAverage = data.average ? percentChange(data.total, data.average) : null;
+  // Short on screen (one line); screen readers also hear "so far" for the running month.
+  const averageText =
+    vsAverage === null
+      ? null
+      : vsAverage === 0
+        ? 'Same as 12-month average'
+        : `${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'} 12-month average`;
+  const averageSpoken = averageText && `${averageText}${isCurrent ? ' so far' : ''}`;
 
   return (
     <Screen compactTop>
@@ -94,7 +119,13 @@ export default function HomeScreen() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${totalLabel}: ${formatAmount(data.total)} ${data.currency}`}
+        accessibilityLabel={[
+          `${totalLabel}: ${formatAmount(data.total)} ${data.currency}`,
+          previousText,
+          averageSpoken,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         accessibilityHint="Opens the dashboard"
         onPress={() => {
           setDashboardView('month');
@@ -109,12 +140,13 @@ export default function HomeScreen() {
           </Text>
           <Text style={styles.currency}>{data.currency}</Text>
         </View>
-        {data.change !== null ? (
-          <Comparison
-            change={data.change}
-            previousName={previousName}
-            soFar={data.compare.partial}
-          />
+        {previousText !== null || averageText !== null ? (
+          <View style={styles.pills}>
+            {previousText !== null ? (
+              <ChangePill change={data.change!} text={previousText} />
+            ) : null}
+            {averageText !== null ? <ChangePill change={vsAverage!} text={averageText} /> : null}
+          </View>
         ) : null}
       </Pressable>
 
@@ -183,27 +215,15 @@ export default function HomeScreen() {
   );
 }
 
-function Comparison({
-  change,
-  previousName,
-  soFar,
-}: {
-  change: number;
-  previousName: string;
-  soFar: boolean;
-}) {
-  const suffix = soFar ? ' so far' : '';
+/** "↘ 12% less than November so far" — a white pill in the total card. */
+function ChangePill({ change, text }: { change: number; text: string }) {
   const Arrow = change < 0 ? ArrowDownRight : ArrowUpRight;
   return (
     <View style={styles.pill}>
       {change !== 0 ? (
         <Arrow size={size.iconSmall} color={colors.primaryText} strokeWidth={2} />
       ) : null}
-      <Text style={styles.pillText}>
-        {change === 0
-          ? `Same as ${previousName}${suffix}`
-          : `${Math.abs(change)}% ${change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`}
-      </Text>
+      <Text style={styles.pillText}>{text}</Text>
     </View>
   );
 }
@@ -225,6 +245,7 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   hero: { ...type.hero, color: colors.text, flexShrink: 1 },
   currency: { ...type.currency, color: colors.textSecondary },
+  pills: { alignItems: 'center', gap: space.sm },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

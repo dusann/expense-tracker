@@ -71,6 +71,17 @@ it('shows groups with percentages and a Sum that equals the Home total', async (
   expect(screen.getByRole('button', { name: /Spent this month: 8.500 RSD/ })).toBeOnTheScreen();
 });
 
+it('compares Home’s total with the 12-month average', async () => {
+  await renderRouter(routes, { initialUrl: '/' });
+  // Only last month has data before this one: average 10.000, this month 8.500 so far.
+  expect(
+    screen.getByRole('button', {
+      name: /^Spent this month: 8.500 RSD.*, 15% below 12-month average so far$/,
+    }),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('15% below 12-month average')).toBeOnTheScreen();
+});
+
 it('opens Entries filtered to a tapped group (subcategories included)', async () => {
   await renderRouter(routes, { initialUrl: '/dashboard' });
   await fireEvent.press(screen.getByRole('button', { name: /^Recurring Expenses, / }));
