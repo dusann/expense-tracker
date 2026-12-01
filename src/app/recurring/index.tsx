@@ -143,7 +143,7 @@ export default function RecurringScreen() {
             <Text style={styles.meta13}>
               {group
                 ? `Counted under ${group.name} · ${counts}`
-                : `Across ${overview.groups.length} groups · ${counts}`}
+                : `Across ${overview.groups.length} categories · ${counts}`}
             </Text>
           </View>
         ) : null}

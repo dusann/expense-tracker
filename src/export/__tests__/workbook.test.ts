@@ -261,7 +261,7 @@ describe('buildWorkbook', () => {
     expect(valueAt(spec, 'Summary', 'B6')).toBeCloseTo(TOTAL); // Total spent
     expect(valueAt(spec, 'Summary', 'B8')).toBeCloseTo(TOTAL / 30); // Average per day
     expect(valueAt(spec, 'Summary', 'B9')).toBe(6800); // Largest
-    expect(valueAt(spec, 'Summary', 'B10')).toBe('Recurring Expenses'); // Top group
+    expect(valueAt(spec, 'Summary', 'B10')).toBe('Recurring Expenses'); // Top category
     // Group rows (not subcategories) add up to the Sum.
     const groupSum = [13, 17, 18, 19, 20]
       .map((r) => valueAt(spec, 'Summary', `B${r}`) as number)
@@ -302,8 +302,8 @@ describe('buildWorkbook', () => {
       'Date',
       'Time',
       'Amount (RSD)',
-      'Group',
       'Category',
+      'Subcategory',
       'Note',
       'Month',
       'Trip',

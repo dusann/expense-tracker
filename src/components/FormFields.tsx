@@ -6,7 +6,7 @@ import { formatKeypadInput } from '@/lib/keypad';
 import { parseAmountInput } from '@/lib/money';
 import { colors, radius, size, space, type } from '@/theme/tokens';
 
-/** Small label above a field ("Name", "Group"). */
+/** Small label above a field ("Name", "Category"). */
 export function FieldLabel({ children }: { children: string }) {
   return <Text style={styles.label}>{children}</Text>;
 }

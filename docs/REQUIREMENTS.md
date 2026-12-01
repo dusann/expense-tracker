@@ -50,7 +50,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Daily spending bar chart for the month, today's bar highlighted, average per day shown.
 
 ### F5 — Categories (two levels)
-- **Groups** are the main categories, each with its own colour. **Subcategories** are optional children that inherit the group's colour.
+- **Categories** (called *groups* in the code and data model) are the main level, each with its own colour. **Subcategories** are optional children that inherit their category's colour. The app always says "category" and "subcategory", never "group".
 - Manage in Settings: add, rename, recolour (groups), reorder, archive. Archived categories are hidden from chips but kept for history.
 - Expenses without a category show as "Uncategorized" (grey outline dot).
 - Defaults: see §3.
@@ -199,9 +199,9 @@ File name: `expenses_2026-11.xlsx` (month) or `expenses_2026-01-01_2026-11-30.xl
 
 | Sheet | Content | Totals |
 | --- | --- | --- |
-| 1. Summary | Header: period, export date, currency. KPIs: total spent, entries, average per day, largest expense, top group. Table by group, each followed by its subcategories (indented): Group · Amount · % of total · Entries. Recurring Expenses also shows planned (template) vs. actual. | **Sum** row; % column = 100%; groups sorted by amount desc. |
-| 2. Monthly | Months (rows) × groups (columns). | Row total per month, column total per group, grand total bottom-right. |
-| 3. Entries | Date · Time · Amount · Group · Category · Note · Month (helper, e.g. 2026-11). Confirmed only. | Total row; AutoFilter on the header. |
+| 1. Summary | Header: period, export date, currency. KPIs: total spent, entries, average per day, largest expense, top category. Table by category, each followed by its subcategories (indented): Category · Amount · % of total · Entries. Recurring Expenses also shows planned (template) vs. actual. | **Sum** row; % column = 100%; groups sorted by amount desc. |
+| 2. Monthly | Months (rows) × categories (columns). | Row total per month, column total per category, grand total bottom-right. |
+| 3. Entries | Date · Time · Amount · Category · Subcategory · Note · Month (helper, e.g. 2026-11). Confirmed only. | Total row; AutoFilter on the header. |
 
 Formatting: bold header rows with fill, frozen top row, fitted column widths, amounts `#,##0.00` with the
 currency in the header ("Amount (RSD)"), real Excel dates, percentages `0.0%`.

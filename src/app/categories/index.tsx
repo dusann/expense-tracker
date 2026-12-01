@@ -50,7 +50,7 @@ function GroupCard({ group, groups }: { group: CategoryNode; groups: CategoryNod
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${group.name}, ${entries}${group.archived ? ', archived' : ''}`}
-          accessibilityHint="Edits this group"
+          accessibilityHint="Edits this category"
           onPress={() => edit({ id: group.id })}
           style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
         >
@@ -70,7 +70,7 @@ function GroupCard({ group, groups }: { group: CategoryNode; groups: CategoryNod
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${sub.name}${sub.archived ? ', archived' : ''}`}
-                accessibilityHint="Edits this category"
+                accessibilityHint="Edits this subcategory"
                 onPress={() => edit({ id: sub.id })}
                 style={({ pressed }) => [styles.subMain, pressed && styles.pressed]}
               >
@@ -107,15 +107,15 @@ export default function CategoriesScreen() {
       title="Manage categories"
     >
       <Text style={styles.intro}>
-        Groups are the chips you pick when adding an expense. Subcategories share their group’s
-        colour. Archive what you no longer use: past entries keep it.
+        Categories are the chips you pick when adding an expense. Subcategories share their
+        category’s colour. Archive what you no longer use: past entries keep it.
       </Text>
       {active.map((group) => (
         <Fragment key={group.id}>
           <GroupCard group={group} groups={active} />
         </Fragment>
       ))}
-      <SecondaryButton label="Add group" icon={Plus} onPress={() => edit()} />
+      <SecondaryButton label="Add category" icon={Plus} onPress={() => edit()} />
       {archived.length > 0 ? (
         <View style={styles.archived}>
           <Text accessibilityRole="header" style={styles.sectionLabel}>

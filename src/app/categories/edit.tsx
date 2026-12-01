@@ -1,4 +1,4 @@
-// F5 add / edit a group or subcategory (sheet). /categories/edit → new group,
+// F5 add / edit a category (UI name for a group) or subcategory (sheet). /categories/edit → new group,
 // ?parent=<group id> → new subcategory, ?id=<category id> → edit.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -42,10 +42,10 @@ export default function EditCategoryScreen() {
 
   const title = category
     ? isGroup
-      ? 'Edit group'
-      : 'Edit category'
+      ? 'Edit category'
+      : 'Edit subcategory'
     : isGroup
-      ? 'New group'
+      ? 'New category'
       : `New in ${initial.parent?.name}`;
 
   const save = () => {

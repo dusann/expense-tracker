@@ -174,7 +174,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
 
   // ---------- Entries ----------
   const entryRows: (Cell | null)[][] = [
-    ['Date', 'Time', amountHeader, 'Group', 'Category', 'Note', 'Month', 'Trip'].map((h) =>
+    ['Date', 'Time', amountHeader, 'Category', 'Subcategory', 'Note', 'Month', 'Trip'].map((h) =>
       text(h, 'header'),
     ),
     ...input.entries.map((e) => {
@@ -312,7 +312,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
       ),
     ],
     [
-      text('Top group', 'label'),
+      text('Top category', 'label'),
       top && top.totalMinor > 0
         ? formula(
             `INDEX(${groupRange('A')},MATCH(MAX(${groupRange('B')}),${groupRange('B')},0))`,
@@ -322,7 +322,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
     ],
     [],
     [
-      'Group',
+      'Category',
       amountHeader,
       '% of total',
       'Entries',

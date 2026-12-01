@@ -67,8 +67,8 @@ beforeEach(async () => {
 describe('Manage categories', () => {
   it('adds a group, refusing a duplicate name', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await press('Manage categories, 6 groups');
-    await press('Add group');
+    await press('Manage categories, 6 categories');
+    await press('Add category');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'trips');
     await press('Save');
     expect(screen.getByText('There is already a category called “trips” here')).toBeOnTheScreen();

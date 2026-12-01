@@ -184,7 +184,7 @@ export default function EditRecurringScreen() {
         </View>
 
         <View style={styles.block}>
-          <FieldLabel>Group</FieldLabel>
+          <FieldLabel>Category</FieldLabel>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -206,7 +206,7 @@ export default function EditRecurringScreen() {
 
         {subcategories.length > 0 ? (
           <View style={styles.block}>
-            <FieldLabel>Category within the group</FieldLabel>
+            <FieldLabel>Subcategory</FieldLabel>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}

@@ -83,7 +83,7 @@ export default function SettingsScreen() {
         <SettingsRow
           icon={Tag}
           label="Manage categories"
-          value={`${data.groups} groups`}
+          value={`${data.groups} ${data.groups === 1 ? 'category' : 'categories'}`}
           onPress={() => router.push('/categories')}
         />
         <SettingsRow
