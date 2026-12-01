@@ -88,7 +88,7 @@ Recurring Expenses `#7C5CD6` · Going Out `#F08C3A` · Food/Home `#2F9E5B` · St
 
 | # | Screen | Screenshot | Key points |
 | --- | --- | --- | --- |
-| 1 | Home | `01-home.png` | Month switcher → label "SPENT THIS MONTH" → hero total + RSD → comparison pill, all in a dark-green card (heroBg; changed from the mockup at the user's request) → recurring bar (only while entries need an amount) → Recent card (4 rows, "See all") → tab bar with the round + Add button in the middle |
+| 1 | Home | `01-home.png` | Month switcher → label "SPENT THIS MONTH" → hero total + RSD → white comparison pill, all centred in a soft mint card (`selectedTint`, min height 170; changed from the mockup at the user's request) → recurring bar (only while entries need an amount) → Recent card (4 rows, "See all") → tab bar with the round + Add button in the middle |
 | 2 | Add expense | `02-add-expense.png` | Sheet over scrim; amount 56 with caret; group chips; Note + Date fields side by side; Save; keypad at the bottom |
 | 3 | Dashboard · Month | `03-dashboard-month.png` | Segmented control; month switcher; donut (200, stroke 22, 3 pt gaps) with total; group list + Sum row (1.5 px top rule); daily bars card (scrolls) |
 | 4 | Dashboard · History | `04-dashboard-history.png` | "LAST 12 MONTHS" + category filter pill; average KPI; 12 bars, current month dark, dashed average line labelled "avg"; month list with change |

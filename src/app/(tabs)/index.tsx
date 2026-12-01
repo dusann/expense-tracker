@@ -175,7 +175,9 @@ function Comparison({
   const Arrow = change < 0 ? ArrowDownRight : ArrowUpRight;
   return (
     <View style={styles.pill}>
-      {change !== 0 ? <Arrow size={size.iconSmall} color={colors.onHero} strokeWidth={2} /> : null}
+      {change !== 0 ? (
+        <Arrow size={size.iconSmall} color={colors.primaryText} strokeWidth={2} />
+      ) : null}
       <Text style={styles.pillText}>
         {change === 0
           ? `Same as ${previousName}${suffix}`
@@ -186,28 +188,30 @@ function Comparison({
 }
 
 const styles = StyleSheet.create({
+  // Soft mint card, everything centred (chosen by the user over the mockup's bare total).
   totalCard: {
-    gap: space.sm,
-    backgroundColor: colors.heroBg,
+    minHeight: size.totalCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    backgroundColor: colors.selectedTint,
     borderRadius: radius.sheet,
     padding: space.xl,
   },
-  label: { ...type.label, color: colors.heroMuted },
+  label: { ...type.label, color: colors.primaryText },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  hero: { ...type.hero, color: colors.onHero, flexShrink: 1 },
-  currency: { ...type.currency, color: colors.heroMuted },
+  hero: { ...type.hero, color: colors.text, flexShrink: 1 },
+  currency: { ...type.currency, color: colors.textSecondary },
   pill: {
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    backgroundColor: colors.heroPill,
+    backgroundColor: colors.surface,
     borderRadius: radius.pill,
     paddingVertical: 6,
     paddingHorizontal: space.md,
-    marginTop: space.xs,
   },
-  pillText: { ...type.body, color: colors.onHero, flexShrink: 1 },
+  pillText: { ...type.body, color: colors.primaryText, flexShrink: 1 },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
