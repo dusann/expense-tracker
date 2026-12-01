@@ -5,7 +5,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppFrame } from '@/components/AppFrame';
@@ -47,7 +46,7 @@ export default function RootLayout() {
 function App() {
   useRecurringOnForeground();
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
         <AppFrame>
           <StatusBar style="dark" />
@@ -111,7 +110,7 @@ function App() {
           <ToastHost />
         </AppFrame>
       </SafeAreaProvider>
-    </GestureHandlerRootView>
+    </View>
   );
 }
 

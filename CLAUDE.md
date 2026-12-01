@@ -33,7 +33,8 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
 - Charts are our own components on react-native-svg / Views (`Donut`, `BarChart`): exact design control,
   same on web, no chart library. (The kit suggested react-native-gifted-charts; not used.)
 - Swipe gestures use React Native's `PanResponder` (`Sheet`, `SwipeToDelete`): same on iOS, Android
-  and web, no Reanimated/Gesture Handler v3 hooks (those break under Jest here).
+  and web. Reanimated, Worklets and Gesture Handler are not installed (they broke Jest and added
+  native weight to the APK); Expo Router treats them as optional. Don't add them back.
 - Sheets are **modal routes** (`presentation: 'transparentModal'`) rendering `src/components/Sheet.tsx`
   (scrim, grabber swipe via PanResponder, ×). Not @gorhom/bottom-sheet: routes give edit mode via
   params (`/add?id=…`) and behave the same on web.
@@ -99,7 +100,7 @@ Generated migrations live in `drizzle/` (never edit by hand). Only route files l
 ```
 src/
   app/
-    _layout.tsx               Root: fonts, splash, gesture/safe-area providers, AppFrame
+    _layout.tsx               Root: fonts, splash, safe-area provider, AppFrame
     (tabs)/_layout.tsx        Tabs with the custom TabBar
     (tabs)/index.tsx          Home
     (tabs)/dashboard.tsx      Dashboard (Month | History toggle)
