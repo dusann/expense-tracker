@@ -61,7 +61,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Workbook spec: §6.
 
 ### F7 — Monthly history
-- Dashboard → History: last 12 months as bars (current month highlighted), a dashed line at the monthly average, and the average value.
+- Dashboard → History: the current year, January to now, as bars (current month highlighted), a dashed line at the monthly average, and the average value. A period picker switches to **All time** (every month since the first expense; long charts label only the first and last month).
 - Month list: name, total, change vs. previous month (arrow + %; "so far" on the current month). Tap → that month in the Dashboard.
 - Category filter ("All categories" dropdown) shows one group's trend.
 

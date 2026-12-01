@@ -120,6 +120,29 @@ export function lastPeriods(lastKey: PeriodKey, count: number): PeriodKey[] {
   return Array.from({ length: count }, (_, i) => shiftPeriod(lastKey, i - count + 1));
 }
 
+/**
+ * F7 history months, oldest first, ending at the running month: January to now for 'year', or from
+ * the first month with an expense for 'all' (just the running month when there is none yet).
+ */
+export function historyPeriods(
+  range: 'year' | 'all',
+  currentKey: PeriodKey,
+  firstKey: PeriodKey | null,
+): PeriodKey[] {
+  const start =
+    range === 'year'
+      ? `${currentKey.slice(0, 4)}-01`
+      : firstKey !== null && firstKey < currentKey
+        ? firstKey
+        : currentKey;
+  const count =
+    (Number(currentKey.slice(0, 4)) - Number(start.slice(0, 4))) * 12 +
+    Number(currentKey.slice(5, 7)) -
+    Number(start.slice(5, 7)) +
+    1;
+  return lastPeriods(currentKey, count);
+}
+
 export type MonthTotal = { key: PeriodKey; totalMinor: number };
 
 /**

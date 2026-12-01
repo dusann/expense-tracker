@@ -3,6 +3,7 @@ import { periodRange } from '@/lib/dates';
 import {
   comparisonRanges,
   dailySeries,
+  historyPeriods,
   lastPeriods,
   monthlyAverage,
   percentChange,
@@ -93,6 +94,24 @@ describe('dailySeries', () => {
   it('survives the DST change', () => {
     const bars = dailySeries(periodRange('2026-10', 1), [], new Date(2026, 10, 30));
     expect(new Set(bars.map((b) => b.day)).size).toBe(31);
+  });
+});
+
+describe('historyPeriods', () => {
+  it('covers January to the running month for this year', () => {
+    expect(historyPeriods('year', '2026-03', '2024-07')).toEqual(['2026-01', '2026-02', '2026-03']);
+    expect(historyPeriods('year', '2026-01', null)).toEqual(['2026-01']);
+  });
+
+  it('starts at the first month with data for all time, across years', () => {
+    expect(historyPeriods('all', '2026-02', '2025-11')).toEqual([
+      '2025-11',
+      '2025-12',
+      '2026-01',
+      '2026-02',
+    ]);
+    expect(historyPeriods('all', '2026-02', null)).toEqual(['2026-02']);
+    expect(historyPeriods('all', '2026-02', '2026-05')).toEqual(['2026-02']); // future-dated only
   });
 });
 

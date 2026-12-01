@@ -4,7 +4,8 @@ import Svg, { Line } from 'react-native-svg';
 
 import { colors, size, space, type } from '@/theme/tokens';
 
-export type Bar = { key: string; value: number; highlight?: boolean };
+/** `empty` keeps a slot but draws nothing (so a short series keeps normal bar widths). */
+export type Bar = { key: string; value: number; highlight?: boolean; empty?: boolean };
 
 type Props = {
   bars: Bar[];
@@ -40,7 +41,11 @@ export function BarChart({ bars, height, gap, radius, average, accessibilityLabe
               flex: 1,
               height: Math.max(size.minBar, (bar.value / max) * height),
               borderRadius: radius,
-              backgroundColor: bar.highlight ? colors.primaryText : colors.chartMuted,
+              backgroundColor: bar.empty
+                ? 'transparent'
+                : bar.highlight
+                  ? colors.primaryText
+                  : colors.chartMuted,
             }}
           />
         ))}

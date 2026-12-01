@@ -36,7 +36,12 @@ const startOf = (key: string) => periodRange(key, 1).start;
 beforeEach(async () => {
   mockDb = await createTestDb();
   seedIfEmpty(mockDb);
-  useUiStore.setState({ dashboardView: 'month', selectedPeriod: null, historyGroupId: null });
+  useUiStore.setState({
+    dashboardView: 'month',
+    selectedPeriod: null,
+    historyGroupId: null,
+    historyRange: 'year',
+  });
   const cat = Object.fromEntries(listCategories(mockDb).map((c) => [c.name, c.id]));
   const add = (rsd: number, name: string | null, key: string, note: string) =>
     addExpense(mockDb!, {
@@ -73,13 +78,27 @@ it('opens Entries filtered to a tapped group (subcategories included)', async ()
   expect(screen.queryByText(/^Maxi/)).toBeNull();
 });
 
-it('lists history months with change, and opens a month', async () => {
+it('shows this year by default, January to now', async () => {
   await renderRouter(routes, { initialUrl: '/dashboard' });
   await fireEvent.press(screen.getByRole('tab', { name: 'History' }));
+  const year = thisMonth.slice(0, 4);
+  expect(screen.getByRole('button', { name: `Period: ${year}` })).toBeOnTheScreen();
+  expect(
+    screen.getByRole('button', { name: new RegExp(`^${formatPeriodLabel(`${year}-01`)}`) }),
+  ).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: new RegExp(`${Number(year) - 1}, `) })).toBeNull();
+});
+
+it('lists all-time months with change, and opens a month', async () => {
+  await renderRouter(routes, { initialUrl: '/dashboard' });
+  await fireEvent.press(screen.getByRole('tab', { name: 'History' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Period: / }));
+  await fireEvent.press(screen.getByText('All time'));
 
   expect(screen.getByText('Monthly average')).toBeOnTheScreen();
-  // Only last month is complete: the average is its total.
-  expect(screen.getByLabelText('Last 12 months, average 10.000 RSD')).toBeOnTheScreen();
+  // Data starts last month, which is the only complete one: the average is its total.
+  expect(screen.getByLabelText('All time, average 10.000 RSD')).toBeOnTheScreen();
+  expect(screen.getAllByRole('button', { name: /, \d.*RSD/ })).toHaveLength(2);
   expect(
     screen.getByRole('button', {
       name: `${formatPeriodLabel(thisMonth)}, so far, 8.500 RSD, 15% less than the month before`,
@@ -109,7 +128,7 @@ describe('empty states', () => {
     expect(screen.getByLabelText('Sum 0 RSD')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'History' }));
-    expect(screen.getByLabelText('Last 12 months')).toBeOnTheScreen(); // no average yet
+    expect(screen.getByLabelText(thisMonth.slice(0, 4))).toBeOnTheScreen(); // no average yet
     expect(screen.getByText('–')).toBeOnTheScreen();
   });
 });

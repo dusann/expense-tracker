@@ -156,6 +156,13 @@ export function formatMonthLetter(key: PeriodKey, locale?: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'narrow' }).format(monthStart(key));
 }
 
+/** 'Nov 2026' — first and last label under a long (all-time) chart. */
+export function formatShortPeriod(key: PeriodKey, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(
+    monthStart(key),
+  );
+}
+
 /** '1st', '2nd', '25th' — for "Added automatically on the 1st of every month". */
 export function ordinal(n: number): string {
   const tens = n % 100;

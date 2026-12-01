@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import type { PeriodKey } from '@/lib/dates';
 
 export type DashboardView = 'month' | 'history';
+/** History range: the running year, or every month since the first expense. */
+export type HistoryRange = 'year' | 'all';
 
 export type Toast = {
   id: number;
@@ -20,6 +22,8 @@ type UiState = {
   /** History group filter; null = all categories. */
   historyGroupId: string | null;
   setHistoryGroupId: (groupId: string | null) => void;
+  historyRange: HistoryRange;
+  setHistoryRange: (range: HistoryRange) => void;
   toast: Toast | null;
   showToast: (toast: Omit<Toast, 'id'>) => void;
   /** Hides the toast; with an id, only if that toast is still showing. */
@@ -44,6 +48,8 @@ export const useUiStore = create<UiState>((set) => ({
   setDashboardView: (dashboardView) => set({ dashboardView }),
   historyGroupId: null,
   setHistoryGroupId: (historyGroupId) => set({ historyGroupId }),
+  historyRange: 'year',
+  setHistoryRange: (historyRange) => set({ historyRange }),
   toast: null,
   showToast: (toast) => set({ toast: { ...toast, id: nextToastId++ } }),
   hideToast: (id) => set((s) => (id === undefined || s.toast?.id === id ? { toast: null } : s)),

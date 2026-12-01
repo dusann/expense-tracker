@@ -1,4 +1,4 @@
-// F7 Dashboard · History: last 12 months as bars with the monthly average, month list with change.
+// F7 Dashboard · History: this year (or all time) as bars with the monthly average, month list with change.
 import { ArrowDownRight, ArrowUpRight, ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,16 +6,26 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarChart } from '@/components/BarChart';
 import { Card } from '@/components/Card';
 import { OptionSheet } from '@/components/OptionSheet';
+import { firstExpenseDay } from '@/db/export';
 import { getCurrency, listGroups, periodTotal } from '@/db/repository';
-import { lastPeriods, monthlyAverage, percentChange } from '@/domain/aggregates';
+import { historyPeriods, monthlyAverage, percentChange } from '@/domain/aggregates';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { useSelectedPeriod } from '@/hooks/useSelectedPeriod';
-import { formatMonthLetter, formatPeriodLabel, periodRange } from '@/lib/dates';
+import {
+  formatMonthLetter,
+  formatPeriodLabel,
+  formatShortPeriod,
+  parseLocalIso,
+  periodKeyFor,
+  periodRange,
+  shiftPeriod,
+} from '@/lib/dates';
 import { formatAmount, roundToWhole } from '@/lib/money';
-import { useUiStore } from '@/store/ui';
+import { type HistoryRange, useUiStore } from '@/store/ui';
 import { colors, opacity, radius, size, space, type } from '@/theme/tokens';
 
-const MONTHS = 12;
+/** Up to this many bars get a letter each; longer (all-time) charts show only both ends. */
+const LETTERED_BARS = 12;
 
 export function HistoryView() {
   const now = new Date();
@@ -23,17 +33,27 @@ export function HistoryView() {
   const groupId = useUiStore((s) => s.historyGroupId);
   const setGroupId = useUiStore((s) => s.setHistoryGroupId);
   const setView = useUiStore((s) => s.setDashboardView);
+  const range = useUiStore((s) => s.historyRange);
+  const setRange = useUiStore((s) => s.setHistoryRange);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [rangeOpen, setRangeOpen] = useState(false);
 
   const groups = useDbQuery(listGroups);
-  const data = useDbQuery((db) => ({
-    currency: getCurrency(db),
-    // One extra month so the oldest row can show its change too.
-    months: lastPeriods(currentKey, MONTHS + 1).map((key) => ({
-      key,
-      totalMinor: periodTotal(db, periodRange(key, monthStartDay), groupId ?? undefined),
-    })),
-  }));
+  const data = useDbQuery((db) => {
+    const firstDay = firstExpenseDay(db);
+    const firstKey = firstDay
+      ? periodKeyFor(parseLocalIso(`${firstDay}T00:00:00`), monthStartDay)
+      : null;
+    const keys = historyPeriods(range, currentKey, firstKey);
+    return {
+      currency: getCurrency(db),
+      // One extra month so the oldest row can show its change too.
+      months: [shiftPeriod(keys[0]!, -1), ...keys].map((key) => ({
+        key,
+        totalMinor: periodTotal(db, periodRange(key, monthStartDay), groupId ?? undefined),
+      })),
+    };
+  });
 
   const months = data.months.slice(1);
   const average = monthlyAverage(months, currentKey);
@@ -41,6 +61,14 @@ export function HistoryView() {
     .map((m, i) => ({ ...m, change: percentChange(m.totalMinor, data.months[i]!.totalMinor) }))
     .reverse();
   const filterLabel = groups.find((g) => g.id === groupId)?.name ?? 'All categories';
+  const year = currentKey.slice(0, 4);
+  const rangeLabel = range === 'year' ? year : 'All time';
+  const lettered = months.length <= LETTERED_BARS;
+  // A short all-time series keeps 12 slots (empty on the left) so bars don't stretch.
+  const padding = Array.from(
+    { length: Math.max(0, LETTERED_BARS - months.length) },
+    (_, i) => `pad-${i}`,
+  );
 
   const openMonth = (key: string) => {
     goTo(key);
@@ -50,7 +78,20 @@ export function HistoryView() {
   return (
     <>
       <View style={styles.filterRow}>
-        <Text style={styles.sectionLabel}>Last 12 months</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Period: ${rangeLabel}`}
+          accessibilityHint="Changes the period"
+          onPress={() => setRangeOpen(true)}
+          hitSlop={{
+            top: (size.touch - size.segment) / 2,
+            bottom: (size.touch - size.segment) / 2,
+          }}
+          style={({ pressed }) => [styles.filter, pressed && { opacity: opacity.pressed }]}
+        >
+          <Text style={styles.filterText}>{rangeLabel}</Text>
+          <ChevronDown size={size.iconSmall} color={colors.text} strokeWidth={1.5} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Category: ${filterLabel}`}
@@ -81,28 +122,43 @@ export function HistoryView() {
         </View>
         <View style={styles.chart}>
           <BarChart
-            bars={months.map((m) => ({
-              key: m.key,
-              value: m.totalMinor,
-              highlight: m.key === currentKey,
-            }))}
+            bars={[
+              ...padding.map((key) => ({ key, value: 0, empty: true })),
+              ...months.map((m) => ({
+                key: m.key,
+                value: m.totalMinor,
+                highlight: m.key === currentKey,
+              })),
+            ]}
             height={size.monthlyChart}
-            gap={space.sm}
+            gap={lettered ? space.sm : space.xs / 2}
             radius={radius.input}
             average={average}
-            accessibilityLabel={`Last 12 months${
+            accessibilityLabel={`${rangeLabel}${
               average === null
                 ? ''
                 : `, average ${formatAmount(roundToWhole(average))} ${data.currency}`
             }`}
           />
-          <View style={styles.letters}>
-            {months.map((m) => (
-              <Text key={m.key} style={styles.letter}>
-                {formatMonthLetter(m.key)}
+          {lettered ? (
+            <View style={styles.letters}>
+              {padding.map((key) => (
+                <Text key={key} style={styles.letter} />
+              ))}
+              {months.map((m) => (
+                <Text key={m.key} style={styles.letter}>
+                  {formatMonthLetter(m.key)}
+                </Text>
+              ))}
+            </View>
+          ) : (
+            <View style={styles.ends}>
+              <Text style={styles.endLabel}>{formatShortPeriod(months[0]!.key)}</Text>
+              <Text style={styles.endLabel}>
+                {formatShortPeriod(months[months.length - 1]!.key)}
               </Text>
-            ))}
-          </View>
+            </View>
+          )}
         </View>
       </Card>
 
@@ -149,6 +205,17 @@ export function HistoryView() {
         })}
       </Card>
 
+      <OptionSheet<HistoryRange>
+        visible={rangeOpen}
+        title="Period"
+        options={[
+          { value: 'year', label: `This year (${year})` },
+          { value: 'all', label: 'All time' },
+        ]}
+        value={range}
+        onSelect={setRange}
+        onClose={() => setRangeOpen(false)}
+      />
       <OptionSheet
         visible={pickerOpen}
         title="Category"
@@ -165,8 +232,12 @@ export function HistoryView() {
 }
 
 const styles = StyleSheet.create({
-  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionLabel: { ...type.label, color: colors.textSecondary },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
   filter: {
     height: size.segment,
     maxWidth: '60%',
@@ -190,6 +261,8 @@ const styles = StyleSheet.create({
   chart: { gap: space.sm },
   letters: { flexDirection: 'row', gap: space.sm },
   letter: { ...type.axisSmall, flex: 1, textAlign: 'center', color: colors.textSecondary },
+  ends: { flexDirection: 'row', justifyContent: 'space-between' },
+  endLabel: { ...type.axisSmall, color: colors.textSecondary },
   monthRow: {
     flexDirection: 'row',
     alignItems: 'center',
