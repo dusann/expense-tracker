@@ -101,7 +101,7 @@ describe('empty states', () => {
 
   it('renders Home, Dashboard and History with no data', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    expect(screen.getByText('No expenses yet. Tap Add expense to log one.')).toBeOnTheScreen();
+    expect(screen.getByText('No expenses yet. Tap + to log one.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: /Spent this month: 0 RSD/ })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Dashboard' }));

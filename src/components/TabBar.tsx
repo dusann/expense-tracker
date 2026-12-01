@@ -1,15 +1,17 @@
+import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import {
   ChartNoAxesColumn,
   House,
   List,
+  Plus,
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useUiStore } from '@/store/ui';
-import { colors, fonts, size, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, size, space, type } from '@/theme/tokens';
 
 const tabs: Record<string, { label: string; Icon: LucideIcon }> = {
   index: { label: 'Home', Icon: House },
@@ -18,13 +20,20 @@ const tabs: Record<string, { label: string; Icon: LucideIcon }> = {
   settings: { label: 'Settings', Icon: SlidersHorizontal },
 };
 
-/** Bottom tab bar from the design (white, hairline top border, Lucide icons). Same on every platform. */
+/** How far the Add button rises above the bar. */
+const ADD_RISE = space.xl;
+
+/**
+ * Bottom tab bar from the design (white, hairline top border, Lucide icons), with the round Add
+ * expense button raised in the middle so adding is one tap from every tab. Same on every platform.
+ */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const setTabBarHeight = useUiStore((s) => s.setTabBarHeight);
   return (
     <View
       accessibilityRole="tablist"
-      onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
+      // Toasts sit above the raised button too.
+      onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height + ADD_RISE)}
       style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]}
     >
       {state.routes.map((route, index) => {
@@ -40,7 +49,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           });
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         };
-        return (
+        const item = (
           <Pressable
             key={route.key}
             accessibilityRole="tab"
@@ -55,7 +64,24 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
             </Text>
           </Pressable>
         );
+        // The Add button goes between Dashboard and Entries.
+        return index === 1 ? [item, <AddButton key="add" />] : item;
       })}
+    </View>
+  );
+}
+
+function AddButton() {
+  return (
+    <View style={styles.item}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add expense"
+        onPress={() => router.push('/add')}
+        style={({ pressed }) => [styles.add, pressed && { backgroundColor: colors.primaryPressed }]}
+      >
+        <Plus size={size.addIcon} color={colors.onPrimary} strokeWidth={2.25} />
+      </Pressable>
     </View>
   );
 }
@@ -71,11 +97,22 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   item: {
+    flex: 1,
     alignItems: 'center',
     gap: space.xs,
-    minWidth: 72,
     minHeight: size.touch,
     paddingVertical: 6,
+  },
+  add: {
+    width: size.addButton,
+    height: size.addButton,
+    marginTop: -ADD_RISE - space.sm,
+    borderRadius: radius.pill,
+    borderWidth: space.xs,
+    borderColor: colors.surface,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   label: { ...type.tab },
   labelActive: { fontFamily: fonts.semibold },

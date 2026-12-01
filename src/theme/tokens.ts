@@ -206,6 +206,9 @@ export const size = {
   swipeAction: 88,
   /** Swipe distance that closes a sheet. */
   sheetDismissDistance: 120,
+  /** Round Add expense button in the tab bar (with its white ring). */
+  addButton: 64,
+  addIcon: 28,
 } as const;
 
 export const opacity = {

@@ -10,7 +10,7 @@ colours in the UI. Big numbers, lots of white space, flat surfaces with hairline
 
 ## Principles
 1. **The amount is the hero.** Totals and the amount being typed are the largest things on screen, in DM Sans with tabular figures.
-2. **One action per screen.** Home has one primary button (Add expense); sheets have one primary button (Save / Export and share).
+2. **One action per screen.** Add expense is the round + raised in the middle of the tab bar, on every tab (changed from Home's footer button at the user's request); sheets have one primary button (Save / Export and share).
 3. **Colour means category.** Brand green for actions and selection; group colours only on dots, chips and chart segments.
 4. **Nothing in the way of speed.** No confirmation dialogs for add/delete — use Undo toasts instead.
 
@@ -88,7 +88,7 @@ Recurring Expenses `#7C5CD6` · Going Out `#F08C3A` · Food/Home `#2F9E5B` · St
 
 | # | Screen | Screenshot | Key points |
 | --- | --- | --- | --- |
-| 1 | Home | `01-home.png` | Month switcher → label "SPENT THIS MONTH" → hero total + RSD → comparison pill, all in a dark-green card (heroBg; changed from the mockup at the user's request) → recurring bar (only while entries need an amount) → Recent card (4 rows, "See all") → Add expense button → tab bar |
+| 1 | Home | `01-home.png` | Month switcher → label "SPENT THIS MONTH" → hero total + RSD → comparison pill, all in a dark-green card (heroBg; changed from the mockup at the user's request) → recurring bar (only while entries need an amount) → Recent card (4 rows, "See all") → tab bar with the round + Add button in the middle |
 | 2 | Add expense | `02-add-expense.png` | Sheet over scrim; amount 56 with caret; group chips; Note + Date fields side by side; Save; keypad at the bottom |
 | 3 | Dashboard · Month | `03-dashboard-month.png` | Segmented control; month switcher; donut (200, stroke 22, 3 pt gaps) with total; group list + Sum row (1.5 px top rule); daily bars card (scrolls) |
 | 4 | Dashboard · History | `04-dashboard-history.png` | "LAST 12 MONTHS" + category filter pill; average KPI; 12 bars, current month dark, dashed average line labelled "avg"; month list with change |

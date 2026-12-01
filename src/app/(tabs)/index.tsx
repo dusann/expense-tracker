@@ -1,11 +1,10 @@
-// F2 Home: the selected month's total, comparison with last month, recent entries, Add expense.
+// F2 Home: the selected month's total, comparison with last month, recent entries (Add expense is the + in the tab bar).
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { runBackup } from '@/backup/actions';
 import { BackupReminderCard } from '@/components/BackupReminderCard';
-import { PrimaryButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
@@ -64,9 +63,7 @@ export default function HomeScreen() {
   const totalLabel = isCurrent ? 'Spent this month' : `Spent in ${formatMonthName(key)}`;
 
   return (
-    <Screen
-      footer={<PrimaryButton label="Add expense" icon={Plus} onPress={() => router.push('/add')} />}
-    >
+    <Screen>
       <MonthSwitcher
         label={formatPeriodLabel(key)}
         onPrevious={() => goTo(shiftPeriod(key, -1))}
@@ -146,7 +143,7 @@ export default function HomeScreen() {
         {data.recent.length === 0 ? (
           <Text style={styles.empty}>
             {isCurrent
-              ? 'No expenses yet. Tap Add expense to log one.'
+              ? 'No expenses yet. Tap + to log one.'
               : `No expenses in ${formatMonthName(key)}.`}
           </Text>
         ) : (

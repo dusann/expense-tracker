@@ -24,7 +24,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 ## 2. Features and acceptance criteria
 
 ### F1 — Quick add
-- One tap ("Add expense" on Home) opens a bottom sheet with the amount focused and a custom numeric keypad (0–9, decimal comma, backspace).
+- One tap (the round + in the middle of the tab bar, on every tab) opens a bottom sheet with the amount focused and a custom numeric keypad (0–9, decimal comma, backspace).
 - Amount is required (> 0). Group chip, note and date are optional. Date defaults to now and can be changed.
 - Group chips are one horizontal scrolling row; the last-used group is first. Nothing is selected by default.
 - Save closes the sheet and shows a toast with **Undo** (5 s).
