@@ -1,10 +1,11 @@
 // F2 Home: the selected month's total, comparison with last month, recent entries (Add expense is the + in the tab bar).
 import { router } from 'expo-router';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, Heart, User } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { runBackup } from '@/backup/actions';
 import { BackupReminderCard } from '@/components/BackupReminderCard';
+import { CircleIconButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
@@ -64,12 +65,32 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <MonthSwitcher
-        label={formatPeriodLabel(key)}
-        onPrevious={() => goTo(shiftPeriod(key, -1))}
-        onNext={() => goTo(shiftPeriod(key, 1))}
-        nextDisabled={isCurrent}
-      />
+      {/* Account and Support are placeholders for later: for now they only say so. */}
+      <View style={styles.header}>
+        <CircleIconButton
+          icon={User}
+          accessibilityLabel="Account"
+          onPress={() => showToast({ message: 'Accounts are coming later' })}
+          color={colors.primaryText}
+          backgroundColor={colors.selectedTint}
+        />
+        <View style={styles.month}>
+          <MonthSwitcher
+            label={formatPeriodLabel(key)}
+            onPrevious={() => goTo(shiftPeriod(key, -1))}
+            onNext={() => goTo(shiftPeriod(key, 1))}
+            nextDisabled={isCurrent}
+          />
+        </View>
+        <CircleIconButton
+          icon={Heart}
+          accessibilityLabel="Support the app"
+          onPress={() => showToast({ message: 'Donations are coming later' })}
+          color={colors.support}
+          backgroundColor={colors.surface}
+          bordered
+        />
+      </View>
 
       <Pressable
         accessibilityRole="button"
@@ -188,6 +209,8 @@ function Comparison({
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  month: { flex: 1 },
   // Soft mint card, everything centred (chosen by the user over the mockup's bare total).
   totalCard: {
     minHeight: size.totalCard,

@@ -63,7 +63,49 @@ export function IconButton({
   );
 }
 
+/** Round icon button with a filled background (Home header placeholders). */
+export function CircleIconButton({
+  icon: Icon,
+  accessibilityLabel,
+  onPress,
+  color,
+  backgroundColor,
+  bordered,
+}: {
+  icon: LucideIcon;
+  accessibilityLabel: string;
+  onPress: () => void;
+  color: string;
+  backgroundColor: string;
+  bordered?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      hitSlop={(size.touch - size.homeTile) / 2}
+      style={({ pressed }) => [
+        styles.circle,
+        { backgroundColor },
+        bordered && styles.circleBorder,
+        pressed && { opacity: opacity.pressed },
+      ]}
+    >
+      <Icon size={size.iconSmall + 2} color={color} strokeWidth={1.75} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  circle: {
+    width: size.homeTile,
+    height: size.homeTile,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circleBorder: { borderWidth: 1, borderColor: colors.border },
   primary: {
     height: size.buttonPrimary,
     borderRadius: radius.button,

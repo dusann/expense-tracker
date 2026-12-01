@@ -88,3 +88,11 @@ it('edits and deletes an entry from Home, with undo', async () => {
   await press('Undo');
   expect(screen.getByRole('button', { name: /Spent this month: 450 RSD/ })).toBeOnTheScreen();
 });
+
+it('shows the Account and Support placeholders on Home', async () => {
+  await renderRouter(routes, { initialUrl: '/' });
+  await press('Account');
+  expect(await screen.findByText('Accounts are coming later')).toBeOnTheScreen();
+  await press('Support the app');
+  expect(await screen.findByText('Donations are coming later')).toBeOnTheScreen();
+});

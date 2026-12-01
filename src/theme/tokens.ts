@@ -33,6 +33,8 @@ export const colors = {
   onDestructive: '#FFFFFF',
   /** Inline form errors (≥ 4.5:1 on white). */
   error: '#B42318',
+  /** Heart on Home's Support placeholder. */
+  support: '#D64545',
 } as const;
 
 /** Colours offered when recolouring or adding a group (the six seeds first). */
