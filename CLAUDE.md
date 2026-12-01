@@ -60,6 +60,8 @@ npm run typecheck         # tsc --noEmit
 npm run lint              # ESLint + Prettier (expo lint)
 npm run db:generate       # after changing src/db/schema.ts: new migration in drizzle/
 npm run build:web         # static web build into dist/
+npm run preview:web       # build + serve dist/ locally with Cloudflare's server (wrangler dev)
+npm run deploy:web        # build + deploy to Cloudflare Workers (wrangler.jsonc; run `npx wrangler login` once)
 npx expo run:android      # local dev build (needed once native modules beyond Expo Go are added)
 npx eas-cli build -p android --profile preview   # installable APK (eas.json)
 npx eas-cli workflow:run .eas/workflows/build-android.yml   # same APK after typecheck/lint/tests (also on v* tags)
@@ -88,8 +90,9 @@ After every task: run typecheck, lint and tests; all must pass before ticking a 
 - **Every feature must work on Android, iOS and web.** When a platform needs different code, split it with
   platform files (`thing.ts` + `thing.web.ts`, same exported API) — see `src/components/AppFrame*.tsx`.
   Known seams: SQLite on web runs as WASM in a worker and needs cross-origin isolation — the COOP/COEP
-  headers are set in `app.json` (expo-router plugin) and `metro.config.js`; any production web host must
-  send them too. The database opens asynchronously at startup; after that use `getDb()` (sync) from
+  headers (`require-corp`, so Safari isolates too) are set in `app.json` (expo-router plugin) and
+  `metro.config.js`, and for Cloudflare in `public/_headers` (copied into `dist/`). The database file opens
+  in one browser tab at a time; a second tab shows "Already open in another tab" (`src/db/openError.ts`). The database opens asynchronously at startup; after that use `getDb()` (sync) from
   `src/db/client.ts`. Never open it at import time.
   file export (share sheet on native, browser download on web), haptics (no-op on web).
 - Accessibility: real buttons, `accessibilityLabel` on icon-only buttons, tap targets ≥ 44 pt, text contrast ≥ 4.5:1.

@@ -161,7 +161,8 @@ shows the total and breakdown; ending the trip stops the default.
 - [ ] **(you)** Cold start < 2 s and smooth scrolling on the phone
 - [x] Work through the polish backlog below
 - [ ] Release APK via EAS (moved from M0) — **(you)** needs your Expo account (`npx eas-cli login`); install on the phone. `eas.json` is ready: `npx eas-cli build -p android --profile preview` gives an installable APK; later builds install over it and keep the data (same signing key, migrations run on start)
-- [ ] Web, if it's a real target (Q4): `npm run build:web`, host with COOP/COEP headers, ask the browser for persistent storage, explain that web data lives in that browser only
+- [x] Web on Cloudflare Workers (Q4, decided 1 Dec): `wrangler.jsonc` serves `dist/` as static assets, `public/_headers` sends COOP/COEP, unknown paths fall back to the app; checked with `wrangler dev` (DB opens, data survives reload). Web data lives in that browser only
+- [ ] **(you)** `npx wrangler login`, then `npm run deploy:web` (or connect the repo in Cloudflare Workers Builds)
 
 **Done when:** the APK is installed and used for a full day without issues.
 
@@ -177,7 +178,7 @@ shows the total and breakdown; ending the trip stops the default.
 - **Q1 [M7]** Manage categories has no mockup. Build it from the existing components as proposed in M7, or will you design it first?
 - **Q2 [M5]** Deleting a recurring item: keep the entries it already created (unlinked), as proposed?
 - **Q3 [M8]** App icon and splash: provide artwork, or should a simple one be made in the brand green (e.g. a Lucide wallet glyph on a green tile)?
-- **Q4 [M8]** Web: a real deployment (hosting, persistent storage) or a development convenience only?
+- **Q4 [decided: Cloudflare Workers]** Web: a real deployment (hosting, persistent storage) or a development convenience only?
 - **Q5 [M7]** Currency: pick from a short list (RSD, EUR, USD, …); changing it relabels amounts without converting them. OK?
 - **Q6 [M5]** Recurring edit sheet: Pause as a toggle row and Delete as a header icon (like the expense sheet), as proposed?
 - **Q7 [decided: tag]** Travel / vacation mode (your request, 30 Nov): while a trip is active, new expenses

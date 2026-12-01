@@ -45,3 +45,6 @@ expense-tracker-claude-code.zip
 
 # Sample exports for checking in Excel (not committed)
 exports/
+
+# Cloudflare Wrangler local state
+.wrangler/

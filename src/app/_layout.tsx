@@ -13,6 +13,7 @@ import { useDatabaseReady } from '@/db/useDatabaseReady';
 import { useRecurringOnForeground } from '@/hooks/useRecurringOnForeground';
 import { fontAssets } from '@/theme/fonts';
 import { colors, space, type } from '@/theme/tokens';
+import { describeOpenError } from '@/db/openError';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -33,8 +34,8 @@ export default function RootLayout() {
       </Head>
       {!ready ? null : database.error ? (
         <View style={styles.error}>
-          <Text style={styles.errorTitle}>Could not open the database</Text>
-          <Text style={styles.errorText}>{database.error.message}</Text>
+          <Text style={styles.errorTitle}>{errorText(database.error).title}</Text>
+          <Text style={styles.errorText}>{errorText(database.error).message}</Text>
         </View>
       ) : (
         <App />
@@ -42,6 +43,9 @@ export default function RootLayout() {
     </>
   );
 }
+
+const errorText = (error: Error) =>
+  describeOpenError(error, (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated);
 
 function App() {
   useRecurringOnForeground();

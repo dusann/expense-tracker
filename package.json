@@ -14,7 +14,9 @@
     "format": "prettier --write .",
     "test": "jest",
     "test:watch": "jest --watch",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "preview:web": "npm run build:web && npx wrangler@4 dev",
+    "deploy:web": "npm run build:web && npx wrangler@4 deploy"
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",
