@@ -12,6 +12,8 @@ type Props = PropsWithChildren<{
   gap?: number;
   /** Pushed screens (with a back link) start at 48 instead of 56. */
   pushed?: boolean;
+  /** Start just below the status bar (Home, whose first row is small icons). */
+  compactTop?: boolean;
   /** Rendered above the title (e.g. a back link). */
   header?: ReactNode;
   /** Pinned below the scrolling content, above the tab bar (e.g. the primary button). */
@@ -19,7 +21,7 @@ type Props = PropsWithChildren<{
 }>;
 
 /** Scrollable screen body with the design's safe-area top padding and horizontal gutter. */
-export function Screen({ title, gap, pushed, header, footer, children }: Props) {
+export function Screen({ title, gap, pushed, compactTop, header, footer, children }: Props) {
   const insets = useSafeAreaInsets();
   const setFooterHeight = useUiStore((s) => s.setFooterHeight);
   const setOverTabs = useUiStore((s) => s.setOverTabs);
@@ -43,7 +45,9 @@ export function Screen({ title, gap, pushed, header, footer, children }: Props) 
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: Math.max(insets.top, pushed ? space.safeTopPushed : space.safeTop),
+            paddingTop: compactTop
+              ? Math.max(insets.top + space.xs, space.xl)
+              : Math.max(insets.top, pushed ? space.safeTopPushed : space.safeTop),
             // Pushed screens have no tab bar below them, so they clear the home indicator.
             paddingBottom: space.xxl + (pushed ? insets.bottom : 0),
           },

@@ -64,7 +64,7 @@ export default function HomeScreen() {
   const totalLabel = isCurrent ? 'Spent this month' : `Spent in ${formatMonthName(key)}`;
 
   return (
-    <Screen>
+    <Screen compactTop>
       {/* Account and Support are placeholders for later: for now they only say so. */}
       <View style={styles.top}>
         <View style={styles.icons}>
