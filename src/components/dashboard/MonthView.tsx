@@ -24,7 +24,8 @@ export function MonthView() {
     currency: getCurrency(db),
     total: periodTotal(db, range),
     groups: groupTotals(db, range),
-    daily: dailyTotals(db, range),
+    // Recurring bills land on the 1st and would dwarf everyday spending.
+    daily: dailyTotals(db, range, { withoutRecurring: true }),
   }));
 
   const shares = percentShares(data.groups.map((g) => g.totalMinor));
@@ -34,7 +35,8 @@ export function MonthView() {
     share: shares[i] ?? 0,
   }));
   const series = dailySeries(range, data.daily, now);
-  const perDay = series.length > 0 ? roundToWhole(data.total / series.length) : 0;
+  const dailySum = series.reduce((sum, d) => sum + d.totalMinor, 0);
+  const perDay = series.length > 0 ? roundToWhole(dailySum / series.length) : 0;
   const middle = series[Math.floor((series.length - 1) / 2)];
   const last = series[series.length - 1];
 
@@ -115,7 +117,10 @@ export function MonthView() {
 
       <Card style={styles.daily}>
         <View style={styles.dailyHeader}>
-          <Text style={styles.cardTitle}>Daily spending</Text>
+          <View>
+            <Text style={styles.cardTitle}>Daily spending</Text>
+            <Text style={styles.meta}>Without recurring</Text>
+          </View>
           <Text style={styles.meta}>
             Avg {formatAmount(perDay)} {data.currency} / day
           </Text>
@@ -125,7 +130,7 @@ export function MonthView() {
           height={size.dailyChart}
           gap={space.xs}
           radius={3}
-          accessibilityLabel={`Daily spending, average ${formatAmount(perDay)} ${data.currency} per day`}
+          accessibilityLabel={`Daily spending without recurring, average ${formatAmount(perDay)} ${data.currency} per day`}
         />
         {series.length > 0 ? (
           <View style={styles.axis}>
@@ -182,7 +187,7 @@ const styles = StyleSheet.create({
   sumAmount: { ...type.sumAmount, color: colors.text },
   empty: { ...type.meta, color: colors.textSecondary, paddingVertical: space.md },
   daily: { padding: space.xl, gap: space.lg },
-  dailyHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  dailyHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   cardTitle: { ...type.rowTitleStrong, color: colors.text },
   meta: { ...type.meta, color: colors.textSecondary },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },

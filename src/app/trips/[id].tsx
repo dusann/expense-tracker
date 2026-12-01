@@ -28,7 +28,7 @@ export default function TripScreen() {
     summary: tripSummary(db, id, now),
     currency: getCurrency(db),
     rows: listExpenses(db, ALL_TIME, { tripId: id }),
-    totals: dailyTotals(db, ALL_TIME, undefined, id),
+    totals: dailyTotals(db, ALL_TIME, { tripId: id }),
   }));
   const { summary, currency } = data;
 

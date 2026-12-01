@@ -59,7 +59,7 @@ export default function EntriesScreen() {
     rows: Array.from({ length: limit / PAGE_SIZE }, (_, page) =>
       listExpenses(db, ALL_TIME, { groupId, limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
     ).flat(),
-    totals: dailyTotals(db, ALL_TIME, groupId),
+    totals: dailyTotals(db, ALL_TIME, { groupId }),
     currency: getCurrency(db),
   }));
   const sections = groupByDay(data.rows, data.totals);

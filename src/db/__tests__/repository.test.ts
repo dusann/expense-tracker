@@ -21,7 +21,7 @@ import {
   setMonthStartDay,
   updateExpense,
 } from '../repository';
-import { expenses } from '../schema';
+import { expenses, recurringExpenses } from '../schema';
 import { seedIfEmpty } from '../seed';
 import { createTestDb } from '../test-db';
 import type { Db } from '../types';
@@ -124,6 +124,19 @@ describe('a seeded November', () => {
     ]);
   });
 
+  it('can leave generated recurring entries out of the daily sums', () => {
+    const template = db.select().from(recurringExpenses).get()!;
+    db.update(expenses)
+      .set({ recurringId: template.id, recurringMonth: '2026-11' })
+      .where(eq(expenses.amountMinor, RSD(3000)))
+      .run();
+    expect(dailyTotals(db, NOV, { withoutRecurring: true })[0]).toEqual({
+      day: '2026-11-01',
+      totalMinor: RSD(100),
+    });
+    expect(dailyTotals(db, NOV)[0]).toEqual({ day: '2026-11-01', totalMinor: RSD(3100) });
+  });
+
   it('lists the period newest first with group info, hiding deleted rows', () => {
     const rows = listExpenses(db, NOV);
     expect(rows).toHaveLength(8); // 7 confirmed + 1 needs_amount
@@ -169,7 +182,7 @@ describe('a seeded November', () => {
     expect(listExpenses(db, ALL_TIME, { limit: 3 }).map((r) => r.id)).toEqual(
       all.slice(0, 3).map((r) => r.id),
     );
-    expect(dailyTotals(db, ALL_TIME, cat['Food/Home'])).toEqual([
+    expect(dailyTotals(db, ALL_TIME, { groupId: cat['Food/Home'] })).toEqual([
       { day: '2026-10-31', totalMinor: RSD(1000) },
       { day: '2026-11-30', totalMinor: RSD(2340) },
       { day: '2026-12-01', totalMinor: RSD(777) },

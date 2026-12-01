@@ -338,19 +338,32 @@ export function groupTotals(
 
 export type DailyTotal = { day: string; totalMinor: number };
 
-/** Totals per calendar day ('YYYY-MM-DD') that has spending, oldest first. */
+/**
+ * Totals per calendar day ('YYYY-MM-DD') that has spending, oldest first. `withoutRecurring`
+ * leaves out entries generated from recurring templates (the Dashboard's daily chart).
+ */
 export function dailyTotals(
   db: Db,
   range: PeriodRange,
-  groupId?: string | null,
-  tripId?: string,
+  {
+    groupId,
+    tripId,
+    withoutRecurring = false,
+  }: { groupId?: string | null; tripId?: string; withoutRecurring?: boolean } = {},
 ): DailyTotal[] {
   const day = sql<string>`substr(${expenses.spentAt}, 1, 10)`;
   return db
     .select({ day, totalMinor: sumAmount })
     .from(expenses)
     .leftJoin(categories, eq(expenses.categoryId, categories.id))
-    .where(and(counted(range), inGroup(groupId), inTrip(tripId)))
+    .where(
+      and(
+        counted(range),
+        inGroup(groupId),
+        inTrip(tripId),
+        withoutRecurring ? isNull(expenses.recurringId) : undefined,
+      ),
+    )
     .groupBy(day)
     .orderBy(asc(day))
     .all();
