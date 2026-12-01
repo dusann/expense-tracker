@@ -67,13 +67,6 @@ export default function HomeScreen() {
     <Screen>
       {/* Account and Support are placeholders for later: for now they only say so. */}
       <View style={styles.header}>
-        <CircleIconButton
-          icon={User}
-          accessibilityLabel="Account"
-          onPress={() => showToast({ message: 'Accounts are coming later' })}
-          color={colors.primaryText}
-          backgroundColor={colors.selectedTint}
-        />
         <View style={styles.month}>
           <MonthSwitcher
             label={formatPeriodLabel(key)}
@@ -89,6 +82,13 @@ export default function HomeScreen() {
           color={colors.support}
           backgroundColor={colors.surface}
           bordered
+        />
+        <CircleIconButton
+          icon={User}
+          accessibilityLabel="Account"
+          onPress={() => showToast({ message: 'Accounts are coming later' })}
+          color={colors.primaryText}
+          backgroundColor={colors.selectedTint}
         />
       </View>
 
@@ -210,7 +210,7 @@ function Comparison({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  month: { flex: 1 },
+  month: { flex: 1, marginRight: space.sm },
   // Soft mint card, everything centred (chosen by the user over the mockup's bare total).
   totalCard: {
     minHeight: size.totalCard,
