@@ -62,7 +62,8 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
 **Web** (`apps/web`):
 
 - Vite + React 19 + react-router, React Compiler (`@rolldown/plugin-babel` + `reactCompilerPreset`).
-  Desktop layout: sidebar navigation, pages in `src/pages/`, native `<dialog>` modals in `src/dialogs/`
+  Desktop layout: sidebar navigation (a phone-sized window gets the Android app's tab bar, round + and
+  floating scan button instead: `hooks/useCompact.ts`; dialogs become bottom sheets), pages in `src/pages/`, native `<dialog>` modals in `src/dialogs/`
   (opened through `src/store/dialogs.ts`), keyboard first (N adds an expense, Enter saves).
 - Database: sql.js (SQLite in WebAssembly) in memory, loaded from and saved to **IndexedDB**
   (`src/db/open.ts`, `fileStore.ts`): every write schedules a save of the whole file (250 ms debounce),

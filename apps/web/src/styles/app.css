@@ -169,34 +169,6 @@ a {
 }
 
 @media (max-width: 900px) {
-  .shell {
-    grid-template-columns: 1fr;
-  }
-
-  .sidebar {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: wrap;
-    padding: var(--s-md) var(--s-lg);
-    border-right: 0;
-    border-bottom: 1px solid var(--c-border);
-  }
-
-  .nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .nav-link span {
-    display: none;
-  }
-
-  .sidebar-foot {
-    display: none;
-  }
-
   .content {
     padding: var(--s-xl) var(--s-lg);
   }
@@ -205,6 +177,82 @@ a {
   .grid-main-side {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- Phone layout (.shell.compact, see hooks/useCompact): tab bar + round Add ---------- */
+
+.shell.compact {
+  --tabbar-height: calc(var(--z-touch) + 2 * var(--s-sm) + env(safe-area-inset-bottom));
+  grid-template-columns: 1fr;
+}
+
+.shell.compact .content {
+  padding-bottom: calc(var(--tabbar-height) + var(--z-scan-button) + var(--s-xl));
+}
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-around;
+  padding: var(--s-sm) var(--s-sm) calc(var(--s-sm) + env(safe-area-inset-bottom));
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-xs);
+  min-height: var(--z-touch);
+  color: var(--c-text-secondary);
+}
+
+.tab.active {
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+
+.tab-add {
+  display: grid;
+  place-items: center;
+  width: var(--z-add-button);
+  height: var(--z-add-button);
+  margin-top: calc(-1 * (var(--s-xl) + var(--s-sm)));
+  border: var(--s-xs) solid var(--c-surface);
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  cursor: pointer;
+}
+
+.tab-add:active {
+  background: var(--c-primary-pressed);
+}
+
+.scan-fab {
+  position: fixed;
+  right: var(--s-screen-x);
+  bottom: calc(var(--tabbar-height) + var(--s-xl) + var(--s-md));
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: var(--z-scan-button);
+  height: var(--z-scan-button);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-primary-text);
+  box-shadow: var(--d-shadow);
+  cursor: pointer;
+}
+
+.shell.compact .toast {
+  bottom: calc(var(--tabbar-height) + var(--s-xl) + var(--s-md));
 }
 
 /* ---------- Boot screen ---------- */
@@ -998,4 +1046,25 @@ button.row:hover {
 .receipt-note {
   margin: 0;
   text-align: center;
+}
+
+/* Phone-sized windows: dialogs open as bottom sheets, like the Android app. */
+@media (max-width: 900px) {
+  .dialog,
+  .dialog-wide {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - var(--s-xxl));
+    margin: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  }
+
+  .dialog-head {
+    padding-left: var(--s-screen-x);
+  }
+
+  .dialog-body {
+    padding: var(--s-lg) var(--s-screen-x) var(--s-xl);
+  }
 }
