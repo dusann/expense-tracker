@@ -38,7 +38,7 @@ it('shows Overview in Serbian: headline, pills and the month', () => {
   renderApp('/');
   expect(screen.getByRole('heading', { name: 'Pregled' })).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Potrošeno ovog meseca' })).toBeInTheDocument();
-  expect(screen.getByText(/% manje u odnosu na /)).toBeInTheDocument();
+  expect(screen.getByText(/% manje nego u [a-z]+u$/)).toBeInTheDocument();
   expect(screen.getByText(/ispod proseka/)).toBeInTheDocument();
   // 'decembar 2026.': Intl's Serbian month name (lowercase) and year (with a period).
   const label = formatPeriodLabel(thisMonth, sr);

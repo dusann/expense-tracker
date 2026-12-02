@@ -68,7 +68,7 @@ it('shows Home in Serbian: headline, pills and the month', async () => {
   setLanguage(mockDb!, 'sr');
   await renderRouter(routes, { initialUrl: '/' });
   expect(screen.getByText('Potrošeno ovog meseca')).toBeOnTheScreen();
-  expect(screen.getByText(/% manje u odnosu na /)).toBeOnTheScreen();
+  expect(screen.getByText(/% manje nego u [a-z]+u$/)).toBeOnTheScreen();
   expect(screen.getByText(/ispod proseka/)).toBeOnTheScreen();
   // 'decembar 2026.': Intl's Serbian month name (lowercase) and year (with a period).
   const label = formatPeriodLabel(thisMonth, sr);

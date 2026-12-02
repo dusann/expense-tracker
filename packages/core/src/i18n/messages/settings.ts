@@ -97,13 +97,13 @@ export const settings = defineMessages(
     'settings.backupFailed': 'Rezervna kopija nije uspela: {error}',
     'settings.cantRestore': 'Vraćanje nije moguće: {reason}',
     'settings.cantReadFile': 'Fajl nije mogao da se pročita: {error}',
-    'settings.restored': 'Vraćena je rezervna kopija od {date}',
+    'settings.restored': 'Vraćena je rezervna kopija od {date:gen}',
     'settings.restoreTitle': 'Vratiti iz rezervne kopije?',
     'settings.restoreMessage': {
-      one: 'Sve u aplikaciji se zamenjuje rezervnom kopijom od {date} ({count} trošak). Ovo se ne može poništiti.',
-      few: 'Sve u aplikaciji se zamenjuje rezervnom kopijom od {date} ({count} troška). Ovo se ne može poništiti.',
+      one: 'Sve u aplikaciji se zamenjuje rezervnom kopijom od {date:gen} ({count} trošak). Ovo se ne može poništiti.',
+      few: 'Sve u aplikaciji se zamenjuje rezervnom kopijom od {date:gen} ({count} troška). Ovo se ne može poništiti.',
       other:
-        'Sve u aplikaciji se zamenjuje rezervnom kopijom od {date} ({count} troškova). Ovo se ne može poništiti.',
+        'Sve u aplikaciji se zamenjuje rezervnom kopijom od {date:gen} ({count} troškova). Ovo se ne može poništiti.',
     },
     'settings.replaceAllData': 'Zameni sve podatke',
     'settings.backupError.notJson': 'Ovo nije fajl rezervne kopije (nije JSON)',

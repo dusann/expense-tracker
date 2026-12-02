@@ -1,3 +1,4 @@
+import { declineMonths } from '@expense-tracker/core/i18n';
 // F11 in Settings, Trips and the Excel export: picking Srpski switches the app at once.
 import { getLanguage, setLanguage } from '@expense-tracker/core/db/language';
 import { generateRecurring } from '@expense-tracker/core/db/recurring';
@@ -61,7 +62,9 @@ it('shows Trips in Serbian with Serbian dates', () => {
   const span = formatSpan(toLocalIso(started), toLocalIso(new Date()), 'sr-Latn-RS');
   const start = span.split(' – ')[0]!;
   expect(start).toMatch(/^10\. jul/);
-  expect(screen.getByText(`U toku · od ${start} · 0 unosa`)).toBeInTheDocument();
+  expect(
+    screen.getByText(`U toku · od ${declineMonths(start, 'gen')} · 0 unosa`),
+  ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: `Grčka, aktivno, ${span}, 0 RSD` })).toBeInTheDocument();
 });
 

@@ -84,7 +84,7 @@ export const recurring = defineMessages(
       'Izaberi „Promenljivo“ za račune poput poreza — iznos ćeš unositi svakog meseca.',
     'recurring.pausedHint': 'Preskače se svakog meseca dok ovo ne isključiš',
     'recurring.alsoAdd': 'Dodaj i za {month}',
-    'recurring.startsOn': 'Inače počinje {date}',
+    'recurring.startsOn': 'Inače počinje {date:gen}',
     'recurring.saved': 'Sačuvano: {name}',
     'recurring.added': 'Dodato: {name}',
     'recurring.deleted': 'Obrisano: {name}',

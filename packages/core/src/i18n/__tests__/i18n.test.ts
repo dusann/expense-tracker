@@ -3,7 +3,14 @@ import { getLanguage, setLanguage } from '../../db/language';
 import { prepareDatabase } from '../../db/startup';
 import { createTestDb } from '../../db/test-db';
 import { formatDayHeader, formatPeriodLabel, formatWhen, ordinal } from '../../lib/dates';
-import { currentLanguage, localeFor, setCurrentLanguage, t, translate } from '../../i18n';
+import {
+  currentLanguage,
+  declineMonths,
+  localeFor,
+  setCurrentLanguage,
+  t,
+  translate,
+} from '../../i18n';
 import { messages } from '../messages';
 
 afterEach(() => setCurrentLanguage('en'));
@@ -53,4 +60,17 @@ it('keeps the language as a setting that backups carry', async () => {
   restoreBackup(fresh, backup);
   expect(getLanguage(fresh)).toBe('sr');
   expect(currentLanguage()).toBe('sr');
+});
+
+it('puts Serbian month names into the case a sentence needs', () => {
+  expect(declineMonths('decembar 2026.', 'gen')).toBe('decembra 2026.');
+  expect(declineMonths('1. januar', 'gen')).toBe('1. januara');
+  expect(declineMonths('Novembar', 'loc')).toBe('Novembru');
+  expect(declineMonths('10. dec', 'gen')).toBe('10. dec');
+  expect(translate('sr', 'expense.noBudgetFrom', { month: 'decembar' })).toBe(
+    'Bez budžeta od decembra',
+  );
+  expect(translate('sr', 'overview.sameAs', { month: 'novembar' })).toBe('Isto kao u novembru');
+  // English ignores the case marker.
+  expect(translate('en', 'expense.noBudgetFrom', { month: 'December' })).toMatch(/December/);
 });

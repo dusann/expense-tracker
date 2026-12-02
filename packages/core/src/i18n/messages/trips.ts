@@ -58,7 +58,7 @@ export const trips = defineMessages(
     'trips.empty': 'Još nema putovanja. Započni jedno pre polaska.',
     'trips.active': 'Aktivno',
     'trips.onNow': 'U toku',
-    'trips.rowMetaActive': 'U toku · od {start} · {entries}',
+    'trips.rowMetaActive': 'U toku · od {start:gen} · {entries}',
     'trips.rowMeta': '{span} · {entries}',
     'trips.rowLabelActive': '{name}, aktivno, {span}, {amount}',
     'trips.rowLabel': '{name}, {span}, {amount}',

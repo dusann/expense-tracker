@@ -69,7 +69,7 @@ describe('Recurring expenses in Serbian', () => {
     expect(screen.getByText('Iznos svakog meseca')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Fiksni iznos' })).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: /^Dodaj i za / })).toBeOnTheScreen();
-    expect(screen.getByText(/^Inače počinje 1\. [a-z]+$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Inače počinje 1\. [a-z]+a$/)).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByLabelText('Naziv'), 'Netflix');
     await fireEvent.changeText(screen.getByLabelText('Iznos svakog meseca'), '1200');

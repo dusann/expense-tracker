@@ -64,11 +64,11 @@ export const expense = defineMessages(
     'expense.monthlyBudget': 'Mesečni budžet',
     'expense.budgetEachMonth': 'Budžet za svaki mesec',
     'expense.budgetHintHome':
-      'Važi od meseca {month} dok ga ne promeniš. Na Pregledu vidiš koliko je od njega potrošeno.',
+      'Važi od {month:gen} dok ga ne promeniš. Na Pregledu vidiš koliko je od njega potrošeno.',
     'expense.budgetHintOverview':
-      'Važi od meseca {month} dok ga ne promeniš. Na Pregledu vidiš koliko je od njega potrošeno.',
+      'Važi od {month:gen} dok ga ne promeniš. Na Pregledu vidiš koliko je od njega potrošeno.',
     'expense.removeBudget': 'Ukloni budžet',
-    'expense.noBudgetFrom': 'Bez budžeta od meseca {month}',
+    'expense.noBudgetFrom': 'Bez budžeta od {month:gen}',
     'expense.budgetPerMonth': 'Budžet {amount} {currency} mesečno',
     'expense.setBudget': 'Postavi mesečni budžet',
     'expense.changeBudgetHint': 'Menja mesečni budžet',

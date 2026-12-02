@@ -37,7 +37,7 @@ describe('in Serbian', () => {
     await user.click(screen.getByRole('button', { name: 'Dodaj stalni trošak' }));
     const dialog = screen.getByRole('dialog', { name: 'Novi stalni trošak' });
     expect(within(dialog).getByRole('button', { name: 'Fiksni iznos' })).toBeInTheDocument();
-    expect(within(dialog).getByText(/^Inače počinje 1\. [a-z]+$/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Inače počinje 1\. [a-z]+a$/)).toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText('Naziv'), 'Netflix');
     await user.type(within(dialog).getByLabelText('Iznos svakog meseca'), '1200');

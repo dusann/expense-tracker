@@ -1,3 +1,4 @@
+import { declineMonths } from '@expense-tracker/core/i18n';
 // F11 in Settings, Trips and the Excel export: picking Srpski switches the app at once.
 import { Stack } from 'expo-router';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
@@ -87,7 +88,9 @@ it('shows Trips in Serbian with Serbian dates', async () => {
   const span = formatSpan(toLocalIso(started), toLocalIso(new Date()), 'sr-Latn-RS');
   const start = span.split(' – ')[0]!;
   expect(start).toMatch(/^10\. jul/);
-  expect(screen.getByText(`U toku · od ${start} · 0 unosa`)).toBeOnTheScreen();
+  expect(
+    screen.getByText(`U toku · od ${declineMonths(start, 'gen')} · 0 unosa`),
+  ).toBeOnTheScreen();
 });
 
 it('exports a Serbian workbook', async () => {

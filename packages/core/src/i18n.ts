@@ -45,7 +45,10 @@ export function languageOf(locale: string): Language {
 
 export type TranslateParams = Record<string, string | number>;
 
-/** Text for a key; `{name}` placeholders are filled from params, plurals are picked by `count`. */
+/**
+ * Text for a key; `{name}` placeholders are filled from params, plurals are picked by `count`.
+ * In Serbian, `{name:gen}` / `{name:loc}` put month names in the value into that case.
+ */
 export function translate(language: Language, key: MessageKey, params?: TranslateParams): string {
   const message = messages[language][key] ?? messages.en[key] ?? key;
   let text: string;
@@ -56,9 +59,47 @@ export function translate(language: Language, key: MessageKey, params?: Translat
       (form === 'one' ? message.one : form === 'few' ? message.few : undefined) ?? message.other;
   }
   if (!params) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in params ? String(params[name]) : match,
+  return text.replace(
+    /\{(\w+)(?::(gen|loc))?\}/g,
+    (match, name: string, grammaticalCase?: MonthCase) => {
+      if (!(name in params)) return match;
+      const value = String(params[name]);
+      return grammaticalCase && language === 'sr' ? declineMonths(value, grammaticalCase) : value;
+    },
   );
+}
+
+type MonthCase = 'gen' | 'loc';
+
+/** Serbian month names: nominative (what Intl gives) → genitive ('od decembra') and locative ('u novembru'). */
+const SERBIAN_MONTHS: Record<string, Record<MonthCase, string>> = {
+  januar: { gen: 'januara', loc: 'januaru' },
+  februar: { gen: 'februara', loc: 'februaru' },
+  mart: { gen: 'marta', loc: 'martu' },
+  april: { gen: 'aprila', loc: 'aprilu' },
+  maj: { gen: 'maja', loc: 'maju' },
+  jun: { gen: 'juna', loc: 'junu' },
+  jul: { gen: 'jula', loc: 'julu' },
+  avgust: { gen: 'avgusta', loc: 'avgustu' },
+  septembar: { gen: 'septembra', loc: 'septembru' },
+  oktobar: { gen: 'oktobra', loc: 'oktobru' },
+  novembar: { gen: 'novembra', loc: 'novembru' },
+  decembar: { gen: 'decembra', loc: 'decembru' },
+};
+
+/**
+ * Puts the full month names inside a formatted value into a grammatical case, so a message can say
+ * '{month:gen}' or '{date:loc}'. Other words (and short names like 'dec') are left as they are.
+ */
+export function declineMonths(value: string, grammaticalCase: MonthCase): string {
+  return value.replace(/\p{L}+/gu, (word) => {
+    const forms = SERBIAN_MONTHS[word.toLowerCase()];
+    if (!forms) return word;
+    const declined = forms[grammaticalCase];
+    return word[0] === word[0]!.toUpperCase()
+      ? declined[0]!.toUpperCase() + declined.slice(1)
+      : declined;
+  });
 }
 
 /** The language on screen. Apps set it from the database at startup (see db/language.ts). */
