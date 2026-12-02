@@ -7,6 +7,7 @@ import {
   currentLanguage,
   declineMonths,
   localeFor,
+  pluralForm,
   setCurrentLanguage,
   t,
   translate,
@@ -31,6 +32,24 @@ it('fills placeholders and picks plural forms per language', () => {
   expect(translate('sr', 'common.days', { count: 21 })).toBe('21 dan');
   expect(translate('sr', 'common.days', { count: 3 })).toBe('3 dana');
   expect(translate('sr', 'common.days', { count: 11 })).toBe('11 dana');
+});
+
+it('picks plural forms like Intl.PluralRules, without it (Android has none)', () => {
+  for (let n = 0; n <= 250; n++) {
+    expect([n, pluralForm('en', n)]).toEqual([n, new Intl.PluralRules('en').select(n)]);
+    expect([n, pluralForm('sr', n)]).toEqual([n, new Intl.PluralRules('sr-Latn-RS').select(n)]);
+  }
+
+  const intl = Intl as { PluralRules?: typeof Intl.PluralRules };
+  const PluralRules = intl.PluralRules;
+  delete intl.PluralRules; // as on Hermes
+  try {
+    expect(translate('en', 'settings.categoryCount', { count: 7 })).toBe('7 categories');
+    expect(translate('sr', 'common.entries', { count: 22 })).toBe('22 unosa');
+    expect(translate('sr', 'common.entries', { count: 21 })).toBe('21 unos');
+  } finally {
+    intl.PluralRules = PluralRules;
+  }
 });
 
 it('formats dates in the chosen language', () => {

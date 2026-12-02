@@ -46,6 +46,22 @@ export function languageOf(locale: string): Language {
 export type TranslateParams = Record<string, string | number>;
 
 /**
+ * CLDR plural form for whole counts. Written out because Android's JavaScript engine (Hermes) has no
+ * Intl.PluralRules: using it crashed every screen that shows a count (Settings first).
+ * English: 1 → one. Serbian: 1, 21, 31… → one; 2–4, 22–24… → few; the rest (5–20, 25…) → other.
+ */
+export function pluralForm(language: Language, count: number): 'one' | 'few' | 'other' {
+  const n = Math.abs(Math.trunc(count));
+  if (language === 'en') return n === 1 && Number.isInteger(count) ? 'one' : 'other';
+  if (!Number.isInteger(count)) return 'other';
+  const last = n % 10;
+  const lastTwo = n % 100;
+  if (last === 1 && lastTwo !== 11) return 'one';
+  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return 'few';
+  return 'other';
+}
+
+/**
  * Text for a key; `{name}` placeholders are filled from params, plurals are picked by `count`.
  * In Serbian, `{name:gen}` / `{name:loc}` put month names in the value into that case.
  */
@@ -54,7 +70,7 @@ export function translate(language: Language, key: MessageKey, params?: Translat
   let text: string;
   if (typeof message === 'string') text = message;
   else {
-    const form = new Intl.PluralRules(localeFor(language)).select(Number(params?.count ?? 0));
+    const form = pluralForm(language, Number(params?.count ?? 0));
     text =
       (form === 'one' ? message.one : form === 'few' ? message.few : undefined) ?? message.other;
   }
