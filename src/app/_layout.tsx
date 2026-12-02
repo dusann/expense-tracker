@@ -95,6 +95,14 @@ function App() {
               }}
             />
             <Stack.Screen
+              name="budget"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
               name="export"
               options={{
                 presentation: 'transparentModal',

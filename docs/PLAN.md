@@ -150,6 +150,11 @@ reminder is a Home card; tapping it backs up. Restore is the one action with a c
 shows the total and breakdown; ending the trip stops the default.
 (Done 30 Nov 2026 on web + Jest. Migration `0001_trips` is additive: existing data is kept on upgrade.)
 
+## M7c · Monthly budget (F10, your request 2 Dec)
+- [x] F10 in REQUIREMENTS.md; `budgets` table (migration `0002_budgets`, additive); budget repository with tests
+- [x] Budget sheet; Home budget line under the pills (progress, left / over)
+- [x] Backup format 3 includes budgets (formats 1 and 2 still restore)
+
 ## M8 · Polish and install (1.5 days)
 - [x] App icon, adaptive icon and splash: white wallet glyph on brand green (`scripts/render-icons.js`; swap in your artwork any time, Q3)
 - [x] Empty states review: first launch, empty month, empty history, empty filtered Entries (router test)

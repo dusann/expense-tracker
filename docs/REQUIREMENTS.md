@@ -17,7 +17,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Excel export with a structured summary, monthly matrix, entries and totals.
 
 **Non-goals (v1)**
-- No accounts, login, cloud sync, bank integration or budgets.
+- No accounts, login, cloud sync or bank integration. (A single monthly budget was added later, F10; no per-category budgets.)
 - No income tracking, no multiple users.
 - Not published to app stores; built for one phone.
 
@@ -37,6 +37,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - While generated recurring entries still need an amount, a single line sits under the comparison ("↻ 2 recurring need an amount ›"). Tap → a sheet listing them; tapping one opens it to enter the amount, and a link goes to the Recurring expenses screen. Nothing shows once every entry has an amount.
 - Shows the latest 4 entries with "See all" → Entries.
 - Tapping the total opens the Dashboard.
+- Under the pills, the month's **budget** (F10): "62% of budget" with "45.000 left" over a progress bar, or "Over budget" with "5.000 over" in red. Without a budget, a "Set a monthly budget" link. Either opens the budget sheet for the selected month.
 
 ### F3 — Entries
 - List grouped by day, newest first, each day header shows the day total.
@@ -86,6 +87,11 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Entries rows show the trip name; the Excel Entries sheet has a Trip column; backups include trips.
 
 - Manage categories · Recurring expenses · Currency (default RSD) · Month starts on (day 1–28, default 1) · Export to Excel · Back up to file (JSON) · Restore from backup · version line ("Data stays on this phone").
+
+### F10 — Monthly budget (added 2 Dec 2026)
+- One budget for all spending in a month (not per category), set from Home in a sheet ("Monthly budget", amount, Save, Remove budget).
+- A budget set for a month applies to that month and every later month until another month changes it, so it's entered once. Earlier months keep theirs; removing it means "no budget from this month on".
+- Compared with the month's total (confirmed expenses, recurring included). Backups include budgets (format 3; formats 1 and 2 still restore).
 
 ## 3. Default data (see `design/seed-data.json`)
 
@@ -164,6 +170,12 @@ CREATE TABLE trips (
 );
 -- expenses.trip_id TEXT REFERENCES trips(id)  -- NULL = not on a trip (F9)
 
+CREATE TABLE budgets (                       -- F10
+  month         TEXT PRIMARY KEY,            -- 'YYYY-MM'; applies from this month until a later row
+  amount_minor  INTEGER CHECK (amount_minor IS NULL OR amount_minor > 0),  -- NULL = no budget
+  updated_at    TEXT NOT NULL
+);
+
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at
 ```
@@ -221,5 +233,5 @@ Out of scope v1: native Excel charts (tables are laid out so a chart can be adde
 | Platforms | Android first (sideloaded APK); iOS optional |
 
 ## 8. Later (not v1)
-Home-screen widget / quick action for one-tap add · budgets per group with progress · subcategory
+Home-screen widget / quick action for one-tap add · budgets per group · subcategory
 drill-down on the dashboard · multiple currencies · optional cloud backup.

@@ -88,7 +88,22 @@ export const settings = sqliteTable('settings', {
   value: text('value').notNull(),
 });
 
+/**
+ * Monthly budget, set from `month` ('YYYY-MM' period key) on until a later row changes it.
+ * amount NULL = no budget from that month.
+ */
+export const budgets = sqliteTable(
+  'budgets',
+  {
+    month: text('month').primaryKey(),
+    amountMinor: integer('amount_minor'),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [check('ck_budgets_amount', sql`${t.amountMinor} IS NULL OR ${t.amountMinor} > 0`)],
+);
+
 export type Category = typeof categories.$inferSelect;
 export type RecurringExpense = typeof recurringExpenses.$inferSelect;
 export type Expense = typeof expenses.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
+export type Budget = typeof budgets.$inferSelect;

@@ -112,12 +112,13 @@ src/
     (tabs)/settings.tsx       Settings
     add.tsx                   Add / edit expense sheet (modal)
     export.tsx                Export to Excel sheet (modal)
+    budget.tsx                Monthly budget sheet (modal; ?month=)
     trips/index.tsx, trips/[id].tsx (pushed), trips/edit.tsx (sheet)   F9 trips
     recurring/index.tsx       Recurring expenses (template), pushed over the tabs (no tab bar)
     recurring/edit.tsx        New / edit recurring expense sheet (modal; ?id= edits)
     categories/index.tsx      Manage categories (pushed), categories/edit.tsx (sheet)
     export.tsx                Export to Excel sheet (modal)
-  db/          schema.ts, client.ts (getDb), repository.ts (sync), recurring.ts, categories.ts, backup.ts,
+  db/          schema.ts, client.ts (getDb), repository.ts (sync), recurring.ts, categories.ts, budgets.ts, backup.ts,
                export.ts, seed.ts, useDatabaseReady.ts,
                test-db.ts (sql.js in-memory DB with the real migrations, for tests)
   domain/      recurring.ts (monthly generation), aggregates.ts

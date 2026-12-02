@@ -8,6 +8,8 @@ import EntriesScreen from '@/app/(tabs)/entries';
 import HomeScreen from '@/app/(tabs)/index';
 import SettingsScreen from '@/app/(tabs)/settings';
 import AddExpenseScreen from '@/app/add';
+import BudgetScreen from '@/app/budget';
+import { getBudget } from '@/db/budgets';
 import { addExpense, listCategories } from '@/db/repository';
 import { seedIfEmpty } from '@/db/seed';
 import { createTestDb } from '@/db/test-db';
@@ -26,6 +28,7 @@ const routes = {
   '(tabs)/entries': EntriesScreen,
   '(tabs)/settings': SettingsScreen,
   add: AddExpenseScreen,
+  budget: BudgetScreen,
 };
 
 const thisMonth = periodKeyFor(new Date(), 1);
@@ -81,6 +84,30 @@ it('compares Home’s total with the 12-month average', async () => {
     'Average of the 12 months before: 10.000 RSD a month. This month so far: 8.500 RSD, 15% below.';
   await fireEvent.press(screen.getByRole('button', { name: tip }));
   expect(screen.getByText(tip, { includeHiddenElements: true })).toBeOnTheScreen();
+});
+
+it('sets a monthly budget on Home and shows how much of it is spent', async () => {
+  await renderRouter(routes, { initialUrl: '/' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Set a monthly budget' }));
+  await fireEvent.changeText(screen.getByLabelText('Budget each month'), '10000');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+  expect(getBudget(mockDb!, thisMonth)).toBe(1_000_000);
+  expect(getBudget(mockDb!, lastMonth)).toBeNull(); // from this month on
+  expect(
+    screen.getByRole('button', { name: '85% of budget: 8.500 of 10.000 RSD, 1.500 RSD left' }),
+  ).toBeOnTheScreen();
+
+  // Lowered below what's spent: over budget. Then removed.
+  await fireEvent.press(screen.getByRole('button', { name: /of budget/ }));
+  await fireEvent.changeText(screen.getByLabelText('Budget each month'), '8000');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  expect(
+    screen.getByRole('button', { name: 'Over budget: 8.500 of 8.000 RSD, 500 RSD over' }),
+  ).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: /Over budget/ }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove budget' }));
+  expect(screen.getByRole('button', { name: 'Set a monthly budget' })).toBeOnTheScreen();
 });
 
 it('opens Entries filtered to a tapped group (subcategories included)', async () => {

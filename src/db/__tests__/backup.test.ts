@@ -5,6 +5,7 @@ import {
   parseBackup,
   restoreBackup,
 } from '../backup';
+import { getBudget, setBudget } from '../budgets';
 import { addGroup, categoryTree } from '../categories';
 import { generatedSummary, generateRecurring, recurringOverview } from '../recurring';
 import {
@@ -52,6 +53,8 @@ async function usedDatabase(): Promise<Db> {
   );
   const trip = startTrip(db, 'Greece 2026', new Date(2026, 10, 28));
   addExpense(db, { amountMinor: 45000, spentAt: '2026-11-28T20:00:00', tripId: trip.id }, NOW);
+  setBudget(db, '2026-10', 15_000_000, NOW);
+  setBudget(db, '2026-12', null, NOW);
   setSetting(db, 'currency', 'EUR');
   setMonthStartDay(db, 1);
   return db;
@@ -68,6 +71,7 @@ const snapshot = (db: Db) => ({
   currency: getSetting(db, 'currency'),
   trips: listTrips(db).map((t) => [t.name, t.totalMinor, t.count, t.endedAt]),
   lastGenerated: getSetting(db, 'last_generated_month'),
+  budgets: ['2026-09', '2026-11', '2026-12'].map((m) => getBudget(db, m)),
 });
 
 it('round-trips: a backup restored on a fresh install reproduces all totals', async () => {
@@ -95,6 +99,8 @@ it('rejects files that are not valid backups, leaving data untouched', async () 
     JSON.stringify({ ...good, expenses: [{ ...good.expenses[0], amountMinor: -5 }] }),
     JSON.stringify({ ...good, expenses: [{ ...good.expenses[0], categoryId: 'missing' }] }),
     JSON.stringify({ ...good, categories: good.categories.filter((c) => c.parentId !== null) }),
+    JSON.stringify({ ...good, budgets: [{ ...good.budgets[0], amountMinor: 0 }] }),
+    JSON.stringify({ ...good, budgets: undefined }),
   ];
   for (const text of bad) expect(() => parseBackup(text)).toThrow(InvalidBackupError);
   expect(snapshot(db)).toEqual(before);
@@ -107,6 +113,7 @@ it('still restores a format 1 backup (before trips)', async () => {
     ...v2,
     format: 1,
     trips: undefined,
+    budgets: undefined,
     expenses: v2.expenses.map((e) => ({ ...e, tripId: undefined })),
   };
   const fresh = await createTestDb();
@@ -115,6 +122,15 @@ it('still restores a format 1 backup (before trips)', async () => {
   expect(periodTotal(fresh, periodRange('2026-11', 1))).toBe(
     periodTotal(source, periodRange('2026-11', 1)),
   );
+});
+
+it('still restores a format 2 backup (before budgets)', async () => {
+  const source = await usedDatabase();
+  const v2 = { ...createBackup(source, NOW), format: 2, budgets: undefined };
+  const fresh = await createTestDb();
+  restoreBackup(fresh, parseBackup(JSON.stringify(v2)));
+  expect(getBudget(fresh, '2026-11')).toBeNull();
+  expect(listTrips(fresh)).toHaveLength(1);
 });
 
 describe('backupIsDue', () => {

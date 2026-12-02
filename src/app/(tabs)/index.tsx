@@ -1,10 +1,11 @@
-// F2 Home: the selected month's total, comparison with last month, recent entries (Add expense is the + in the tab bar).
+// F2 Home: the selected month's total, comparisons, budget, recent entries (Add expense is the + in the tab bar).
 import { router } from 'expo-router';
 import { ArrowDownRight, ArrowUpRight, Heart, User } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { runBackup } from '@/backup/actions';
 import { BackupReminderCard } from '@/components/BackupReminderCard';
+import { BudgetBar } from '@/components/BudgetBar';
 import { CircleIconButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
@@ -14,6 +15,7 @@ import { Screen } from '@/components/Screen';
 import { Tooltip } from '@/components/Tooltip';
 import { TripBanner } from '@/components/TripBanner';
 import { backupIsDue } from '@/db/backup';
+import { getBudget } from '@/db/budgets';
 import { firstExpenseDay } from '@/db/export';
 import { generatedSummary } from '@/db/recurring';
 import { getActiveTrip, tripSummary } from '@/db/trips';
@@ -47,6 +49,7 @@ export default function HomeScreen() {
     return {
       currency: getCurrency(db),
       total: periodTotal(db, range),
+      budget: getBudget(db, key),
       change: periodTotal(db, periodRange(compare.previousKey, monthStartDay))
         ? percentChange(periodTotal(db, compare.current), periodTotal(db, compare.previous))
         : null, // hidden when the previous month has no data
@@ -161,6 +164,12 @@ export default function HomeScreen() {
             <ChangePill change={vsAverage!} text={averageText} />
           </Tooltip>
         ) : null}
+        <BudgetBar
+          totalMinor={data.total}
+          budgetMinor={data.budget}
+          currency={data.currency}
+          onPress={() => router.push({ pathname: '/budget', params: { month: key } })}
+        />
       </View>
 
       {isCurrent && data.recurring.needsAmount.length > 0 ? (
