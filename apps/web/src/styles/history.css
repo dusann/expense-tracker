@@ -1,0 +1,75 @@
+/* History page: chart card (average + bars) beside the month list; stacked on narrow windows. */
+
+.history-grid {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.history-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-xxl);
+  padding: var(--s-xl) var(--s-xxl) var(--s-xxl);
+}
+
+.history-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-lg);
+}
+
+.history-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-xs);
+}
+
+.history-kpi-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-sm);
+}
+
+.history-filter {
+  width: var(--z-tooltip);
+  max-width: 100%;
+}
+
+.history-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sm);
+}
+
+.history-chart .axis {
+  margin-top: 0;
+}
+
+.history-letters {
+  display: flex;
+  color: var(--c-text-secondary);
+}
+
+.history-letters > span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.history-months li + li .row {
+  border-top: 1px solid var(--c-divider);
+}
+
+.history-change {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--s-xs) / 2);
+}
+
+@media (max-width: 1100px) {
+  .history-grid {
+    grid-template-columns: 1fr;
+  }
+}

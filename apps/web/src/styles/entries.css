@@ -1,0 +1,67 @@
+/* Entries page: one white card per day under a "TODAY · 3.490 RSD" header. Tokens only. */
+
+.entries-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-xl);
+}
+
+.entries-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sm);
+}
+
+.entries-day-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-md);
+  padding: 0 var(--s-xs);
+  color: var(--c-text-secondary);
+}
+
+.entries-card {
+  overflow: hidden;
+}
+
+.entries-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.entries-item + .entries-item {
+  border-top: 1px solid var(--c-divider);
+}
+
+/* Room on the right for the delete button, which sits over the row's end. */
+.entries-item .row {
+  padding-right: calc(var(--z-touch) + var(--s-lg));
+}
+
+.entries-delete {
+  position: absolute;
+  right: var(--s-sm);
+  opacity: 0;
+}
+
+.entries-item:hover .entries-delete,
+.entries-item:focus-within .entries-delete {
+  opacity: 1;
+}
+
+.entries-delete:hover {
+  color: var(--c-error);
+}
+
+/* Touch screens have no hover: keep the button visible. */
+@media (hover: none) {
+  .entries-delete {
+    opacity: 1;
+  }
+}
+
+.entries-more {
+  align-self: center;
+}
