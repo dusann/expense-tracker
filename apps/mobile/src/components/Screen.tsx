@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useUiStore } from '@expense-tracker/core/store/ui';
-import { colors, space, type } from '@expense-tracker/core/theme/tokens';
+import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 type Props = PropsWithChildren<{
   title?: string;
@@ -48,8 +48,9 @@ export function Screen({ title, gap, pushed, compactTop, header, footer, childre
             paddingTop: compactTop
               ? Math.max(insets.top + space.xs, space.xl)
               : Math.max(insets.top, pushed ? space.safeTopPushed : space.safeTop),
-            // Pushed screens have no tab bar below them, so they clear the home indicator.
-            paddingBottom: space.xxl + (pushed ? insets.bottom : 0),
+            // Pushed screens have no tab bar below them, so they clear the home indicator. Tab
+            // screens leave room for the floating Scan receipt button.
+            paddingBottom: space.xxl + (pushed ? insets.bottom : size.scanButton),
           },
           gap !== undefined && { gap },
         ]}

@@ -30,7 +30,7 @@ import { useI18n } from '@expense-tracker/core/i18n';
 import { ALL_TIME, formatDayHeader } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
-import { colors, radius, space, type } from '@expense-tracker/core/theme/tokens';
+import { colors, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 /** Rows loaded per page; more load as the list scrolls (keeps 10,000 entries fast). */
 const PAGE_SIZE = 100;
@@ -190,7 +190,7 @@ export default function EntriesScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: space.screenX, paddingBottom: space.xxl },
+  content: { paddingHorizontal: space.screenX, paddingBottom: space.xxl + size.scanButton },
   header: { gap: space.xl },
   title: { ...type.title, color: colors.text },
   chipScroll: { marginRight: -space.screenX },

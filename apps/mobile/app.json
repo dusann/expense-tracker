@@ -51,6 +51,14 @@
       "@react-native-community/datetimepicker",
       "expo-sharing",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera reads the QR code on receipts to add an expense.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
