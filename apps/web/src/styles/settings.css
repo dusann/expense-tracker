@@ -1,0 +1,172 @@
+/* Settings page and the Export to Excel dialog. Colours and sizes only through token variables. */
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--d-grid-gap);
+  align-items: start;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-md);
+  width: 100%;
+  min-height: var(--z-settings-row);
+  padding: var(--s-sm) var(--s-xl);
+  border: 0;
+  border-top: 1px solid var(--c-divider);
+  background: none;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-row:first-child {
+  border-top: 0;
+}
+
+/* Last row of a card: keep the hover tint inside the rounded corners. */
+.card .list > .settings-row:last-child {
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+
+a.settings-row:hover,
+button.settings-row:hover {
+  background: var(--c-selected-tint-soft);
+}
+
+.settings-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.settings-row-static {
+  cursor: default;
+}
+
+.settings-row-static label {
+  cursor: pointer;
+}
+
+.settings-value {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-select {
+  flex: none;
+  width: auto;
+  max-width: 55%;
+  height: var(--z-touch);
+  cursor: pointer;
+}
+
+.settings-select:hover {
+  border-color: var(--c-text-disabled);
+}
+
+.settings-footer {
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Export to Excel dialog ---------- */
+
+.export-periods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sm);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.export-periods legend {
+  margin-bottom: var(--s-sm);
+  padding: 0;
+}
+
+.radio-card {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+}
+
+.radio-card:hover {
+  background: var(--c-selected-tint-soft);
+}
+
+.radio-card.selected {
+  border-color: var(--c-accent);
+  background: var(--c-selected-tint-soft);
+}
+
+.radio-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-md);
+  min-height: var(--z-settings-row);
+  padding: var(--s-sm) var(--s-lg);
+  cursor: pointer;
+}
+
+.radio-card-row input {
+  flex: none;
+  width: var(--z-checkbox);
+  height: var(--z-checkbox);
+  margin: 0;
+  accent-color: var(--c-primary);
+  cursor: pointer;
+}
+
+.radio-card.selected .t-row-title {
+  color: var(--c-primary-text);
+}
+
+.radio-card-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-md);
+  padding: 0 var(--s-lg) var(--s-lg);
+}
+
+.export-includes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-md);
+  padding: var(--s-lg);
+  border-radius: var(--r-card);
+  background: var(--c-bg);
+}
+
+.export-includes dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-sm) var(--s-lg);
+  align-items: baseline;
+  margin: 0;
+}
+
+.export-include {
+  display: contents;
+}
+
+.export-include dd {
+  margin: 0;
+}
+
+.export-file {
+  display: flex;
+  align-items: center;
+  gap: var(--s-sm);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,104 @@
+/* Trips list and trip page. Colours and sizes only through the token variables. */
+
+.trips-intro {
+  max-width: var(--d-dialog-wide-width);
+  margin-top: calc(-1 * var(--s-sm));
+}
+
+/* ---------- List ---------- */
+
+a.trip-row {
+  color: var(--c-text);
+}
+
+a.trip-row:hover {
+  background: var(--c-selected-tint-soft);
+}
+
+a.trip-row:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-card);
+}
+
+.trip-row .row-amount {
+  white-space: nowrap;
+}
+
+.trip-tile-active {
+  background: var(--c-selected-tint);
+  color: var(--c-primary-text);
+}
+
+.trip-tag-active {
+  background: var(--c-selected-tint);
+  color: var(--c-primary-text);
+}
+
+/* ---------- Trip page ---------- */
+
+.trip-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-lg);
+  padding: var(--s-xl) var(--s-xxl);
+}
+
+.trip-summary > p {
+  display: flex;
+  align-items: center;
+  gap: var(--s-sm);
+  flex-wrap: wrap;
+}
+
+.trip-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-lg) var(--s-xxl);
+  margin: 0;
+}
+
+.trip-stat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--s-xs);
+  min-width: 0;
+}
+
+.trip-stat dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-xs);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.trip-grid {
+  align-items: start;
+}
+
+.trip-day + .trip-day {
+  border-top: 1px solid var(--c-border);
+}
+
+.trip-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-md);
+  margin: 0;
+  padding: var(--s-md) var(--s-xl) var(--s-xs);
+}
+
+.trip-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-lg);
+}
+
+@media (max-width: 900px) {
+  .trip-summary {
+    padding: var(--s-lg) var(--s-xl);
+  }
+}
