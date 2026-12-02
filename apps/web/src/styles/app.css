@@ -967,3 +967,35 @@ button.row:hover {
     align-self: center;
   }
 }
+
+/* ---------- Scan receipt (F12) ---------- */
+
+.scan-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-md);
+  padding: var(--s-xxl) var(--s-lg);
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-tile);
+  background: var(--c-neutral-tint);
+  text-align: center;
+}
+
+.scan-drop.dragging {
+  border-color: var(--c-accent);
+  background: var(--c-selected-tint-soft);
+}
+
+.scan-video video {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-tile);
+  background: var(--c-text);
+}
+
+.scan-status,
+.receipt-note {
+  margin: 0;
+  text-align: center;
+}

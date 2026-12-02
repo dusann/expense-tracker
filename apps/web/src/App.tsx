@@ -2,6 +2,7 @@
 // toast live here; press N anywhere (outside a text field) to add an expense.
 import {
   CalendarRange,
+  Camera,
   ChartColumn,
   LayoutDashboard,
   List,
@@ -79,6 +80,9 @@ export function App() {
           title={t('shell.addExpenseShortcut')}
         >
           {t('shell.addExpense')}
+        </Button>
+        <Button variant="secondary" icon={Camera} onClick={() => open({ kind: 'scanReceipt' })}>
+          {t('receipts.scan')}
         </Button>
         <nav className="nav" aria-label={t('shell.mainNav')}>
           {NAV.map(({ to, label, icon: Icon }) => (

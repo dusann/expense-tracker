@@ -1,4 +1,6 @@
 // F1 quick add (and edit with an id): amount focused, Enter saves. Same rules as the mobile sheet.
+// F12: opened with a scanned receipt, amount and date are filled in, the shop's last category is
+// pre-selected, and a receipt that was already added offers to open that expense instead.
 import { getDb } from '@expense-tracker/core/db/client';
 import {
   addExpense,
@@ -11,12 +13,14 @@ import {
   restoreExpenseSnapshot,
   updateExpense,
 } from '@expense-tracker/core/db/repository';
+import { findReceiptExpense, shopCategory } from '@expense-tracker/core/db/receipts';
 import { getActiveTrip, getTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useI18n } from '@expense-tracker/core/i18n';
-import { toLocalIso } from '@expense-tracker/core/lib/dates';
+import { formatWhen, toLocalIso } from '@expense-tracker/core/lib/dates';
 import { inputFromMinor } from '@expense-tracker/core/lib/keypad';
 import { formatAmount, parseAmountInput } from '@expense-tracker/core/lib/money';
+import type { FiscalReceipt } from '@expense-tracker/core/receipts/fiscalQr';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -25,16 +29,22 @@ import { Button, IconButton } from '@/components/Button';
 import { CategoryChips } from '@/components/CategoryChips';
 import { Dialog } from '@/components/Dialog';
 import { AmountField, CheckRow, DateTimeField, TextField } from '@/components/Fields';
+import { useDialogs } from '@/store/dialogs';
 
-export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => void }) {
-  const { t } = useI18n();
+type Props = { id?: string; receipt?: FiscalReceipt; onClose: () => void };
+
+export function ExpenseDialog({ id, receipt: scanned, onClose }: Props) {
+  const { t, locale } = useI18n();
+  const open = useDialogs((s) => s.open);
   const showToast = useUiStore((s) => s.showToast);
   // Read once when the dialog opens: edits must not be overwritten by live updates.
   const [initial] = useState(() => {
     const db = getDb();
     const existing = id ? getExpense(db, id) : undefined;
-    const category = existing?.categoryId
-      ? listCategories(db, { includeArchived: true }).find((c) => c.id === existing.categoryId)
+    const receipt = existing ? undefined : scanned;
+    const categoryId = existing?.categoryId ?? (receipt ? shopCategory(db, receipt.shopId) : null);
+    const category = categoryId
+      ? listCategories(db, { includeArchived: true }).find((c) => c.id === categoryId)
       : undefined;
     // F9: a new expense joins the active trip by default; an existing one keeps its own trip.
     const trip = existing
@@ -44,24 +54,37 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
       : getActiveTrip(db);
     return {
       existing,
+      receipt,
+      duplicate: receipt ? findReceiptExpense(db, receipt.receiptRef) : null,
       groupId: category ? (category.parentId ?? category.id) : null,
       currency: getCurrency(db),
       trip,
       now: toLocalIso(new Date()),
     };
   });
-  const { existing, currency } = initial;
+  const { existing, receipt, duplicate, currency } = initial;
   const groups = useDbQuery(listChipGroups);
-  const [input, setInput] = useState(() => (existing ? inputFromMinor(existing.amountMinor) : ''));
+  const [input, setInput] = useState(() => {
+    const minor = existing?.amountMinor ?? receipt?.amountMinor;
+    return minor === undefined ? '' : inputFromMinor(minor);
+  });
   const [groupId, setGroupId] = useState<string | null>(initial.groupId);
   const [note, setNote] = useState(existing?.note ?? '');
-  const [spentAt, setSpentAt] = useState<string | null>(existing?.spentAt ?? null);
+  const [spentAt, setSpentAt] = useState<string | null>(
+    existing?.spentAt ?? receipt?.spentAt ?? null,
+  );
   const [onTrip, setOnTrip] = useState(initial.trip !== undefined);
   const tripId = onTrip && initial.trip ? initial.trip.id : null;
   const amountMinor = parseAmountInput(input);
   const canSave = amountMinor !== null && amountMinor > 0;
 
+  /** The receipt was added before: open that expense instead of adding it twice. */
+  const openDuplicate = () => {
+    if (duplicate) open({ kind: 'expense', id: duplicate.id });
+  };
+
   const save = () => {
+    if (duplicate) return openDuplicate();
     if (!canSave) return;
     const db = getDb();
     // Keep a subcategory (e.g. Utilities) unless the user picked a different category.
@@ -88,6 +111,8 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
         note,
         spentAt: spentAt ?? undefined,
         tripId,
+        receiptRef: receipt?.receiptRef,
+        shopId: receipt?.shopId,
       });
       onClose();
       showToast({
@@ -163,9 +188,29 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
             onChange={setSpentAt}
           />
         </div>
-        <Button type="submit" large block disabled={!canSave}>
-          {t('common.save')}
-        </Button>
+        {receipt ? (
+          <p
+            className={duplicate ? 'receipt-note t-meta field-error' : 'receipt-note t-meta muted'}
+            role={duplicate ? 'alert' : undefined}
+          >
+            {duplicate
+              ? t('receipts.alreadyAdded', {
+                  date: formatWhen(duplicate.spentAt, new Date(), { withTime: 'always', locale }),
+                })
+              : t('receipts.fromReceipt', {
+                  date: formatWhen(receipt.spentAt, new Date(), { withTime: 'always', locale }),
+                })}
+          </p>
+        ) : null}
+        {duplicate ? (
+          <Button type="submit" large block>
+            {t('receipts.openExisting')}
+          </Button>
+        ) : (
+          <Button type="submit" large block disabled={!canSave}>
+            {t('common.save')}
+          </Button>
+        )}
       </form>
     </Dialog>
   );

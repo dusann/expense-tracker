@@ -1,10 +1,15 @@
 // Dialogs opened from anywhere in the web app (sidebar, Overview, Entries…). Page-only dialogs
 // keep their own state.
 import type { PeriodKey } from '@expense-tracker/core/lib/dates';
+import type { FiscalReceipt } from '@expense-tracker/core/receipts/fiscalQr';
 import { create } from 'zustand';
 
 export type DialogSpec =
-  { kind: 'expense'; id?: string } | { kind: 'budget'; month: PeriodKey } | { kind: 'needsAmount' };
+  /** receipt: F12, a new expense filled in from a scanned receipt. */
+  | { kind: 'expense'; id?: string; receipt?: FiscalReceipt }
+  | { kind: 'budget'; month: PeriodKey }
+  | { kind: 'needsAmount' }
+  | { kind: 'scanReceipt' };
 
 type DialogState = {
   dialog: DialogSpec | null;
