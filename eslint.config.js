@@ -7,6 +7,14 @@ module.exports = defineConfig([
   expoConfig,
   prettierRecommended,
   {
-    ignores: ['dist/*', '.expo/*', 'design/*', 'ios/*', 'android/*', 'drizzle/migrations.js'],
+    ignores: [
+      '**/dist/*',
+      '**/.expo/*',
+      '**/expo-env.d.ts',
+      'design/*',
+      'apps/mobile/ios/*',
+      'apps/mobile/android/*',
+      'packages/core/drizzle/migrations.js',
+    ],
   },
 ]);

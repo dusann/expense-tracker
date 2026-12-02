@@ -1,11 +1,12 @@
 node_modules
 dist
 .expo
+expo-env.d.ts
 ios
 android
 design
 package-lock.json
 docs
-drizzle/*.sql
-drizzle/meta
-drizzle/migrations.js
+packages/core/drizzle/*.sql
+packages/core/drizzle/meta
+packages/core/drizzle/migrations.js

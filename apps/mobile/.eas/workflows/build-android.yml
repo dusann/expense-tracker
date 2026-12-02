@@ -1,0 +1,37 @@
+# Android APK for installing on the phone (eas.json "preview" profile).
+#
+# Runs when you start it yourself, or when you push a version tag:
+#   cd apps/mobile && npx eas-cli workflow:run .eas/workflows/build-android.yml   (uploads the repo)
+#   git tag v1.1.0 && git push origin v1.1.0                    (needs the GitHub repo linked on expo.dev)
+# Not on every push to main: each build counts against the Expo plan's monthly builds.
+name: Android APK
+
+on:
+  workflow_dispatch: {}
+  push:
+    tags: ['v*']
+
+jobs:
+  check:
+    name: Typecheck, lint and test
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      # expo-env.d.ts is git-ignored (Expo writes it on start); tsc needs its web style types.
+      - name: Expo types
+        run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+      # The whole monorepo: core is checked too.
+      - name: Typecheck
+        run: cd ../.. && npm run typecheck
+      - name: Lint
+        run: cd ../.. && npm run lint
+      - name: Test
+        run: cd ../.. && npm test
+
+  build_android:
+    name: Build APK
+    needs: [check]
+    type: build
+    params:
+      platform: android
+      profile: preview

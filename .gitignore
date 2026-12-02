@@ -37,8 +37,8 @@ yarn-error.*
 *.tsbuildinfo
 
 # generated native folders
-/ios
-/android
+apps/mobile/ios/
+apps/mobile/android/
 
 # starter kit archive (contents already unpacked into docs/ and design/)
 expense-tracker-claude-code.zip
