@@ -25,6 +25,9 @@ export const colors = {
   recurringTagText: '#4A2F9E',
   destructiveBg: '#17201B',
   overlay: 'rgba(10, 20, 15, 0.45)',
+  /** Dims the camera picture around the scan frame. */
+  cameraScrim: 'rgba(0, 0, 0, 0.55)',
+  onCamera: '#FFFFFF',
   grabber: '#D6DBD8',
   // Toast (not in the mockups): dark surface so it stands out over cards; action in the light accent.
   toastBg: '#17201B',
@@ -211,6 +214,11 @@ export const size = {
   /** Round Add expense button in the tab bar (with its white ring). */
   addButton: 64,
   addIcon: 28,
+  /** F12 floating Scan receipt button (bottom right, above the tab bar). */
+  scanButton: 52,
+  /** Square guide drawn over the camera where the QR code should be. */
+  scanFrame: 240,
+  scanFrameBorder: 3,
 } as const;
 
 export const opacity = {
@@ -219,6 +227,14 @@ export const opacity = {
 } as const;
 
 export const shadow = {
+  /** Floating buttons over content (Scan receipt). */
+  floating: {
+    shadowColor: '#0B0B14',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
   segmentActive: {
     shadowColor: '#0B0B14',
     shadowOpacity: 0.06,

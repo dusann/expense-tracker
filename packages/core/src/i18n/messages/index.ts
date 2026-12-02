@@ -8,6 +8,7 @@ import { expense } from './expense';
 import { exporting } from './exporting';
 import { history } from './history';
 import { overview } from './overview';
+import { receipts } from './receipts';
 import { recurring } from './recurring';
 import { settings } from './settings';
 import { shell } from './shell';
@@ -25,6 +26,7 @@ const areas = [
   trips,
   settings,
   exporting,
+  receipts,
 ] as const;
 
 type Union<T> = T extends unknown ? keyof T : never;
