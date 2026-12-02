@@ -115,6 +115,13 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Backups include the receipt reference and the remembered shops (format 4; formats 1–3 still restore).
 - Later: read the shop name and items from the receipt into the note.
 
+### F13 — Support the app (added 2 Dec 2026)
+- The ♥ on Home (Android) and on Overview (web) opens "Support the app": a short line, the author's
+  **NBS IPS QR code** for a **200 RSD** donation (scan with any Serbian bank app), and the same payment as
+  text (account, recipient, amount) for someone on the phone showing the code. Nothing is sent anywhere.
+- The QR image is the author's own (`support-qr.png` in each app); its text is in core `support/ips.ts`
+  (`SUPPORT_IPS`), from which the account and amount lines are read. Both are public in the repo and apps.
+
 ## 3. Default data (see `design/seed-data.json`)
 
 | Group | Colour | Subcategories |

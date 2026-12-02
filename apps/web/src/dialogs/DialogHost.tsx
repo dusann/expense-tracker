@@ -4,6 +4,7 @@ import { BudgetDialog } from './BudgetDialog';
 import { ExpenseDialog } from './ExpenseDialog';
 import { NeedsAmountDialog } from './NeedsAmountDialog';
 import { ScanReceiptDialog } from './ScanReceiptDialog';
+import { SupportDialog } from './SupportDialog';
 
 /** Renders the dialog opened through the dialog store (one at a time). */
 export function DialogHost() {
@@ -27,5 +28,7 @@ export function DialogHost() {
       return <NeedsAmountDialog onClose={close} />;
     case 'scanReceipt':
       return <ScanReceiptDialog onClose={close} />;
+    case 'support':
+      return <SupportDialog onClose={close} />;
   }
 }

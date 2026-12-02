@@ -12,6 +12,7 @@ import { receipts } from './receipts';
 import { recurring } from './recurring';
 import { settings } from './settings';
 import { shell } from './shell';
+import { support } from './support';
 import { trips } from './trips';
 
 const areas = [
@@ -27,6 +28,7 @@ const areas = [
   settings,
   exporting,
   receipts,
+  support,
 ] as const;
 
 type Union<T> = T extends unknown ? keyof T : never;

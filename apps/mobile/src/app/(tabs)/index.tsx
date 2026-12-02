@@ -139,13 +139,13 @@ export default function HomeScreen() {
 
   return (
     <Screen compactTop>
-      {/* Account and Support are placeholders for later: for now they only say so. */}
+      {/* Support opens the donation sheet (F13); Account is a placeholder for later. */}
       <View style={styles.top}>
         <View style={styles.icons}>
           <CircleIconButton
             icon={Heart}
             accessibilityLabel={t('overview.support')}
-            onPress={() => showToast({ message: t('overview.supportLater') })}
+            onPress={() => router.push('/support')}
             color={colors.support}
             backgroundColor={colors.surface}
             bordered

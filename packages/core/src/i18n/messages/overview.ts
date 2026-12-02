@@ -33,7 +33,6 @@ export const overview = defineMessages(
 
     // Placeholders for later
     'overview.support': 'Support the app',
-    'overview.supportLater': 'Donations are coming later',
     'overview.account': 'Account',
     'overview.accountLater': 'Accounts are coming later',
 
@@ -112,7 +111,6 @@ export const overview = defineMessages(
     'overview.tipAbove': '{period}: {total}, {percent}% iznad.',
 
     'overview.support': 'Podrži aplikaciju',
-    'overview.supportLater': 'Donacije stižu kasnije',
     'overview.account': 'Nalog',
     'overview.accountLater': 'Nalozi stižu kasnije',
 

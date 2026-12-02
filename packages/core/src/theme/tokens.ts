@@ -217,6 +217,8 @@ export const size = {
   addIcon: 28,
   /** F12 floating Scan receipt button (bottom right, above the tab bar). */
   scanButton: 52,
+  /** F13 support QR (the image has its own white quiet zone). */
+  supportQr: 220,
   /** Square guide drawn over the camera where the QR code should be. */
   scanFrame: 240,
   scanFrameBorder: 3,

@@ -8,6 +8,7 @@ import EntriesScreen from '@/app/(tabs)/entries';
 import HomeScreen from '@/app/(tabs)/index';
 import SettingsScreen from '@/app/(tabs)/settings';
 import AddExpenseScreen from '@/app/add';
+import SupportScreen from '@/app/support';
 import { ToastHost } from '@/components/ToastHost';
 import { listExpenses } from '@expense-tracker/core/db/repository';
 import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
@@ -36,6 +37,7 @@ const routes = {
   '(tabs)/entries': EntriesScreen,
   '(tabs)/settings': SettingsScreen,
   add: AddExpenseScreen,
+  support: SupportScreen,
 };
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
@@ -89,10 +91,14 @@ it('edits and deletes an entry from Home, with undo', async () => {
   expect(screen.getByRole('button', { name: /Spent this month: 450 RSD/ })).toBeOnTheScreen();
 });
 
-it('shows the Account and Support placeholders on Home', async () => {
+it('shows the Account placeholder and the Support sheet on Home', async () => {
   await renderRouter(routes, { initialUrl: '/' });
   await press('Account');
   expect(await screen.findByText('Accounts are coming later')).toBeOnTheScreen();
+
   await press('Support the app');
-  expect(await screen.findByText('Donations are coming later')).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Support the app' })).toBeOnTheScreen();
+  expect(screen.getByLabelText('NBS IPS QR code: donate 200 RSD')).toBeOnTheScreen();
+  expect(screen.getByText('160-5400101500515-24')).toBeOnTheScreen();
+  expect(screen.getByText('200 RSD')).toBeOnTheScreen();
 });

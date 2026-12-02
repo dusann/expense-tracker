@@ -9,7 +9,8 @@ export type DialogSpec =
   | { kind: 'expense'; id?: string; receipt?: FiscalReceipt }
   | { kind: 'budget'; month: PeriodKey }
   | { kind: 'needsAmount' }
-  | { kind: 'scanReceipt' };
+  | { kind: 'scanReceipt' }
+  | { kind: 'support' };
 
 type DialogState = {
   dialog: DialogSpec | null;

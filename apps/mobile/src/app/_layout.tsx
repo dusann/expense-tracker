@@ -143,6 +143,14 @@ function App() {
               }}
             />
             <Stack.Screen
+              name="support"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
               name="scan"
               options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
             />

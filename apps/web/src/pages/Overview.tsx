@@ -35,11 +35,12 @@ import {
 import { formatAmount, roundToWhole } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { desktop, groupColors, radius } from '@expense-tracker/core/theme/tokens';
-import { ChevronRight, CloudDownload, Plane } from 'lucide-react';
+import { ChevronRight, CloudDownload, Heart, Plane } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 import { BarChart } from '@/components/BarChart';
 import { BudgetBar } from '@/components/BudgetBar';
+import { IconButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ChangePill } from '@/components/ChangePill';
 import { Donut } from '@/components/Donut';
@@ -173,6 +174,12 @@ export function OverviewPage() {
           onPrevious={() => goTo(shiftPeriod(key, -1))}
           onNext={() => goTo(shiftPeriod(key, 1))}
           nextDisabled={isCurrent}
+        />
+        <IconButton
+          icon={Heart}
+          label={t('overview.support')}
+          className="support-btn"
+          onClick={() => open({ kind: 'support' })}
         />
       </PageHeader>
 

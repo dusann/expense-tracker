@@ -1068,3 +1068,49 @@ button.row:hover {
     padding: var(--s-lg) var(--s-screen-x) var(--s-xl);
   }
 }
+
+/* ---------- Support the app (F13) ---------- */
+
+.support-btn {
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-support);
+}
+
+.support-text,
+.support-thanks {
+  margin: 0;
+}
+
+.support-thanks {
+  color: var(--c-primary-text);
+  text-align: center;
+}
+
+.support-qr {
+  display: block;
+  width: var(--z-support-qr);
+  height: var(--z-support-qr);
+  margin: 0 auto;
+  border-radius: var(--r-input);
+  image-rendering: pixelated;
+}
+
+.support-rows {
+  margin: 0;
+  padding: 0 var(--s-lg);
+  box-shadow: none;
+}
+
+.support-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-md);
+  padding: var(--s-md) 0;
+}
+
+.support-row dd {
+  margin: 0;
+  text-align: right;
+  user-select: all;
+}
