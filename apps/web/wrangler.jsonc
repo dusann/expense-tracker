@@ -1,5 +1,5 @@
-// Cloudflare Workers: serves the static web build (npm run build:web → dist/). No Worker code;
-// the app runs entirely in the browser and keeps its data there. Headers come from public/_headers.
+// Cloudflare Workers: serves the static web build (npm run build → dist/). No Worker code;
+// the app runs entirely in the browser and keeps its data there (sql.js + IndexedDB).
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "expense-tracker",

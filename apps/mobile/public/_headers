@@ -1,6 +1,0 @@
-# Cloudflare (Workers static assets) sends these with every file. SQLite on web runs as WASM in a
-# worker and needs SharedArrayBuffer, which browsers only allow on cross-origin isolated pages.
-# require-corp (not credentialless) so Safari isolates the page too; every file is same-origin.
-/*
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: require-corp

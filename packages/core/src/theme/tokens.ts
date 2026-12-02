@@ -232,3 +232,22 @@ export const shadow = {
 export const layout = {
   maxContentWidth: 480,
 } as const;
+
+/** Desktop web app (apps/web): sidebar layout, wider charts, dialogs instead of sheets. */
+export const desktop = {
+  sidebarWidth: 248,
+  contentMaxWidth: 1180,
+  /** Below this window width the sidebar becomes a top bar. */
+  compactBreakpoint: 900,
+  pageX: 40,
+  pageY: 32,
+  gridGap: 20,
+  dialogWidth: 520,
+  dialogWideWidth: 720,
+  tableRow: 52,
+  donut: 210,
+  dailyChart: 180,
+  monthlyChart: 240,
+  shadow: '0 1px 2px rgba(11, 11, 20, 0.04), 0 8px 24px rgba(11, 11, 20, 0.06)',
+  dialogShadow: '0 24px 64px rgba(10, 20, 15, 0.24)',
+} as const;

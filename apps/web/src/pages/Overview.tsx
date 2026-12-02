@@ -1,0 +1,357 @@
+// Overview: mobile's Home and Month dashboard side by side. The month's total with comparisons and
+// budget, spending by category (donut + list with Sum), daily spending, and recent entries.
+import { backupIsDue } from '@expense-tracker/core/db/backup';
+import { getBudget } from '@expense-tracker/core/db/budgets';
+import { firstExpenseDay } from '@expense-tracker/core/db/export';
+import { generatedSummary } from '@expense-tracker/core/db/recurring';
+import {
+  dailyTotals,
+  getCurrency,
+  getSetting,
+  groupTotals,
+  listExpenses,
+  periodTotal,
+} from '@expense-tracker/core/db/repository';
+import { getActiveTrip, tripSummary } from '@expense-tracker/core/db/trips';
+import {
+  comparisonRanges,
+  dailySeries,
+  lastPeriods,
+  monthlyAverage,
+  percentChange,
+  percentShares,
+} from '@expense-tracker/core/domain/aggregates';
+import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useSelectedPeriod } from '@expense-tracker/core/hooks/useSelectedPeriod';
+import {
+  formatMonthName,
+  formatPeriodLabel,
+  formatShortDate,
+  parseLocalIso,
+  periodRange,
+  shiftPeriod,
+} from '@expense-tracker/core/lib/dates';
+import { formatAmount, roundToWhole } from '@expense-tracker/core/lib/money';
+import { useUiStore } from '@expense-tracker/core/store/ui';
+import { desktop, groupColors, radius } from '@expense-tracker/core/theme/tokens';
+import { ChevronRight, CloudDownload, Plane } from 'lucide-react';
+import { useNavigate } from 'react-router';
+
+import { BarChart } from '@/components/BarChart';
+import { BudgetBar } from '@/components/BudgetBar';
+import { Card } from '@/components/Card';
+import { ChangePill } from '@/components/ChangePill';
+import { Donut } from '@/components/Donut';
+import { ExpenseRow } from '@/components/ExpenseRow';
+import { GroupDot } from '@/components/GroupDot';
+import { MonthSwitcher } from '@/components/MonthSwitcher';
+import { PageHeader } from '@/components/PageHeader';
+import { Tooltip } from '@/components/Tooltip';
+import { runBackup } from '@/lib/backup';
+import { useDialogs } from '@/store/dialogs';
+
+const RECENT_COUNT = 6;
+const AVERAGE_MONTHS = 12;
+const DAY_MS = 86_400_000;
+
+export function OverviewPage() {
+  const now = new Date();
+  const navigate = useNavigate();
+  const { key, isCurrent, monthStartDay, goTo } = useSelectedPeriod(now);
+  const open = useDialogs((s) => s.open);
+  const showToast = useUiStore((s) => s.showToast);
+  const setHistoryGroupId = useUiStore((s) => s.setHistoryGroupId);
+
+  const data = useDbQuery((db) => {
+    const range = periodRange(key, monthStartDay);
+    const compare = comparisonRanges(key, monthStartDay, now);
+    return {
+      range,
+      currency: getCurrency(db),
+      total: periodTotal(db, range),
+      budget: getBudget(db, key),
+      change: periodTotal(db, periodRange(compare.previousKey, monthStartDay))
+        ? percentChange(periodTotal(db, compare.current), periodTotal(db, compare.previous))
+        : null, // hidden when the previous month has no data
+      // Average of the 12 months before this one (from the first with data); null without history.
+      average: monthlyAverage(
+        lastPeriods(shiftPeriod(key, -1), AVERAGE_MONTHS).map((k) => ({
+          key: k,
+          totalMinor: periodTotal(db, periodRange(k, monthStartDay)),
+        })),
+        key,
+      ),
+      compare,
+      groups: groupTotals(db, range),
+      // Recurring bills land on the 1st and would dwarf everyday spending.
+      daily: dailyTotals(db, range, { withoutRecurring: true }),
+      recent: listExpenses(db, range, { limit: RECENT_COUNT }),
+      recurring: generatedSummary(db, key),
+      lastBackupAt: getSetting(db, 'last_backup_at'),
+      firstDay: firstExpenseDay(db),
+      trip: (() => {
+        const active = getActiveTrip(db);
+        return active ? tripSummary(db, active.id, now) : undefined;
+      })(),
+    };
+  });
+
+  const { currency } = data;
+  const previousName = formatMonthName(data.compare.previousKey);
+  const totalLabel = isCurrent ? 'Spent this month' : `Spent in ${formatMonthName(key)}`;
+  const suffix = data.compare.partial ? ' so far' : '';
+  const previousText =
+    data.change === null
+      ? null
+      : data.change === 0
+        ? `Same as ${previousName}${suffix}`
+        : `${Math.abs(data.change)}% ${data.change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`;
+  const vsAverage = data.average ? percentChange(data.total, data.average) : null;
+  const averageText =
+    vsAverage === null
+      ? null
+      : vsAverage === 0
+        ? 'Same as average'
+        : `${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'} average`;
+  const averageTip =
+    vsAverage === null || data.average === null
+      ? null
+      : `Average of the 12 months before: ${formatAmount(roundToWhole(data.average))} ${currency} a month. ${
+          isCurrent ? 'This month so far' : formatMonthName(key)
+        }: ${formatAmount(data.total)} ${currency}${
+          vsAverage === 0
+            ? ', the same.'
+            : `, ${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'}.`
+        }`;
+
+  const shares = percentShares(data.groups.map((g) => g.totalMinor));
+  const rows = data.groups.map((g, i) => ({
+    ...g,
+    name: g.name ?? 'Uncategorized',
+    share: shares[i] ?? 0,
+  }));
+  const series = dailySeries(data.range, data.daily, now);
+  const dailySum = series.reduce((sum, d) => sum + d.totalMinor, 0);
+  const perDay = series.length > 0 ? roundToWhole(dailySum / series.length) : 0;
+  const needsAmount = isCurrent ? data.recurring.needsAmount.length : 0;
+  const backupDue = isCurrent && backupIsDue(data.lastBackupAt, data.firstDay, now);
+  const daysSinceBackup = data.lastBackupAt
+    ? Math.floor((now.getTime() - parseLocalIso(data.lastBackupAt).getTime()) / DAY_MS)
+    : null;
+
+  return (
+    <div className="page">
+      <PageHeader title="Overview">
+        <MonthSwitcher
+          label={formatPeriodLabel(key)}
+          onPrevious={() => goTo(shiftPeriod(key, -1))}
+          onNext={() => goTo(shiftPeriod(key, 1))}
+          nextDisabled={isCurrent}
+        />
+      </PageHeader>
+
+      {needsAmount > 0 || data.trip || backupDue ? (
+        <div className="banners">
+          {needsAmount > 0 ? (
+            <button
+              type="button"
+              className="banner banner-recurring"
+              aria-label={`${needsAmount} recurring ${needsAmount === 1 ? 'needs' : 'need'} an amount`}
+              onClick={() => open({ kind: 'needsAmount' })}
+            >
+              <span className="count-badge t-tag">{needsAmount}</span>
+              <span className="t-body">
+                {needsAmount === 1 ? 'Fill in a recurring amount' : 'Fill in recurring amounts'}
+              </span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          ) : null}
+          {data.trip ? (
+            <button
+              type="button"
+              className="banner banner-trip"
+              onClick={() => void navigate(`/trips/${data.trip!.trip.id}`)}
+            >
+              <Plane size={18} aria-hidden />
+              <span className="row-main">
+                <span className="t-row-title-strong">{data.trip.trip.name}</span>
+                <span className="t-meta">
+                  {formatAmount(data.trip.totalMinor)} {currency} so far · day {data.trip.days}
+                </span>
+              </span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          ) : null}
+          {backupDue ? (
+            <button
+              type="button"
+              className="banner banner-backup"
+              onClick={() => showToast({ message: `Downloaded ${runBackup()}` })}
+            >
+              <CloudDownload size={18} aria-hidden />
+              <span className="row-main">
+                <span className="t-row-title-strong">Back up your data</span>
+                <span className="t-meta muted">
+                  {daysSinceBackup === null
+                    ? 'No backup yet: download a copy'
+                    : `Last backup ${daysSinceBackup} days ago`}
+                </span>
+              </span>
+              <span className="t-body link-text">Download backup</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="grid grid-main-side">
+        <section className="total-card" aria-label={totalLabel}>
+          <span className="t-label total-label">{totalLabel}</span>
+          <span className="total-row">
+            <span className="t-hero">{formatAmount(data.total)}</span>
+            <span className="t-currency muted">{currency}</span>
+          </span>
+          <span className="total-pills">
+            {previousText !== null ? (
+              <ChangePill change={data.change!} text={previousText} />
+            ) : null}
+            {averageText !== null && averageTip !== null ? (
+              <Tooltip text={averageTip}>
+                <ChangePill change={vsAverage!} text={averageText} />
+              </Tooltip>
+            ) : null}
+          </span>
+          <BudgetBar
+            totalMinor={data.total}
+            budgetMinor={data.budget}
+            currency={currency}
+            onPress={() => open({ kind: 'budget', month: key })}
+          />
+        </section>
+
+        <Card
+          title="Recent"
+          action={
+            <button
+              type="button"
+              className="link-btn t-body"
+              onClick={() => void navigate('/entries')}
+            >
+              See all
+            </button>
+          }
+        >
+          {data.recent.length === 0 ? (
+            <p className="empty t-meta">
+              {isCurrent
+                ? 'No expenses yet. Press N or Add expense to log one.'
+                : `No expenses in ${formatMonthName(key)}.`}
+            </p>
+          ) : (
+            <div className="list">
+              {data.recent.map((expense) => (
+                <ExpenseRow
+                  key={expense.id}
+                  expense={expense}
+                  now={now}
+                  onOpen={() => open({ kind: 'expense', id: expense.id })}
+                />
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid grid-2">
+        <Card title="By category">
+          <div className="by-category">
+            <Donut
+              size={desktop.donut}
+              segments={rows.map((g) => ({
+                value: g.totalMinor,
+                color: g.color ?? groupColors.uncategorized,
+              }))}
+              label={`Spending by category: ${rows.map((g) => `${g.name} ${g.share}%`).join(', ')}`}
+            >
+              <span className="t-donut-center">{formatAmount(data.total)}</span>
+              <span className="t-meta muted">{currency} spent</span>
+            </Donut>
+            <div className="category-list">
+              {rows.length === 0 ? (
+                <p className="t-meta muted">No expenses this month.</p>
+              ) : (
+                rows.map((g) => {
+                  const content = (
+                    <>
+                      <GroupDot color={g.color} />
+                      <span className="row-main t-row-title">{g.name}</span>
+                      <span className="t-small-number muted">{g.share}%</span>
+                      <span className="t-row-amount amount-col">{formatAmount(g.totalMinor)}</span>
+                    </>
+                  );
+                  // Uncategorized has no category to filter Entries by.
+                  return g.groupId ? (
+                    <button
+                      key={g.groupId}
+                      type="button"
+                      className="row row-compact"
+                      aria-label={`${g.name}, ${g.share}%, ${formatAmount(g.totalMinor)} ${currency}`}
+                      title="Show these entries"
+                      onClick={() => {
+                        setHistoryGroupId(g.groupId);
+                        void navigate(`/entries?group=${g.groupId}`);
+                      }}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div key="uncategorized" className="row row-compact row-static">
+                      {content}
+                    </div>
+                  );
+                })
+              )}
+              <div
+                className="sum-row row-compact"
+                aria-label={`Sum ${formatAmount(data.total)} ${currency}`}
+              >
+                <span className="t-row-title-strong">Sum</span>
+                <span className="t-sum-amount">{formatAmount(data.total)}</span>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card
+          title="Daily spending"
+          action={
+            <span className="t-meta muted">
+              {formatAmount(perDay)} {currency} a day · without recurring
+            </span>
+          }
+          padded
+        >
+          <BarChart
+            bars={series.map((d) => ({
+              key: d.day,
+              value: d.totalMinor,
+              highlight: d.isToday,
+              title: `${formatShortDate(d.day)}: ${formatAmount(d.totalMinor)} ${currency}`,
+            }))}
+            height={desktop.dailyChart}
+            gap={3}
+            radius={radius.input}
+            average={perDay || null}
+            label={`Daily spending without recurring, ${formatAmount(perDay)} ${currency} a day on average`}
+          />
+          {series.length > 0 ? (
+            <div className="axis t-axis">
+              <span>{formatShortDate(series[0]!.day)}</span>
+              <span>{formatShortDate(series[Math.floor((series.length - 1) / 2)]!.day)}</span>
+              <span>{formatShortDate(series[series.length - 1]!.day)}</span>
+            </div>
+          ) : null}
+        </Card>
+      </div>
+    </div>
+  );
+}
