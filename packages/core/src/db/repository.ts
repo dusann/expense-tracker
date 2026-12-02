@@ -13,7 +13,12 @@ import type { Db } from './types';
 // ---------- Settings ----------
 
 export type SettingKey =
-  'currency' | 'month_start_day' | 'last_category_id' | 'last_generated_month' | 'last_backup_at';
+  | 'currency'
+  | 'month_start_day'
+  | 'last_category_id'
+  | 'last_generated_month'
+  | 'last_backup_at'
+  | 'language';
 
 export const DEFAULT_CURRENCY = 'RSD';
 export const DEFAULT_MONTH_START_DAY = 1;

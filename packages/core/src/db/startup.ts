@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 
 import migrations from '../../drizzle/migrations';
 
+import { loadLanguage } from './language';
 import { generateRecurring } from './recurring';
 import { purgeDeleted } from './repository';
 import { seedIfEmpty } from './seed';
@@ -20,6 +21,7 @@ export async function migrateDatabase(db: Db): Promise<void> {
 export async function prepareDatabase(db: Db): Promise<void> {
   await migrateDatabase(db);
   seedIfEmpty(db);
+  loadLanguage(db);
   purgeDeleted(db);
   generateRecurring(db);
 }

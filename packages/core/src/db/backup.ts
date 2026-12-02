@@ -5,6 +5,7 @@ import { asc, isNull, sql } from 'drizzle-orm';
 import { toLocalIso } from '../lib/dates';
 
 import { notifyDataChanged } from './changes';
+import { loadLanguage } from './language';
 import { readInChunks } from './chunked';
 import {
   budgets,
@@ -238,6 +239,7 @@ export function restoreBackup(db: Db, backup: Backup): void {
       .values(Object.entries(restored).map(([key, value]) => ({ key, value })))
       .run();
   });
+  loadLanguage(db); // the backup's language, or English for backups made before F11
   notifyDataChanged();
 }
 

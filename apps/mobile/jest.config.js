@@ -14,6 +14,7 @@ module.exports = {
     ],
   },
   setupFiles: ['<rootDir>/jest.setup.ts'],
+  setupFilesAfterEnv: ['<rootDir>/jest.after-env.ts'],
   moduleNameMapper: {
     // Node's require condition picks the CJS build (the package is hoisted to the repo root).
     '^lucide-react-native$': require.resolve('lucide-react-native'),

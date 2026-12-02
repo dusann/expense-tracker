@@ -2,6 +2,7 @@
 // to day N of the next month (exclusive), where N is the month_start_day setting (1–28).
 // Date-times are stored as local ISO strings without a timezone ('2026-11-30T14:32:00'), so
 // fixed-width string comparison orders them correctly.
+import { currentLocale, languageOf, translate } from '../i18n';
 
 export type PeriodKey = string;
 
@@ -72,7 +73,7 @@ export function shiftPeriod(key: PeriodKey, delta: number): PeriodKey {
   return keyOf(year, monthIndex + delta);
 }
 
-// ---------- Display labels (device locale by default) ----------
+// ---------- Display labels (the current language's locale by default) ----------
 
 const monthStart = (key: PeriodKey) => {
   const { year, monthIndex } = parseKey(key);
@@ -80,14 +81,14 @@ const monthStart = (key: PeriodKey) => {
 };
 
 /** 'November 2026' */
-export function formatPeriodLabel(key: PeriodKey, locale?: string): string {
+export function formatPeriodLabel(key: PeriodKey, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
     monthStart(key),
   );
 }
 
 /** 'October' */
-export function formatMonthName(key: PeriodKey, locale?: string): string {
+export function formatMonthName(key: PeriodKey, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { month: 'long' }).format(monthStart(key));
 }
 
@@ -103,15 +104,18 @@ const sameDay = (a: Date, b: Date) =>
 export function formatWhen(
   iso: string,
   now: Date,
-  { withTime = 'today', locale }: { withTime?: 'today' | 'always'; locale?: string } = {},
+  {
+    withTime = 'today',
+    locale = currentLocale(),
+  }: { withTime?: 'today' | 'always'; locale?: string } = {},
 ): string {
   const date = parseLocalIso(iso);
   const time = formatTime(iso, locale);
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
 
   let day: string;
-  if (sameDay(date, now)) return `Today, ${time}`;
-  if (sameDay(date, yesterday)) day = 'Yesterday';
+  if (sameDay(date, now)) return translate(languageOf(locale), 'common.todayAt', { time });
+  if (sameDay(date, yesterday)) day = translate(languageOf(locale), 'common.yesterday');
   else {
     day = new Intl.DateTimeFormat(locale, {
       day: 'numeric',
@@ -125,17 +129,17 @@ export function formatWhen(
 /** Every expense ever: for all-time lists (Entries). */
 export const ALL_TIME: PeriodRange = { start: '0000-01-01T00:00:00', end: '9999-12-31T23:59:59' };
 
-/** '14:32' (or '2:32 PM') in the device locale. */
-export function formatTime(iso: string, locale?: string): string {
+/** '14:32' (or '2:32 PM'). */
+export function formatTime(iso: string, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(parseLocalIso(iso));
 }
 
 /** Day section title for 'YYYY-MM-DD': 'Today', 'Yesterday', 'Sat, 28 Nov', 'Wed, 31 Dec 2025'. */
-export function formatDayHeader(day: string, now: Date, locale?: string): string {
+export function formatDayHeader(day: string, now: Date, locale: string = currentLocale()): string {
   const date = parseLocalIso(`${day}T00:00:00`);
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (sameDay(date, now)) return 'Today';
-  if (sameDay(date, yesterday)) return 'Yesterday';
+  if (sameDay(date, now)) return translate(languageOf(locale), 'common.today');
+  if (sameDay(date, yesterday)) return translate(languageOf(locale), 'common.yesterday');
   return new Intl.DateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
@@ -145,40 +149,45 @@ export function formatDayHeader(day: string, now: Date, locale?: string): string
 }
 
 /** 'Nov 1' (or '1 Nov') for a 'YYYY-MM-DD' day — chart axis labels. */
-export function formatShortDate(day: string, locale?: string): string {
+export function formatShortDate(day: string, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
     parseLocalIso(`${day}T00:00:00`),
   );
 }
 
 /** 'N' for November — 12-month chart labels. */
-export function formatMonthLetter(key: PeriodKey, locale?: string): string {
+export function formatMonthLetter(key: PeriodKey, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { month: 'narrow' }).format(monthStart(key));
 }
 
 /** 'Nov 2026' — first and last label under a long (all-time) chart. */
-export function formatShortPeriod(key: PeriodKey, locale?: string): string {
+export function formatShortPeriod(key: PeriodKey, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(
     monthStart(key),
   );
 }
 
-/** '1st', '2nd', '25th' — for "Added automatically on the 1st of every month". */
-export function ordinal(n: number): string {
+/** '1st', '2nd', '25th' (Serbian: '1.') — for "Added automatically on the 1st of every month". */
+export function ordinal(n: number, locale: string = currentLocale()): string {
+  if (languageOf(locale) === 'sr') return `${n}.`;
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 }
 
 /** '1 December' (or 'December 1') for a local ISO date-time. */
-export function formatDayMonth(iso: string, locale?: string): string {
+export function formatDayMonth(iso: string, locale: string = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(
     parseLocalIso(iso),
   );
 }
 
 /** '10 Jul – 14 Jul 2026' style span for trips (year shown once, or on both if they differ). */
-export function formatSpan(fromIso: string, toIso: string, locale?: string): string {
+export function formatSpan(
+  fromIso: string,
+  toIso: string,
+  locale: string = currentLocale(),
+): string {
   const from = parseLocalIso(fromIso);
   const to = parseLocalIso(toIso);
   const sameYear = from.getFullYear() === to.getFullYear();
