@@ -23,7 +23,7 @@ beforeEach(async () => {
   const cat = Object.fromEntries(listCategories(db).map((c) => [c.name, c.id]));
   const add = (rsd: number, name: string | null, spentAt: string, note: string) =>
     addExpense(db, { amountMinor: rsd * 100, categoryId: name && cat[name], spentAt, note });
-  add(2340, 'Food/Home', at(10, 14), 'Maxi');
+  add(2340, 'Food', at(10, 14), 'Maxi');
   add(1150, 'Going Out', at(10, 12), 'Lunch');
   add(6800, 'Stuff/Gifts', at(9, 9), 'Birthday gift');
   add(380, null, at(9, 18), 'Kiosk');
@@ -36,7 +36,7 @@ it('groups expenses by day with day totals, newest first', () => {
   expect(header(10, '3.490')).toBeInTheDocument();
   expect(header(9, '7.180')).toBeInTheDocument();
   expect(rowLabels()).toEqual([
-    expect.stringMatching(/^Food\/Home, 2.340 RSD, Maxi · /),
+    expect.stringMatching(/^Food, 2.340 RSD, Maxi · /),
     expect.stringMatching(/^Going Out, 1.150 RSD, Lunch · /),
     expect.stringMatching(/^Uncategorized, 380 RSD, Kiosk · /),
     expect.stringMatching(/^Stuff\/Gifts, 6.800 RSD, Birthday gift · /),
@@ -98,7 +98,7 @@ it('says when a category has no expenses', () => {
 
 it('deletes with Undo, restoring the row and the day total', async () => {
   const { user } = renderApp('/entries');
-  await user.click(screen.getByRole('button', { name: 'Delete Food/Home, 2.340 RSD' }));
+  await user.click(screen.getByRole('button', { name: 'Delete Food, 2.340 RSD' }));
 
   expect(screen.getByRole('status')).toHaveTextContent('Expense deleted');
   expect(rowLabels()).toHaveLength(3);

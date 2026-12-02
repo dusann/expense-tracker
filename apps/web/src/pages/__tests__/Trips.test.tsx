@@ -77,7 +77,7 @@ describe('Trip page', () => {
       note: 'Taverna',
       tripId,
     });
-    addExpense(db, { amountMinor: 150_000, categoryId: groupId('Food/Home'), tripId });
+    addExpense(db, { amountMinor: 150_000, categoryId: groupId('Food'), tripId });
     addExpense(db, { amountMinor: 99_900, note: 'Not on the trip' });
   });
 
@@ -91,7 +91,7 @@ describe('Trip page', () => {
     expect(within(summary).getByText('On now')).toBeInTheDocument();
 
     expect(screen.getByLabelText('Going Out, 67%, 3.000 RSD')).toBeInTheDocument();
-    expect(screen.getByLabelText('Food/Home, 33%, 1.500 RSD')).toBeInTheDocument();
+    expect(screen.getByLabelText('Food, 33%, 1.500 RSD')).toBeInTheDocument();
     expect(screen.getByLabelText('Sum 4.500 RSD')).toBeInTheDocument();
     expect(screen.queryByText(/Not on the trip/)).toBeNull();
 

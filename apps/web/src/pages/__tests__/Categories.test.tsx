@@ -78,7 +78,7 @@ it('renames and recolours a category', async () => {
 it('reorders categories and subcategories with the move buttons', async () => {
   const { user } = renderApp('/categories');
   await user.click(screen.getByRole('button', { name: 'Move Trips up' }));
-  expect(groupNames().slice(3, 5)).toEqual(['Trips', 'Stuff/Gifts']);
+  expect(groupNames().slice(4, 6)).toEqual(['Trips', 'Stuff/Gifts']);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Move Trips up' })).toHaveFocus());
   expect(screen.getByRole('button', { name: 'Move Recurring Expenses up' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Move Other down' })).toBeDisabled();

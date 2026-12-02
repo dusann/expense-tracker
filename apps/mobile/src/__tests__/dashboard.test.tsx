@@ -11,7 +11,7 @@ import AddExpenseScreen from '@/app/add';
 import BudgetScreen from '@/app/budget';
 import { getBudget } from '@expense-tracker/core/db/budgets';
 import { addExpense, listCategories } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import {
@@ -43,7 +43,7 @@ const startOf = (key: string) => periodRange(key, 1).start;
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({
     dashboardView: 'month',
     selectedPeriod: null,
@@ -58,17 +58,17 @@ beforeEach(async () => {
       spentAt: startOf(key),
       note,
     });
-  add(3950, 'Food/Home', thisMonth, 'Maxi');
+  add(3950, 'Food', thisMonth, 'Maxi');
   add(3000, 'Utilities', thisMonth, 'Electricity'); // subcategory → Recurring Expenses
   add(1150, 'Going Out', thisMonth, 'Lunch');
   add(400, null, thisMonth, 'Kiosk');
-  add(10000, 'Food/Home', lastMonth, 'Big shop');
+  add(10000, 'Food', lastMonth, 'Big shop');
 });
 
 it('shows groups with percentages and a Sum that equals the Home total', async () => {
   await renderRouter(routes, { initialUrl: '/dashboard' });
   expect(screen.getByLabelText('Sum 8.500 RSD')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Food/Home, 46%, 3.950 RSD' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Food, 46%, 3.950 RSD' })).toBeOnTheScreen();
   expect(
     screen.getByRole('button', { name: 'Recurring Expenses, 35%, 3.000 RSD' }),
   ).toBeOnTheScreen();
@@ -159,7 +159,7 @@ it('lists all-time months with change, and opens a month', async () => {
 describe('empty states', () => {
   beforeEach(async () => {
     mockDb = await createTestDb();
-    seedIfEmpty(mockDb); // first launch: categories only, no expenses
+    seedWithSamples(mockDb); // first launch: categories only, no expenses
   });
 
   it('renders Home, Dashboard and History with no data', async () => {

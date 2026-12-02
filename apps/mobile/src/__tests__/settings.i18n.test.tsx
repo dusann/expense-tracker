@@ -17,7 +17,7 @@ import { ToastHost } from '@/components/ToastHost';
 import type { ShareableFile } from '@/lib/shareFile';
 import { getLanguage, setLanguage } from '@expense-tracker/core/db/language';
 import { generateRecurring } from '@expense-tracker/core/db/recurring';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import { startTrip } from '@expense-tracker/core/db/trips';
 import type { Db } from '@expense-tracker/core/db/types';
@@ -55,7 +55,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   mockShare.mockClear();
   useUiStore.setState({ toast: null, overTabs: true });
 });
@@ -69,7 +69,7 @@ it('switches Settings to Serbian at once and saves the language', async () => {
   expect(await screen.findAllByText('Podešavanja')).not.toHaveLength(0); // title and tab bar
   expect(screen.getByRole('button', { name: 'Jezik, Srpski' })).toBeOnTheScreen();
   expect(
-    screen.getByRole('button', { name: 'Upravljanje kategorijama, 6 kategorija' }),
+    screen.getByRole('button', { name: 'Upravljanje kategorijama, 7 kategorija' }),
   ).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Putovanja, Nijedno aktivno' })).toBeOnTheScreen();
 

@@ -34,7 +34,7 @@ it('switches Settings to Serbian at once and saves the language', async () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Podešavanja' })).toBeInTheDocument();
   expect(screen.getByLabelText('Jezik')).toHaveDisplayValue('Srpski');
   expect(
-    screen.getByRole('link', { name: 'Upravljanje kategorijama, 6 kategorija' }),
+    screen.getByRole('link', { name: 'Upravljanje kategorijama, 7 kategorija' }),
   ).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'EUR · Evro' })).toBeInTheDocument();
   expect(screen.getByText(/^Verzija .* · Podaci ostaju u ovom pregledaču$/)).toBeInTheDocument();

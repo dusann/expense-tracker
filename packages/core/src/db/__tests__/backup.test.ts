@@ -21,7 +21,7 @@ import {
   setMonthStartDay,
   setSetting,
 } from '../repository';
-import { seedIfEmpty } from '../seed';
+import { seedWithSamples } from '../test-seed';
 import { createTestDb } from '../test-db';
 import { listTrips, startTrip } from '../trips';
 import type { Db } from '../types';
@@ -31,7 +31,7 @@ const NOW = new Date(2026, 10, 30, 18, 0);
 
 async function usedDatabase(): Promise<Db> {
   const db = await createTestDb();
-  seedIfEmpty(db, NOW);
+  seedWithSamples(db, NOW);
   generateRecurring(db, new Date(2026, 9, 5));
   generateRecurring(db, NOW);
   const pets = addGroup(db, 'Pets');
@@ -40,7 +40,7 @@ async function usedDatabase(): Promise<Db> {
     db,
     {
       amountMinor: 234050,
-      categoryId: cat['Food/Home'],
+      categoryId: cat['Food'],
       spentAt: '2026-11-30T14:32:00',
       note: 'Maxi',
     },
@@ -94,7 +94,7 @@ it('round-trips: a backup restored on a fresh install reproduces all totals', as
   const json = JSON.stringify(createBackup(source, NOW));
 
   const fresh = await createTestDb();
-  seedIfEmpty(fresh); // a fresh install has the default data
+  seedWithSamples(fresh); // a fresh install has the default data
   restoreBackup(fresh, parseBackup(json));
 
   expect(snapshot(fresh)).toEqual(snapshot(source));

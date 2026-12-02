@@ -13,7 +13,7 @@ import EditTripScreen from '@/app/trips/edit';
 import TripsScreen from '@/app/trips/index';
 import { ToastHost } from '@/components/ToastHost';
 import { listExpenses } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import { getActiveTrip } from '@expense-tracker/core/db/trips';
 import type { Db } from '@expense-tracker/core/db/types';
@@ -49,7 +49,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({ toast: null, overTabs: true });
 });
 

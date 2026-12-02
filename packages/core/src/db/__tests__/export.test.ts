@@ -3,7 +3,7 @@ import { buildWorkbook } from '../../export/workbook';
 import { loadExport } from '../export';
 import { generateRecurring } from '../recurring';
 import { addExpense, deleteExpense, listCategories, periodTotal } from '../repository';
-import { seedIfEmpty } from '../seed';
+import { seedWithSamples } from '../test-seed';
 import { createTestDb } from '../test-db';
 import type { Db } from '../types';
 import { periodRange } from '../../lib/dates';
@@ -13,14 +13,14 @@ let db: Db;
 
 beforeEach(async () => {
   db = await createTestDb();
-  seedIfEmpty(db, NOW);
+  seedWithSamples(db, NOW);
   generateRecurring(db, NOW);
   const cat = Object.fromEntries(listCategories(db).map((c) => [c.name, c.id]));
   addExpense(
     db,
     {
       amountMinor: 234000,
-      categoryId: cat['Food/Home'],
+      categoryId: cat['Food'],
       spentAt: '2026-11-30T14:32:00',
       note: 'Maxi',
     },
@@ -45,7 +45,7 @@ it('loads confirmed, not-deleted expenses for the month, oldest first', () => {
     ['Recurring Expenses', 'Transport', 'Fuel'],
     ['Recurring Expenses', 'Bank fees', 'Bank fees'],
     ['Uncategorized', '', ''],
-    ['Food/Home', '', 'Maxi'],
+    ['Food', '', 'Maxi'],
   ]);
   // The workbook Sum equals the app's total for the month.
   const total = input.entries.reduce((sum, e) => sum + e.amountMinor, 0);

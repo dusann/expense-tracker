@@ -10,7 +10,7 @@ import SettingsScreen from '@/app/(tabs)/settings';
 import AddExpenseScreen from '@/app/add';
 import { setLanguage } from '@expense-tracker/core/db/language';
 import { addExpense } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import {
@@ -47,7 +47,7 @@ const daysAgo = (days: number) => {
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({
     dashboardView: 'month',
     selectedPeriod: null,

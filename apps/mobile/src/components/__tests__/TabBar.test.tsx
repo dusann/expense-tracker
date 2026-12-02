@@ -5,7 +5,7 @@ import DashboardScreen from '@/app/(tabs)/dashboard';
 import EntriesScreen from '@/app/(tabs)/entries';
 import HomeScreen from '@/app/(tabs)/index';
 import SettingsScreen from '@/app/(tabs)/settings';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 
@@ -15,7 +15,7 @@ jest.mock('@expense-tracker/core/db/client', () => ({ getDb: () => mockDb }));
 
 beforeAll(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
 });
 
 const routes = {

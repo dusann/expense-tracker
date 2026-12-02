@@ -33,7 +33,8 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
 
 - Drizzle ORM on SQLite. The database object is handed in by each app with `setDb()` (`src/db/client.ts`);
   repository functions are sync and take `db` first. Startup work (migrate, seed, purge, recurring) is
-  `prepareDatabase(db)` in `src/db/startup.ts`. Default seed data: `src/db/seed-data.json`.
+  `prepareDatabase(db)` in `src/db/startup.ts`. Default seed data: `src/db/seed-data.json`
+  (categories and settings only; tests seed a sample recurring template with `seedWithSamples`, `src/db/test-seed.ts`).
 - IDs: `src/lib/id.ts` (`crypto.randomUUID` by default; mobile plugs in expo-crypto).
 - Zustand (`src/store/ui.ts`) for small UI state shared by both apps: selected month, toast, history filters.
 - `useDbQuery` (`src/hooks`) re-runs a read after any write. Plain React, so both apps use it.
@@ -149,7 +150,7 @@ Only route files live in `apps/mobile/src/app/`. Import within an app with `@/â€
 ```
 packages/core/src/
   db/        schema, client (setDb/getDb), startup, repository, recurring, categories, budgets, trips,
-             receipts, backup, export, seed (+ seed-data.json), changes, chunked, test-db
+             receipts, backup, export, seed (+ seed-data.json), changes, chunked, test-db, test-seed
   domain/    recurring (monthly generation), aggregates, entries
   export/    workbook (pure builder, tested with a formula evaluator), xlsx, period
   receipts/  fiscalQr (offline decoder of Serbian fiscal receipt QR codes), testReceipt (test encoder)

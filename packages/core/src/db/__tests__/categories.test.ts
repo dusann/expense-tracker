@@ -7,7 +7,7 @@ import {
   updateCategory,
 } from '../categories';
 import { addExpense, listChipGroups, listGroups } from '../repository';
-import { seedIfEmpty } from '../seed';
+import { seedWithSamples } from '../test-seed';
 import { createTestDb } from '../test-db';
 import type { Db } from '../types';
 
@@ -17,7 +17,7 @@ const group = (name: string) => tree().find((g) => g.name === name)!;
 
 beforeEach(async () => {
   db = await createTestDb();
-  seedIfEmpty(db);
+  seedWithSamples(db);
 });
 
 it('lists groups with subcategories and expense counts', () => {
@@ -29,7 +29,8 @@ it('lists groups with subcategories and expense counts', () => {
   expect(tree().map((g) => [g.name, g.subcategories.length, g.expenseCount])).toEqual([
     ['Recurring Expenses', 5, 1],
     ['Going Out', 0, 0],
-    ['Food/Home', 0, 0],
+    ['Food', 0, 0],
+    ['Home', 0, 0],
     ['Stuff/Gifts', 0, 0],
     ['Trips', 0, 1],
     ['Other', 0, 0],
@@ -38,7 +39,7 @@ it('lists groups with subcategories and expense counts', () => {
 
 it('adds a group with the next unused palette colour, at the end', () => {
   const pets = addGroup(db, '  Pets ');
-  expect(pets).toMatchObject({ name: 'Pets', color: '#3E7BD9', parentId: null });
+  expect(pets).toMatchObject({ name: 'Pets', color: '#D64545', parentId: null });
   expect(tree().at(-1)?.name).toBe('Pets');
 });
 
@@ -73,7 +74,8 @@ it('reorders siblings and stops at the ends', () => {
   expect(tree().map((g) => g.name)).toEqual([
     'Recurring Expenses',
     'Going Out',
-    'Food/Home',
+    'Food',
+    'Home',
     'Trips',
     'Stuff/Gifts',
     'Other',

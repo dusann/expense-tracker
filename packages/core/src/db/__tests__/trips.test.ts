@@ -7,7 +7,7 @@ import {
   periodTotal,
   updateExpense,
 } from '../repository';
-import { seedIfEmpty } from '../seed';
+import { seedWithSamples } from '../test-seed';
 import { createTestDb } from '../test-db';
 import {
   deleteTrip,
@@ -30,7 +30,7 @@ let cat: Record<string, string>;
 
 beforeEach(async () => {
   db = await createTestDb();
-  seedIfEmpty(db);
+  seedWithSamples(db);
   cat = Object.fromEntries(listCategories(db).map((c) => [c.name, c.id]));
 });
 
@@ -57,10 +57,10 @@ it('summarises a trip by group without changing the month', () => {
       tripId: onTrip ? trip.id : null,
     });
   add(3200, 'Going Out', '2026-07-10T20:00:00');
-  add(1800, 'Food/Home', '2026-07-11T10:00:00');
+  add(1800, 'Food', '2026-07-11T10:00:00');
   add(900, 'Going Out', '2026-07-12T13:00:00');
   add(12000, 'Trips', '2026-07-10T08:00:00');
-  add(500, 'Food/Home', '2026-07-12T09:00:00', false); // not on the trip
+  add(500, 'Food', '2026-07-12T09:00:00', false); // not on the trip
   endTrip(db, trip.id, LATER);
 
   const summary = tripSummary(db, trip.id)!;
@@ -70,7 +70,7 @@ it('summarises a trip by group without changing the month', () => {
   expect(summary.byGroup.map((g) => [g.name, g.totalMinor, g.count])).toEqual([
     ['Trips', RSD(12000), 1],
     ['Going Out', RSD(4100), 2],
-    ['Food/Home', RSD(1800), 1],
+    ['Food', RSD(1800), 1],
   ]);
   // The month counts everything once, trip or not.
   expect(periodTotal(db, periodRange('2026-07', 1))).toBe(RSD(18400));

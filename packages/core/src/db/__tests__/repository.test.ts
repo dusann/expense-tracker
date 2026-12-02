@@ -22,7 +22,7 @@ import {
   updateExpense,
 } from '../repository';
 import { expenses, recurringExpenses } from '../schema';
-import { seedIfEmpty } from '../seed';
+import { seedWithSamples } from '../test-seed';
 import { createTestDb } from '../test-db';
 import type { Db } from '../types';
 
@@ -52,7 +52,7 @@ function insertNeedsAmount(categoryId: string, spentAt: string, amountMinor = 0)
 
 beforeEach(async () => {
   db = await createTestDb();
-  seedIfEmpty(db, NOW);
+  seedWithSamples(db, NOW);
   cat = Object.fromEntries(listCategories(db).map((c) => [c.name, c.id]));
 });
 
@@ -73,10 +73,10 @@ describe('a seeded November', () => {
     add(6800, 'Stuff/Gifts', '2026-11-29T19:00:00', 'Birthday gift');
     add(450, 'Going Out', '2026-11-30T08:05:00', 'Taxi');
     add(1150, 'Going Out', '2026-11-30T12:10:00', 'Lunch');
-    add(2340, 'Food/Home', '2026-11-30T14:32:00', 'Maxi');
+    add(2340, 'Food', '2026-11-30T14:32:00', 'Maxi');
     add(500, null, '2026-11-15T10:00:00'); // Uncategorized
-    add(1000, 'Food/Home', '2026-10-31T23:59:59'); // October
-    add(777, 'Food/Home', '2026-12-01T00:00:00'); // December
+    add(1000, 'Food', '2026-10-31T23:59:59'); // October
+    add(777, 'Food', '2026-12-01T00:00:00'); // December
     deletedId = add(9999, 'Trips', '2026-11-20T10:00:00').id;
     deleteExpense(db, deletedId, NOW);
     needsAmountId = insertNeedsAmount(cat['Transport']!, '2026-11-01T00:00:00');
@@ -100,7 +100,7 @@ describe('a seeded November', () => {
     expect(groupTotals(db, NOV).map((g) => [g.name, g.totalMinor, g.count])).toEqual([
       ['Stuff/Gifts', RSD(6800), 1],
       ['Recurring Expenses', RSD(3000), 1],
-      ['Food/Home', RSD(2340), 1],
+      ['Food', RSD(2340), 1],
       ['Going Out', RSD(1600), 2],
       [null, RSD(500), 1], // Uncategorized
       ['Other', RSD(100), 1],
@@ -182,7 +182,7 @@ describe('a seeded November', () => {
     expect(listExpenses(db, ALL_TIME, { limit: 3 }).map((r) => r.id)).toEqual(
       all.slice(0, 3).map((r) => r.id),
     );
-    expect(dailyTotals(db, ALL_TIME, { groupId: cat['Food/Home'] })).toEqual([
+    expect(dailyTotals(db, ALL_TIME, { groupId: cat['Food'] })).toEqual([
       { day: '2026-10-31', totalMinor: RSD(1000) },
       { day: '2026-11-30', totalMinor: RSD(2340) },
       { day: '2026-12-01', totalMinor: RSD(777) },
@@ -267,7 +267,8 @@ describe('listChipGroups', () => {
     expect(names()).toEqual([
       'Recurring Expenses',
       'Going Out',
-      'Food/Home',
+      'Food',
+      'Home',
       'Stuff/Gifts',
       'Trips',
       'Other',

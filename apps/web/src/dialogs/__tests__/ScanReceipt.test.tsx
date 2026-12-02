@@ -39,11 +39,11 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   const dialog = await screen.findByRole('dialog', { name: 'New expense' });
   expect(within(dialog).getByLabelText('Amount')).toHaveValue('1234,56');
   expect(within(dialog).getByText(/^From receipt · Today, 0?9:15/)).toBeInTheDocument();
-  await user.click(within(dialog).getByRole('button', { name: 'Food/Home' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Food' }));
   await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
   expect(screen.getByRole('status')).toHaveTextContent('Saved 1.234,56 RSD');
-  const food = listCategories(db).find((c) => c.name === 'Food/Home')!;
+  const food = listCategories(db).find((c) => c.name === 'Food')!;
   expect(listExpenses(db, ALL_TIME)).toMatchObject([
     { amountMinor: 123456, categoryId: food.id, spentAt: expect.stringMatching(/T09:15:00$/) },
   ]);
@@ -52,7 +52,7 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   await scanPhoto(user, receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }));
   const next = await screen.findByRole('dialog', { name: 'New expense' });
   expect(within(next).getByLabelText('Amount')).toHaveValue('500');
-  expect(within(next).getByRole('button', { name: 'Food/Home' })).toHaveAttribute(
+  expect(within(next).getByRole('button', { name: 'Food' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

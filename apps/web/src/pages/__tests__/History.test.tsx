@@ -31,11 +31,11 @@ beforeEach(async () => {
       spentAt: startOf(key),
       note,
     });
-  add(3950, 'Food/Home', thisMonth, 'Maxi');
+  add(3950, 'Food', thisMonth, 'Maxi');
   add(3000, 'Utilities', thisMonth, 'Electricity'); // subcategory → Recurring Expenses
   add(1150, 'Going Out', thisMonth, 'Lunch');
   add(400, null, thisMonth, 'Kiosk');
-  add(10000, 'Food/Home', lastMonth, 'Big shop');
+  add(10000, 'Food', lastMonth, 'Big shop');
 });
 
 it('shows this year from January, newest month first', () => {

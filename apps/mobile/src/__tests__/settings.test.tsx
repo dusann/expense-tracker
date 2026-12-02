@@ -19,7 +19,7 @@ import {
   getMonthStartDay,
   getSetting,
 } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { toLocalIso } from '@expense-tracker/core/lib/dates';
@@ -63,7 +63,7 @@ const groupNames = () =>
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   mockShare.mockClear();
   mockPicked = null;
   useUiStore.setState({ toast: null, overTabs: true });
@@ -72,7 +72,7 @@ beforeEach(async () => {
 describe('Manage categories', () => {
   it('adds a group, refusing a duplicate name', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await press('Manage categories, 6 categories');
+    await press('Manage categories, 7 categories');
     await press('Add category');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'trips');
     await press('Save');
@@ -93,7 +93,7 @@ describe('Manage categories', () => {
     expect(await screen.findByRole('button', { name: 'Flights' })).toBeOnTheScreen();
 
     await press('Move Trips up');
-    expect(groupNames().slice(3, 5)).toEqual(['Trips', 'Stuff/Gifts']);
+    expect(groupNames().slice(4, 6)).toEqual(['Trips', 'Stuff/Gifts']);
     expect(screen.getByRole('button', { name: 'Move Recurring Expenses up' })).toBeDisabled();
   });
 

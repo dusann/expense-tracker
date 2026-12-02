@@ -40,7 +40,7 @@ export const colors = {
   support: '#D64545',
 } as const;
 
-/** Colours offered when recolouring or adding a group (the six seeds first). */
+/** Colours offered when recolouring or adding a group (the seeds first; Home's blue is 7th). */
 export const groupPalette = [
   '#7C5CD6',
   '#F08C3A',
@@ -58,7 +58,8 @@ export const groupPalette = [
 export const groupColors = {
   recurring: '#7C5CD6',
   goingOut: '#F08C3A',
-  foodHome: '#2F9E5B',
+  food: '#2F9E5B',
+  home: '#3E7BD9',
   stuffGifts: '#E05297',
   trips: '#14A3B8',
   other: '#A3ACA8',

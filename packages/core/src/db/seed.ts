@@ -1,4 +1,5 @@
-// First-launch defaults from seed-data.json (groups, subcategories, recurring template, settings).
+// First-launch defaults from seed-data.json: groups, subcategories and settings. No recurring
+// expenses: the app starts clean and the user adds their own.
 import seedData from './seed-data.json';
 
 import { toLocalIso } from '../lib/dates';
@@ -8,7 +9,24 @@ import { setSetting } from './repository';
 import { categories, recurringExpenses } from './schema';
 import type { Db } from './types';
 
-type SeedData = typeof seedData;
+export type SeedData = {
+  currency: string;
+  month_start_day: number;
+  groups: {
+    key: string;
+    name: string;
+    color: string;
+    icon: string;
+    subcategories: { key: string; name: string; icon: string }[];
+  }[];
+  /** Empty in the app's seed (a clean start); tests add a sample template (test-seed.ts). */
+  recurring_expenses: {
+    name: string;
+    category: string;
+    default_amount_minor: number | null;
+    active: boolean;
+  }[];
+};
 
 /** Inserts the defaults when the database has no categories yet. Returns true if it seeded. */
 export function seedIfEmpty(db: Db, now = new Date(), data: SeedData = seedData): boolean {

@@ -11,7 +11,7 @@ import { ToastHost } from '@/components/ToastHost';
 import { setLanguage } from '@expense-tracker/core/db/language';
 import { shopCategory } from '@expense-tracker/core/db/receipts';
 import { listCategories, listExpenses } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { ALL_TIME } from '@expense-tracker/core/lib/dates';
@@ -63,7 +63,7 @@ async function scan(text: string, label = 'Scan receipt') {
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({ toast: null, selectedPeriod: null });
 });
 
@@ -74,20 +74,20 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   expect(await screen.findByRole('header', { name: 'New expense' })).toBeOnTheScreen();
   expect(screen.getByLabelText('Amount 1.234,56 RSD')).toBeOnTheScreen();
   expect(screen.getByText(/^From receipt · Today, 0?9:15/)).toBeOnTheScreen();
-  await press('Food/Home');
+  await press('Food');
   await press('Save');
 
   expect(await screen.findByText('Saved 1.234,56 RSD')).toBeOnTheScreen();
-  const food = listCategories(mockDb!).find((c) => c.name === 'Food/Home')!;
+  const food = listCategories(mockDb!).find((c) => c.name === 'Food')!;
   expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
     { amountMinor: 123456, categoryId: food.id, spentAt: expect.stringMatching(/T09:15:00$/) },
   ]);
   expect(shopCategory(mockDb!, 'ABCD1234')).toBe(food.id);
 
-  // Another receipt from the same shop: Food/Home is already selected.
+  // Another receipt from the same shop: Food is already selected.
   await scan(receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }));
   expect(await screen.findByLabelText('Amount 500 RSD')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Food/Home', selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Food', selected: true })).toBeOnTheScreen();
 });
 
 it('catches a receipt that was already added and opens it instead', async () => {

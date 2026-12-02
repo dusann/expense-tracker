@@ -10,7 +10,7 @@ import { ToastHost } from '@/components/ToastHost';
 import { getDb } from '@expense-tracker/core/db/client';
 import { setLanguage } from '@expense-tracker/core/db/language';
 import { generateRecurring, recurringOverview } from '@expense-tracker/core/db/recurring';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { useUiStore } from '@expense-tracker/core/store/ui';
@@ -39,7 +39,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   generateRecurring(mockDb);
   useUiStore.setState({ toast: null, overTabs: false });
 });

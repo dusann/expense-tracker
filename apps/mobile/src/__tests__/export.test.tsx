@@ -11,7 +11,7 @@ import SettingsScreen from '@/app/(tabs)/settings';
 import ExportScreen from '@/app/export';
 import { ToastHost } from '@/components/ToastHost';
 import { generateRecurring } from '@expense-tracker/core/db/recurring';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import type { ShareableFile } from '@/lib/shareFile';
@@ -44,7 +44,7 @@ const routes = {
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   generateRecurring(mockDb);
   mockShare.mockClear();
   useUiStore.setState({ toast: null });

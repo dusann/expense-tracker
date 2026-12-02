@@ -12,7 +12,7 @@ import AddExpenseScreen from '@/app/add';
 import { ToastHost } from '@/components/ToastHost';
 import { setLanguage } from '@expense-tracker/core/db/language';
 import { listExpenses } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { ALL_TIME } from '@expense-tracker/core/lib/dates';
@@ -44,7 +44,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({ toast: null, selectedPeriod: null });
 });
 

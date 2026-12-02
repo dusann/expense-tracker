@@ -22,7 +22,7 @@ import {
   updateExpense,
 } from '../repository';
 import { expenses } from '../schema';
-import { seedIfEmpty } from '../seed';
+import { seedWithSamples } from '../test-seed';
 import { createTestDb } from '../test-db';
 import type { Db } from '../types';
 
@@ -36,7 +36,7 @@ let cat: Record<string, string>;
 
 beforeEach(async () => {
   db = await createTestDb();
-  seedIfEmpty(db, NOV_30);
+  seedWithSamples(db, NOV_30);
   cat = Object.fromEntries(listCategories(db).map((c) => [c.name, c.id]));
 });
 

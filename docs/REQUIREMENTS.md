@@ -121,22 +121,18 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 | --- | --- | --- |
 | Recurring Expenses | Violet `#7C5CD6` | Utilities, Transport, Tax, Bank fees, Fitness |
 | Going Out | Orange `#F08C3A` | — |
-| Food/Home | Green `#2F9E5B` | — |
+| Food | Green `#2F9E5B` | — |
+| Home | Blue `#3E7BD9` | — |
 | Stuff/Gifts | Pink `#E05297` | — |
 | Trips | Teal `#14A3B8` | — |
 | Other | Grey `#A3ACA8` | — |
 
-**Default recurring expenses** (group Recurring Expenses, 14.000 RSD / month):
+**First launch is clean** (changed 2 Dec 2026): the categories above and the settings (RSD, month starts on
+day 1), and **no recurring expenses**; the user adds their own. (Until then the seed had a sample template of
+seven items, 14.000 RSD a month; the tests still use it, from `packages/core/src/db/test-seed.ts`.)
 
-| Category | Item | Amount (RSD) | State |
-| --- | --- | --- | --- |
-| Utilities | Electricity | 3.000 | active |
-| Utilities | Phone, internet & TV | 3.000 | active |
-| Transport | Fuel | 6.000 | active |
-| Transport | Car maintenance | varies | active |
-| Tax | Tax | varies | active |
-| Bank fees | Bank fees | 2.000 | active |
-| Fitness | Gym | 0 | paused |
+**Food/Home split** (2 Dec 2026): installs from before get Food/Home renamed to Food (its expenses stay
+there) and a new Home group after it, once, by migration 0004. Skipped if a Food or Home group exists.
 
 ## 4. Data model (SQLite)
 

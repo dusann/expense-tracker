@@ -10,7 +10,7 @@ import SettingsScreen from '@/app/(tabs)/settings';
 import AddExpenseScreen from '@/app/add';
 import { ToastHost } from '@/components/ToastHost';
 import { addExpense, listCategories } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { toLocalIso } from '@expense-tracker/core/lib/dates';
@@ -47,7 +47,7 @@ const daysAgo = (days: number, hour: number) => {
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({ toast: null });
   const cat = Object.fromEntries(listCategories(mockDb).map((c) => [c.name, c.id]));
   const add = (amount: number, name: string | null, spentAt: string, note: string) =>
@@ -57,7 +57,7 @@ beforeEach(async () => {
       spentAt,
       note,
     });
-  add(2340, 'Food/Home', daysAgo(0, 14), 'Maxi');
+  add(2340, 'Food', daysAgo(0, 14), 'Maxi');
   add(1150, 'Going Out', daysAgo(0, 12), 'Lunch');
   add(6800, 'Stuff/Gifts', daysAgo(1, 9), 'Birthday gift');
   add(380, null, daysAgo(1, 18), 'Kiosk');
@@ -88,7 +88,7 @@ it('filters by group', async () => {
 
 it('deletes with undo, restoring the row and the day total', async () => {
   await renderRouter(routes, { initialUrl: '/entries' });
-  const row = screen.getByRole('button', { name: /^Food\/Home, 2.340 RSD/ });
+  const row = screen.getByRole('button', { name: /^Food, 2.340 RSD/ });
   await act(() => fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } }));
 
   expect(await screen.findByText('Expense deleted')).toBeOnTheScreen();

@@ -10,7 +10,7 @@ import SettingsScreen from '@/app/(tabs)/settings';
 import AddExpenseScreen from '@/app/add';
 import { ToastHost } from '@/components/ToastHost';
 import { listExpenses } from '@expense-tracker/core/db/repository';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { periodKeyFor, periodRange } from '@expense-tracker/core/lib/dates';
@@ -43,7 +43,7 @@ const thisMonth = () => periodRange(periodKeyFor(new Date(), 1), 1);
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   useUiStore.setState({ toast: null, selectedPeriod: null });
 });
 
@@ -57,13 +57,13 @@ it('saves 1.250 RSD in four keypad taps and can undo it', async () => {
 
   for (const key of ['1', '2', '5', '0']) await press(key);
   expect(screen.getByLabelText('Amount 1.250 RSD')).toBeOnTheScreen();
-  await press('Food/Home');
+  await press('Food');
   await press('Save');
 
   expect(await screen.findByText('Saved 1.250 RSD')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: /Spent this month: 1.250 RSD/ })).toBeOnTheScreen();
   expect(listExpenses(mockDb!, thisMonth())).toMatchObject([
-    { amountMinor: 125000, categoryName: 'Food/Home' },
+    { amountMinor: 125000, categoryName: 'Food' },
   ]);
 
   await press('Undo');

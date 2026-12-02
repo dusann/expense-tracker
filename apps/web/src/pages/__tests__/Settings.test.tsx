@@ -37,7 +37,7 @@ describe('Links', () => {
     startTrip(db, 'Greece 2026');
     const { user } = renderApp('/settings');
 
-    expect(screen.getByRole('link', { name: 'Manage categories, 6 categories' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Manage categories, 7 categories' })).toHaveAttribute(
       'href',
       '/categories',
     );

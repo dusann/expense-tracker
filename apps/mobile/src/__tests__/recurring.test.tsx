@@ -17,7 +17,7 @@ import {
   generateRecurring,
   recurringOverview,
 } from '@expense-tracker/core/db/recurring';
-import { seedIfEmpty } from '@expense-tracker/core/db/seed';
+import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
 import type { Db } from '@expense-tracker/core/db/types';
 import { periodKeyFor } from '@expense-tracker/core/lib/dates';
@@ -53,7 +53,7 @@ const items = () => recurringOverview(mockDb!).categories.flatMap((c) => c.items
 
 beforeEach(async () => {
   mockDb = await createTestDb();
-  seedIfEmpty(mockDb);
+  seedWithSamples(mockDb);
   generateRecurring(mockDb);
   useUiStore.setState({ toast: null, overTabs: true });
 });
