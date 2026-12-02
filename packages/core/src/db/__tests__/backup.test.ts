@@ -8,6 +8,7 @@ import {
 } from '../backup';
 import { getBudget, setBudget } from '../budgets';
 import { addGroup, categoryTree } from '../categories';
+import { findReceiptExpense, shopCategory } from '../receipts';
 import { generatedSummary, generateRecurring, recurringOverview } from '../recurring';
 import {
   addExpense,
@@ -47,6 +48,17 @@ async function usedDatabase(): Promise<Db> {
   );
   addExpense(db, { amountMinor: 120000, categoryId: pets.id, spentAt: '2026-10-12T09:00:00' }, NOW);
   addExpense(db, { amountMinor: 38000, spentAt: '2026-11-29T18:40:00' }, NOW);
+  addExpense(
+    db,
+    {
+      amountMinor: 125050,
+      categoryId: pets.id,
+      spentAt: '2026-11-27T11:15:00',
+      receiptRef: 'REQ12345-SIG67890-77',
+      shopId: 'SHOP1',
+    },
+    NOW,
+  );
   deleteExpense(
     db,
     addExpense(db, { amountMinor: 999, spentAt: '2026-11-20T10:00:00' }, NOW).id,
@@ -73,6 +85,8 @@ const snapshot = (db: Db) => ({
   trips: listTrips(db).map((t) => [t.name, t.totalMinor, t.count, t.endedAt]),
   lastGenerated: getSetting(db, 'last_generated_month'),
   budgets: ['2026-09', '2026-11', '2026-12'].map((m) => getBudget(db, m)),
+  receipt: findReceiptExpense(db, 'REQ12345-SIG67890-77')?.amountMinor ?? null,
+  shop: shopCategory(db, 'SHOP1'),
 });
 
 it('round-trips: a backup restored on a fresh install reproduces all totals', async () => {
@@ -102,6 +116,9 @@ it('rejects files that are not valid backups, leaving data untouched', async () 
     JSON.stringify({ ...good, categories: good.categories.filter((c) => c.parentId !== null) }),
     JSON.stringify({ ...good, budgets: [{ ...good.budgets[0], amountMinor: 0 }] }),
     JSON.stringify({ ...good, budgets: undefined }),
+    JSON.stringify({ ...good, receiptShops: undefined }),
+    JSON.stringify({ ...good, receiptShops: [{ ...good.receiptShops[0], categoryId: 'missing' }] }),
+    JSON.stringify({ ...good, expenses: [{ ...good.expenses[0], receiptRef: 5 }] }),
   ];
   for (const text of bad) expect(() => parseBackup(text)).toThrow(InvalidBackupError);
   expect(snapshot(db)).toEqual(before);
@@ -149,7 +166,8 @@ it('still restores a format 1 backup (before trips)', async () => {
     format: 1,
     trips: undefined,
     budgets: undefined,
-    expenses: v2.expenses.map((e) => ({ ...e, tripId: undefined })),
+    receiptShops: undefined,
+    expenses: v2.expenses.map((e) => ({ ...e, tripId: undefined, receiptRef: undefined })),
   };
   const fresh = await createTestDb();
   restoreBackup(fresh, parseBackup(JSON.stringify(v1)));
@@ -161,11 +179,35 @@ it('still restores a format 1 backup (before trips)', async () => {
 
 it('still restores a format 2 backup (before budgets)', async () => {
   const source = await usedDatabase();
-  const v2 = { ...createBackup(source, NOW), format: 2, budgets: undefined };
+  const v2 = {
+    ...createBackup(source, NOW),
+    format: 2,
+    budgets: undefined,
+    receiptShops: undefined,
+  };
   const fresh = await createTestDb();
   restoreBackup(fresh, parseBackup(JSON.stringify(v2)));
   expect(getBudget(fresh, '2026-11')).toBeNull();
   expect(listTrips(fresh)).toHaveLength(1);
+});
+
+it('still restores a format 3 backup (before scanned receipts)', async () => {
+  const source = await usedDatabase();
+  const v4 = createBackup(source, NOW);
+  const v3 = {
+    ...v4,
+    format: 3,
+    receiptShops: undefined,
+    expenses: v4.expenses.map((e) => ({ ...e, receiptRef: undefined })),
+  };
+  const fresh = await createTestDb();
+  restoreBackup(fresh, parseBackup(JSON.stringify(v3)));
+  expect(shopCategory(fresh, 'SHOP1')).toBeNull();
+  expect(findReceiptExpense(fresh, 'REQ12345-SIG67890-77')).toBeNull();
+  expect(getBudget(fresh, '2026-11')).toBe(15_000_000);
+  expect(periodTotal(fresh, periodRange('2026-11', 1))).toBe(
+    periodTotal(source, periodRange('2026-11', 1)),
+  );
 });
 
 describe('backupIsDue', () => {

@@ -7,6 +7,7 @@ import { assertMonthStartDay, type PeriodRange, toLocalIso } from '../lib/dates'
 import { newId } from '../lib/id';
 
 import { notifyDataChanged } from './changes';
+import { rememberShopCategory } from './receipts';
 import { categories, type Category, type Expense, expenses, settings, trips } from './schema';
 import type { Db } from './types';
 
@@ -94,6 +95,10 @@ export type NewExpense = {
   spentAt?: string;
   /** F9 trip tag. */
   tripId?: string | null;
+  /** F12: reference of the scanned fiscal receipt. */
+  receiptRef?: string | null;
+  /** F12: the scanned receipt's shop; its category is remembered for the next scan. */
+  shopId?: string | null;
 };
 
 function assertAmount(amountMinor: number): void {
@@ -119,6 +124,7 @@ export function addExpense(db: Db, input: NewExpense, now = new Date()): Expense
         note: cleanNote(input.note),
         spentAt: input.spentAt ?? stamp,
         tripId: input.tripId ?? null,
+        receiptRef: input.receiptRef ?? null,
         status: 'confirmed',
         createdAt: stamp,
         updatedAt: stamp,
@@ -126,6 +132,7 @@ export function addExpense(db: Db, input: NewExpense, now = new Date()): Expense
       .returning()
       .get();
     if (input.categoryId) setSetting(tx, 'last_category_id', input.categoryId);
+    if (input.shopId) rememberShopCategory(tx, input.shopId, input.categoryId ?? null, now);
     return row;
   });
   notifyDataChanged();

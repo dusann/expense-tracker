@@ -13,16 +13,20 @@ import {
   categories,
   expenses,
   expenseStatuses,
+  receiptShops,
   recurringExpenses,
   settings,
   trips,
 } from './schema';
-import type { Budget, Category, Expense, RecurringExpense, Trip } from './schema';
+import type { Budget, Category, Expense, ReceiptShop, RecurringExpense, Trip } from './schema';
 import type { Db } from './types';
 
 export const BACKUP_APP = 'expense-tracker';
-/** 2 added trips (F9), 3 monthly budgets. Formats 1 and 2 still restore (no trips / budgets). */
-export const BACKUP_FORMAT = 3;
+/**
+ * 2 added trips (F9), 3 monthly budgets, 4 scanned receipts (F12: receipt shops, expense receiptRef).
+ * Older formats still restore (no trips / budgets / receipt shops).
+ */
+export const BACKUP_FORMAT = 4;
 
 export type Backup = {
   app: typeof BACKUP_APP;
@@ -34,11 +38,13 @@ export type Backup = {
   recurringExpenses: RecurringExpense[];
   trips: Trip[];
   budgets: Budget[];
+  receiptShops: ReceiptShop[];
   expenses: Expense[];
 };
 
 /** Which part of a backup is missing or damaged. */
-export type BackupPart = 'categories' | 'recurringExpenses' | 'trips' | 'budgets' | 'expenses';
+export type BackupPart =
+  'categories' | 'recurringExpenses' | 'trips' | 'budgets' | 'receiptShops' | 'expenses';
 
 export type InvalidBackupReason =
   | { code: 'notJson' }
@@ -103,6 +109,7 @@ export function createBackup(db: Db, now = new Date()): Backup {
     recurringExpenses: db.select().from(recurringExpenses).all(),
     trips: db.select().from(trips).all(),
     budgets: db.select().from(budgets).all(),
+    receiptShops: db.select().from(receiptShops).all(),
     expenses: readInChunks((limit, offset) =>
       db
         .select()
@@ -154,7 +161,8 @@ export function parseBackup(text: string): Backup {
   if (!isObject(data) || data.app !== BACKUP_APP) {
     throw new InvalidBackupError({ code: 'notBackup' });
   }
-  if (data.format !== 1 && data.format !== 2 && data.format !== BACKUP_FORMAT) {
+  const format = data.format;
+  if (format !== 1 && format !== 2 && format !== 3 && format !== BACKUP_FORMAT) {
     throw new InvalidBackupError({ code: 'unsupportedFormat', format: String(data.format) });
   }
   if (!str(data.createdAt) || !isObject(data.settings))
@@ -202,7 +210,7 @@ export function parseBackup(text: string): Backup {
         );
   const tripIds = new Set(tripRows.map((t) => t.id));
   const budgetRows =
-    data.format !== BACKUP_FORMAT
+    format < 3
       ? []
       : check<Budget>(
           data.budgets,
@@ -213,11 +221,29 @@ export function parseBackup(text: string): Backup {
             (r.amountMinor === null || (int(r.amountMinor) && (r.amountMinor as number) > 0)) &&
             str(r.updatedAt),
         );
-  // Format 1 expenses have no trip tag.
-  const expenseRows =
-    data.format === 1 && Array.isArray(data.expenses)
-      ? data.expenses.map((e) => (isObject(e) ? { ...e, tripId: null } : e))
-      : data.expenses;
+  const shopRows =
+    format < 4
+      ? []
+      : check<ReceiptShop>(
+          data.receiptShops,
+          'receiptShops',
+          (r) =>
+            str(r.shopId) &&
+            (r.categoryId === null || (str(r.categoryId) && ids.has(r.categoryId as string))) &&
+            str(r.updatedAt),
+        );
+  // Format 1 expenses have no trip tag, formats 1–3 no receipt reference.
+  const expenseRows = Array.isArray(data.expenses)
+    ? data.expenses.map((e) =>
+        isObject(e)
+          ? {
+              ...e,
+              ...(format === 1 && { tripId: null }),
+              ...(format < 4 && { receiptRef: null }),
+            }
+          : e,
+      )
+    : data.expenses;
   const rows = check<Expense>(
     expenseRows,
     'expenses',
@@ -233,6 +259,7 @@ export function parseBackup(text: string): Backup {
       (r.recurringId === null || recurringIds.has(r.recurringId as string)) &&
       optStr(r.recurringMonth) &&
       (r.tripId === null || tripIds.has(r.tripId as string)) &&
+      optStr(r.receiptRef) &&
       expenseStatuses.includes(r.status as never) &&
       str(r.createdAt) &&
       str(r.updatedAt) &&
@@ -249,6 +276,7 @@ export function parseBackup(text: string): Backup {
     recurringExpenses: recurring,
     trips: tripRows,
     budgets: budgetRows,
+    receiptShops: shopRows,
     expenses: rows,
   };
 }
@@ -274,6 +302,7 @@ export function restoreBackup(db: Db, backup: Backup): void {
     tx.delete(recurringExpenses).run();
     tx.delete(trips).run();
     tx.delete(budgets).run();
+    tx.delete(receiptShops).run();
     tx.delete(categories).run();
     tx.delete(settings).run();
     insertBatched(orderedCategories, (chunk) => tx.insert(categories).values(chunk).run());
@@ -282,6 +311,7 @@ export function restoreBackup(db: Db, backup: Backup): void {
     );
     insertBatched(backup.trips, (chunk) => tx.insert(trips).values(chunk).run());
     insertBatched(backup.budgets, (chunk) => tx.insert(budgets).values(chunk).run());
+    insertBatched(backup.receiptShops, (chunk) => tx.insert(receiptShops).values(chunk).run());
     insertBatched(backup.expenses, (chunk) => tx.insert(expenses).values(chunk).run());
     const restored = { ...backup.settings, last_backup_at: backup.createdAt };
     tx.insert(settings)

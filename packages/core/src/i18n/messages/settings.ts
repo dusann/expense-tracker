@@ -52,6 +52,7 @@ export const settings = defineMessages(
     'settings.backupPart.recurringExpenses': 'recurring expenses',
     'settings.backupPart.trips': 'trips',
     'settings.backupPart.budgets': 'budgets',
+    'settings.backupPart.receiptShops': 'receipt shops',
     'settings.backupPart.expenses': 'expenses',
     // Currency descriptions in the picker (lib/currencies.ts).
     'settings.currencyName.RSD': 'Serbian dinar',
@@ -117,6 +118,7 @@ export const settings = defineMessages(
     'settings.backupPart.recurringExpenses': 'stalni troškovi',
     'settings.backupPart.trips': 'putovanja',
     'settings.backupPart.budgets': 'budžeti',
+    'settings.backupPart.receiptShops': 'prodavnice sa računa',
     'settings.backupPart.expenses': 'troškovi',
     'settings.currencyName.RSD': 'Srpski dinar',
     'settings.currencyName.EUR': 'Evro',

@@ -66,6 +66,8 @@ export const expenses = sqliteTable(
     status: text('status', { enum: expenseStatuses }).notNull().default('confirmed'),
     /** F9 trip tag; NULL = not on a trip. */
     tripId: text('trip_id').references(() => trips.id),
+    /** F12: 'requestedBy-signedBy-totalCounter' of a scanned fiscal receipt; catches double scans. */
+    receiptRef: text('receipt_ref'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
     /** Soft delete, so Undo works. */
@@ -80,6 +82,7 @@ export const expenses = sqliteTable(
     index('ix_expenses_spent_at').on(t.spentAt),
     index('ix_expenses_category').on(t.categoryId, t.spentAt),
     index('ix_expenses_trip').on(t.tripId),
+    index('ix_expenses_receipt').on(t.receiptRef),
   ],
 );
 
@@ -102,8 +105,17 @@ export const budgets = sqliteTable(
   (t) => [check('ck_budgets_amount', sql`${t.amountMinor} IS NULL OR ${t.amountMinor} > 0`)],
 );
 
+/** F12: the category last chosen for a shop's receipts, pre-selected on the next scan. */
+export const receiptShops = sqliteTable('receipt_shops', {
+  shopId: text('shop_id').primaryKey(),
+  /** NULL = Uncategorized. */
+  categoryId: text('category_id').references(() => categories.id),
+  updatedAt: text('updated_at').notNull(),
+});
+
 export type Category = typeof categories.$inferSelect;
 export type RecurringExpense = typeof recurringExpenses.$inferSelect;
 export type Expense = typeof expenses.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
+export type ReceiptShop = typeof receiptShops.$inferSelect;
