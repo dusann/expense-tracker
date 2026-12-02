@@ -1,0 +1,137 @@
+/* Recurring expenses page and dialog. Colours and sizes only through token variables. */
+
+.rec-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-areas: 'template summary';
+  align-items: start;
+  gap: var(--d-grid-gap);
+}
+
+.rec-summary {
+  grid-area: summary;
+  position: sticky;
+  top: var(--d-page-y);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sm);
+  padding: var(--s-xl);
+}
+
+.rec-template {
+  grid-area: template;
+  overflow: hidden;
+}
+
+.rec-kpi {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-sm);
+}
+
+.rec-counted {
+  display: flex;
+  align-items: center;
+  gap: var(--s-sm);
+}
+
+.rec-list,
+.rec-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rec-block + .rec-block {
+  border-top: 1px solid var(--c-divider);
+}
+
+/* Category row: icon tile · name · subtotal (or the single item's amount). */
+.rec-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-md);
+  width: 100%;
+  min-height: var(--z-touch);
+  padding: var(--s-lg) var(--s-xl) var(--s-xs);
+  text-align: left;
+}
+
+.rec-head h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-single {
+  padding-bottom: var(--s-lg);
+}
+
+.rec-single,
+.rec-item {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Items line up with the category name (after the icon tile). */
+.rec-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-md);
+  width: 100%;
+  min-height: var(--z-touch);
+  padding: var(--s-sm) var(--s-xl) var(--s-sm) calc(var(--s-xl) + var(--z-tile) + var(--s-md));
+  text-align: left;
+}
+
+.rec-items li:last-child .rec-item {
+  padding-bottom: var(--s-md);
+}
+
+.rec-single:hover,
+.rec-item:hover {
+  background: var(--c-selected-tint-soft);
+}
+
+.rec-single:focus-visible,
+.rec-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.tag-varies {
+  background: var(--c-recurring-tint);
+  color: var(--c-recurring-tag-text);
+}
+
+/* Dialog: "Amount each month" is shown once, above the Fixed / Varies switch. */
+.rec-amount .amount-field {
+  margin-top: var(--s-xs);
+}
+
+.rec-amount .field .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rec-amount .segmented {
+  align-self: flex-start;
+}
+
+@media (max-width: 900px) {
+  .rec-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'summary'
+      'template';
+  }
+
+  .rec-summary {
+    position: static;
+  }
+}
