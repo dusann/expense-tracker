@@ -42,6 +42,15 @@ describe('resolveExport', () => {
     expect(r.days).toBe(334);
   });
 
+  it('labels the period in Serbian', () => {
+    expect(resolveExport({ kind: 'all' }, 1, NOW, '2026-01-01', 'sr-Latn-RS').label).toMatch(
+      /^Sve vreme · 1\. jan\.? 2026\.? – 30\. nov\.? 2026\.?$/,
+    );
+    expect(resolveExport({ kind: 'month' }, 1, NOW, null, 'sr-Latn-RS').label).toMatch(
+      /^novembar 2026/,
+    );
+  });
+
   it('uses month_start_day for the month export and monthly rows', () => {
     const r = resolveExport({ kind: 'month' }, 25, NOW, null);
     expect(r.range.start).toBe('2026-11-25T00:00:00');

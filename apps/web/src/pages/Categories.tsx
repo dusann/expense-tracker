@@ -6,6 +6,7 @@ import { type CategoryNode, categoryTree, moveCategory } from '@expense-tracker/
 import { getDb } from '@expense-tracker/core/db/client';
 import type { Category } from '@expense-tracker/core/db/schema';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -17,10 +18,12 @@ import { CategoryDialog, type CategoryDialogTarget } from '@/dialogs/CategoryDia
 const moveId = (id: string, direction: -1 | 1) => `move-${id}-${direction < 0 ? 'up' : 'down'}`;
 
 function ArchivedTag() {
-  return <span className="tag t-tag">Archived</span>;
+  const { t } = useI18n();
+  return <span className="tag t-tag">{t('categories.archived')}</span>;
 }
 
 function MoveButtons({ item, siblings }: { item: Category; siblings: Category[] }) {
+  const { t } = useI18n();
   const index = siblings.findIndex((s) => s.id === item.id);
   const move = (direction: -1 | 1) => {
     moveCategory(getDb(), item.id, direction);
@@ -36,14 +39,14 @@ function MoveButtons({ item, siblings }: { item: Category; siblings: Category[] 
       <IconButton
         id={moveId(item.id, -1)}
         icon={ChevronUp}
-        label={`Move ${item.name} up`}
+        label={t('categories.moveUp', { name: item.name })}
         onClick={() => move(-1)}
         disabled={index <= 0}
       />
       <IconButton
         id={moveId(item.id, 1)}
         icon={ChevronDown}
-        label={`Move ${item.name} down`}
+        label={t('categories.moveDown', { name: item.name })}
         onClick={() => move(1)}
         disabled={index === siblings.length - 1}
       />
@@ -60,15 +63,19 @@ function GroupCard({
   groups: CategoryNode[];
   onEdit: (target: CategoryDialogTarget) => void;
 }) {
-  const entries = `${group.expenseCount} ${group.expenseCount === 1 ? 'entry' : 'entries'}`;
+  const { t } = useI18n();
+  const entries = t('common.entries', { count: group.expenseCount });
   return (
     <li className="card cat-card">
       <div className="cat-row cat-group-row">
         <button
           type="button"
           className="cat-row-main"
-          aria-label={`${group.name}, ${entries}${group.archived ? ', archived' : ''}`}
-          title="Edit this category"
+          aria-label={t(group.archived ? 'categories.groupRowArchived' : 'categories.groupRow', {
+            name: group.name,
+            entries,
+          })}
+          title={t('categories.editTooltip')}
           onClick={() => onEdit({ id: group.id })}
         >
           <GroupDot color={group.color} />
@@ -87,8 +94,10 @@ function GroupCard({
               <button
                 type="button"
                 className="cat-row-main cat-sub-main"
-                aria-label={`${sub.name}${sub.archived ? ', archived' : ''}`}
-                title="Edit this subcategory"
+                aria-label={
+                  sub.archived ? t('categories.subRowArchived', { name: sub.name }) : sub.name
+                }
+                title={t('categories.editSubTooltip')}
                 onClick={() => onEdit({ id: sub.id })}
               >
                 <span className="row-main t-list-item">{sub.name}</span>
@@ -101,11 +110,11 @@ function GroupCard({
             <button
               type="button"
               className="cat-row-main cat-sub-main cat-add"
-              aria-label={`Add a subcategory to ${group.name}`}
+              aria-label={t('categories.addSubcategoryTo', { name: group.name })}
               onClick={() => onEdit({ parent: group.id })}
             >
               <Plus size={18} strokeWidth={1.75} aria-hidden />
-              <span className="t-body">Add subcategory</span>
+              <span className="t-body">{t('categories.addSubcategory')}</span>
             </button>
           </li>
         </ul>
@@ -115,6 +124,7 @@ function GroupCard({
 }
 
 export function CategoriesPage() {
+  const { t } = useI18n();
   const [editing, setEditing] = useState<CategoryDialogTarget | null>(null);
   const tree = useDbQuery(categoryTree);
   const active = tree.filter((g) => !g.archived);
@@ -122,17 +132,14 @@ export function CategoriesPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Manage categories">
+      <PageHeader title={t('categories.title')}>
         <Button icon={Plus} variant="secondary" onClick={() => setEditing({})}>
-          Add category
+          {t('categories.add')}
         </Button>
       </PageHeader>
-      <p className="t-meta muted cat-intro">
-        Categories are the chips you pick when adding an expense. Subcategories share their
-        category’s colour. Archive what you no longer use: past entries keep it.
-      </p>
+      <p className="t-meta muted cat-intro">{t('categories.intro')}</p>
 
-      <ul className="cat-grid" aria-label="Categories">
+      <ul className="cat-grid" aria-label={t('categories.list')}>
         {active.map((group) => (
           <GroupCard key={group.id} group={group} groups={active} onEdit={setEditing} />
         ))}
@@ -141,7 +148,7 @@ export function CategoriesPage() {
       {archived.length > 0 ? (
         <section className="cat-archived" aria-labelledby="cat-archived-label">
           <h2 id="cat-archived-label" className="t-label muted">
-            Archived
+            {t('categories.archived')}
           </h2>
           <ul className="cat-grid">
             {archived.map((group) => (

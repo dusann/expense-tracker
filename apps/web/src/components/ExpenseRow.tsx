@@ -1,4 +1,5 @@
 import type { ExpenseRow as Row } from '@expense-tracker/core/db/repository';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { formatTime, formatWhen } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 
@@ -14,16 +15,19 @@ type Props = {
 
 /** Colour dot · category + "note · trip · when" · amount. The whole row opens the expense. */
 export function ExpenseRow({ expense, now, timeOnly, onOpen }: Props) {
-  const title = expense.categoryName ?? 'Uncategorized';
-  const when = timeOnly ? formatTime(expense.spentAt) : formatWhen(expense.spentAt, now);
+  const { t, locale } = useI18n();
+  const title = expense.categoryName ?? t('common.uncategorized');
+  const when = timeOnly
+    ? formatTime(expense.spentAt, locale)
+    : formatWhen(expense.spentAt, now, { locale });
   const meta = [expense.note, expense.tripName, when].filter(Boolean).join(' · ');
   const needsAmount = expense.status === 'needs_amount';
-  const amount = needsAmount ? 'Add amount' : formatAmount(expense.amountMinor);
+  const amount = needsAmount ? t('common.addAmount') : formatAmount(expense.amountMinor);
   return (
     <button
       type="button"
       className="row"
-      aria-label={`${title}, ${needsAmount ? 'needs an amount' : `${amount} ${expense.currency}`}, ${meta}`}
+      aria-label={`${title}, ${needsAmount ? t('common.needsAnAmount') : `${amount} ${expense.currency}`}, ${meta}`}
       onClick={onOpen}
     >
       <GroupDot color={expense.color} />

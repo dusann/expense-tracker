@@ -2,6 +2,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Pressable, Text, View } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { parseLocalIso, toLocalIso } from '@expense-tracker/core/lib/dates';
 
 import { DateFieldFace, type DateFieldProps, dateFieldStyles } from './DateField.shared';
@@ -11,8 +12,10 @@ export function DateField({
   onChange,
   now,
   mode = 'datetime',
-  label = 'Date',
+  label: givenLabel,
 }: DateFieldProps) {
+  const { t } = useI18n();
+  const label = givenLabel ?? t('common.date');
   const pick = () => {
     const current = parseLocalIso(value);
     DateTimePickerAndroid.open({
@@ -43,7 +46,11 @@ export function DateField({
   return (
     <View style={dateFieldStyles.wrap}>
       <Text style={dateFieldStyles.label}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, change`} onPress={pick}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('shell.fieldChange', { label })}
+        onPress={pick}
+      >
         <DateFieldFace value={value} now={now} mode={mode} />
       </Pressable>
     </View>

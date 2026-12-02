@@ -358,6 +358,47 @@ describe('trips', () => {
   });
 });
 
+describe('in Serbian', () => {
+  const sr = buildWorkbook({ ...input, language: 'sr', periodLabel: 'novembar 2026.' });
+
+  it('names the sheets and headers in Serbian, keeping category names', () => {
+    expect(sr.sheets.map((s) => s.name)).toEqual(['Rezime', 'Po mesecima', 'Unosi']);
+    expect(sheet(sr, 'Unosi').rows[0]!.map((c) => c?.v)).toEqual([
+      'Datum',
+      'Vreme',
+      'Iznos (RSD)',
+      'Kategorija',
+      'Potkategorija',
+      'Beleška',
+      'Mesec',
+      'Putovanje',
+    ]);
+    const summary = sheet(sr, 'Rezime').rows;
+    expect(summary[0]![0]?.v).toBe('Pregled troškova');
+    expect(summary[5]![0]?.v).toBe('Ukupno potrošeno');
+    expect(summary[11]!.map((c) => c?.v)).toEqual([
+      'Kategorija',
+      'Iznos (RSD)',
+      '% od ukupnog',
+      'Broj unosa',
+      'Planirano (RSD)',
+      'Razlika',
+    ]);
+    expect(summary[12]![0]?.v).toBe('Recurring Expenses');
+    expect(sheet(sr, 'Po mesecima').rows[0]![0]?.v).toBe('Mesec');
+  });
+
+  it('points every formula at the Serbian Entries sheet', () => {
+    const results = formulaResults(sr);
+    expect(results.some((r) => r.f.includes('Unosi!$C$2:$C$10'))).toBe(true);
+    for (const r of results) {
+      if (typeof r.cached === 'number') expect(r.value).toBeCloseTo(r.cached, 6);
+      else expect(r.value).toEqual(r.cached);
+    }
+    expect(valueAt(sr, 'Rezime', 'B6')).toBeCloseTo(26540.5);
+  });
+});
+
 describe('excelDate', () => {
   it.each([
     ['1900-03-01T00:00:00', 61],

@@ -14,6 +14,7 @@ import {
 import { percentShares } from '@expense-tracker/core/domain/aggregates';
 import { groupByDay } from '@expense-tracker/core/domain/entries';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { ALL_TIME, formatDayHeader, formatSpan, toLocalIso } from '@expense-tracker/core/lib/dates';
 import { formatAmount, roundToWhole } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
@@ -32,16 +33,18 @@ import { TripDialog } from '@/dialogs/TripDialog';
 import { useDialogs } from '@/store/dialogs';
 
 function BackToTrips() {
+  const { t } = useI18n();
   return (
     <Link to="/trips" className="inline-link t-body">
       <ChevronLeft size={18} aria-hidden />
-      Trips
+      {t('trips.title')}
     </Link>
   );
 }
 
 export function TripPage() {
   const { id = '' } = useParams<{ id: string }>();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const now = new Date();
   const showToast = useUiStore((s) => s.showToast);
@@ -59,14 +62,12 @@ export function TripPage() {
     return (
       <div className="page trips-page">
         <BackToTrips />
-        <PageHeader title="Trip not found" />
+        <PageHeader title={t('trips.notFound')} />
         <Card padded>
           <div className="trip-missing">
-            <p className="t-body muted">
-              This trip doesn’t exist any more. It may have been deleted.
-            </p>
+            <p className="t-body muted">{t('trips.notFoundText')}</p>
             <Link to="/trips" className="btn btn-secondary t-button-secondary">
-              Back to trips
+              {t('trips.backToTrips')}
             </Link>
           </div>
         </Card>
@@ -76,13 +77,13 @@ export function TripPage() {
 
   const { trip } = summary;
   const active = trip.endedAt === null;
-  const span = formatSpan(trip.startedAt, trip.endedAt ?? toLocalIso(now));
-  const dayWord = summary.days === 1 ? 'day' : 'days';
+  const span = formatSpan(trip.startedAt, trip.endedAt ?? toLocalIso(now), locale);
+  const dayWord = t('trips.dayWord', { count: summary.days });
   const perDay = roundToWhole(summary.perDayMinor);
   const shares = percentShares(summary.byGroup.map((g) => g.totalMinor));
   const groups = summary.byGroup.map((g, i) => ({
     ...g,
-    name: g.name ?? 'Uncategorized',
+    name: g.name ?? t('common.uncategorized'),
     share: shares[i] ?? 0,
   }));
   const sections = groupByDay(data.rows, data.totals);
@@ -91,8 +92,8 @@ export function TripPage() {
     const deleted = deleteTrip(getDb(), trip.id);
     void navigate('/trips');
     showToast({
-      message: `Deleted ${trip.name} (expenses kept)`,
-      actionLabel: 'Undo',
+      message: t('trips.deleted', { name: trip.name }),
+      actionLabel: t('common.undo'),
       onAction: () => restoreTrip(getDb(), deleted),
     });
   };
@@ -100,8 +101,8 @@ export function TripPage() {
   const end = () => {
     endTrip(getDb(), trip.id);
     showToast({
-      message: `${trip.name} ended`,
-      actionLabel: 'Undo',
+      message: t('trips.ended', { name: trip.name }),
+      actionLabel: t('common.undo'),
       onAction: () => resumeTrip(getDb(), trip.id),
     });
   };
@@ -112,51 +113,52 @@ export function TripPage() {
       <PageHeader title={trip.name}>
         {active ? (
           <Button variant="secondary" onClick={end}>
-            End trip
+            {t('trips.end')}
           </Button>
         ) : (
           <Button variant="secondary" onClick={() => resumeTrip(getDb(), trip.id)}>
-            Continue this trip
+            {t('trips.continue')}
           </Button>
         )}
-        <IconButton icon={Pencil} label="Rename trip" onClick={() => setRenaming(true)} />
-        <IconButton icon={Trash2} label="Delete trip" onClick={remove} />
+        <IconButton icon={Pencil} label={t('trips.rename')} onClick={() => setRenaming(true)} />
+        <IconButton icon={Trash2} label={t('trips.delete')} onClick={remove} />
       </PageHeader>
 
-      <section className="card trip-summary" aria-label="Trip summary">
+      <section className="card trip-summary" aria-label={t('trips.summary')}>
         <p className="t-meta muted">
-          {active ? <span className="tag t-tag trip-tag-active">On now</span> : null} {span}
+          {active ? <span className="tag t-tag trip-tag-active">{t('trips.onNow')}</span> : null}{' '}
+          {span}
         </p>
         <dl className="trip-stats">
           <div className="trip-stat">
-            <dt className="t-label muted">Total</dt>
+            <dt className="t-label muted">{t('common.total')}</dt>
             <dd>
               <span className="t-kpi">{formatAmount(summary.totalMinor)}</span>{' '}
               <span className="t-body muted">{currency}</span>
             </dd>
           </div>
           <div className="trip-stat">
-            <dt className="t-label muted">Days</dt>
+            <dt className="t-label muted">{t('trips.days')}</dt>
             <dd>
               <span className="t-kpi">{summary.days}</span>{' '}
               <span className="t-body muted">{dayWord}</span>
             </dd>
           </div>
           <div className="trip-stat">
-            <dt className="t-label muted">Average per day</dt>
+            <dt className="t-label muted">{t('trips.averagePerDay')}</dt>
             <dd>
               <span className="t-kpi">{formatAmount(perDay)}</span>{' '}
               <span className="t-body muted">{currency}</span>
             </dd>
           </div>
         </dl>
-        <p className="t-meta muted">Counted in the monthly totals as usual.</p>
+        <p className="t-meta muted">{t('trips.countedNote')}</p>
       </section>
 
       <div className="grid grid-2 trip-grid">
-        <Card title="By category">
+        <Card title={t('trips.byCategory')}>
           {groups.length === 0 ? (
-            <p className="empty t-meta">No expenses on this trip yet.</p>
+            <p className="empty t-meta">{t('trips.noExpenses')}</p>
           ) : (
             <div className="by-category">
               <Donut
@@ -165,12 +167,12 @@ export function TripPage() {
                   value: g.totalMinor,
                   color: g.color ?? groupColors.uncategorized,
                 }))}
-                label={`Trip spending by category: ${groups
-                  .map((g) => `${g.name} ${g.share}%`)
-                  .join(', ')}`}
+                label={t('trips.donutLabel', {
+                  list: groups.map((g) => `${g.name} ${g.share}%`).join(', '),
+                })}
               >
                 <span className="t-donut-center">{formatAmount(summary.totalMinor)}</span>
-                <span className="t-meta muted">{currency} spent</span>
+                <span className="t-meta muted">{t('trips.spent', { currency })}</span>
               </Donut>
               <div className="category-list">
                 {groups.map((g) => (
@@ -187,9 +189,9 @@ export function TripPage() {
                 ))}
                 <div
                   className="sum-row row-compact"
-                  aria-label={`Sum ${formatAmount(summary.totalMinor)} ${currency}`}
+                  aria-label={`${t('common.sum')} ${formatAmount(summary.totalMinor)} ${currency}`}
                 >
-                  <span className="t-row-title-strong">Sum</span>
+                  <span className="t-row-title-strong">{t('common.sum')}</span>
                   <span className="t-sum-amount">{formatAmount(summary.totalMinor)}</span>
                 </div>
               </div>
@@ -197,16 +199,12 @@ export function TripPage() {
           )}
         </Card>
 
-        <Card title="Entries">
+        <Card title={t('trips.entries')}>
           {sections.length === 0 ? (
-            <p className="empty t-meta">
-              {active
-                ? 'New expenses are added to this trip while it’s on.'
-                : 'No entries on this trip.'}
-            </p>
+            <p className="empty t-meta">{t(active ? 'trips.addedWhileOn' : 'trips.noEntries')}</p>
           ) : (
             sections.map((section) => {
-              const header = formatDayHeader(section.day, now);
+              const header = formatDayHeader(section.day, now, locale);
               return (
                 <section key={section.day} className="trip-day" aria-label={header}>
                   <h3 className="trip-day-header">

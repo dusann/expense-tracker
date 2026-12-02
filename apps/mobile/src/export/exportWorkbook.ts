@@ -4,13 +4,19 @@ import { loadExport } from '@expense-tracker/core/db/export';
 import { shareFile } from '@/lib/shareFile';
 
 import type { ExportPeriod } from '@expense-tracker/core/export/period';
+import { currentLanguage, type Language } from '@expense-tracker/core/i18n';
 import { buildWorkbook } from '@expense-tracker/core/export/workbook';
 import { toXlsx } from '@expense-tracker/core/export/xlsx';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export async function exportWorkbook(period: ExportPeriod, now = new Date()): Promise<string> {
-  const { input, fileName } = loadExport(getDb(), period, now);
+/** The workbook's text follows `language` (the app's language by default). */
+export async function exportWorkbook(
+  period: ExportPeriod,
+  now = new Date(),
+  language: Language = currentLanguage(),
+): Promise<string> {
+  const { input, fileName } = loadExport(getDb(), period, now, language);
   await shareFile({
     bytes: toXlsx(buildWorkbook(input)),
     fileName,

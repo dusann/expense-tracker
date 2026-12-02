@@ -11,6 +11,7 @@ import {
 } from '@expense-tracker/core/domain/aggregates';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useSelectedPeriod } from '@expense-tracker/core/hooks/useSelectedPeriod';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatMonthLetter,
   formatPeriodLabel,
@@ -40,6 +41,7 @@ const ALL = 'all';
 export function HistoryPage() {
   const now = new Date();
   const navigate = useNavigate();
+  const { t, locale } = useI18n();
   const { currentKey, monthStartDay, goTo } = useSelectedPeriod(now);
   const groupId = useUiStore((s) => s.historyGroupId);
   const setGroupId = useUiStore((s) => s.setHistoryGroupId);
@@ -70,7 +72,7 @@ export function HistoryPage() {
     .map((m, i) => ({ ...m, change: percentChange(m.totalMinor, data.months[i]!.totalMinor) }))
     .reverse();
   const year = currentKey.slice(0, 4);
-  const rangeLabel = range === 'year' ? year : 'All time';
+  const rangeLabel = range === 'year' ? year : t('common.allTime');
   const lettered = months.length <= LETTERED_BARS;
   const gap = lettered ? space.md : space.xs / 2;
   // A short series keeps 12 slots (empty on the left) so bars don't stretch.
@@ -88,12 +90,12 @@ export function HistoryPage() {
 
   return (
     <div className="page">
-      <PageHeader title="History">
+      <PageHeader title={t('history.title')}>
         <Segmented<HistoryRange>
-          label="Period"
+          label={t('history.period')}
           options={[
-            { value: 'year', label: `This year (${year})` },
-            { value: 'all', label: 'All time' },
+            { value: 'year', label: t('history.thisYear', { year }) },
+            { value: 'all', label: t('common.allTime') },
           ]}
           value={range}
           onChange={setRange}
@@ -101,10 +103,10 @@ export function HistoryPage() {
       </PageHeader>
 
       <div className="grid history-grid">
-        <section className="card history-chart-card" aria-label="Monthly spending">
+        <section className="card history-chart-card" aria-label={t('history.monthlySpending')}>
           <div className="history-top">
             <div className="history-kpi">
-              <span className="t-meta muted">Monthly average</span>
+              <span className="t-meta muted">{t('history.monthlyAverage')}</span>
               <span className="history-kpi-row">
                 <span className="t-kpi">
                   {average === null ? '–' : formatAmount(roundToWhole(average))}
@@ -114,11 +116,11 @@ export function HistoryPage() {
             </div>
             <div className="history-filter">
               <SelectField
-                label="Category"
+                label={t('common.category')}
                 value={groupId ?? ALL}
                 onChange={(value) => setGroupId(value === ALL ? null : value)}
                 options={[
-                  { value: ALL, label: 'All categories' },
+                  { value: ALL, label: t('common.allCategories') },
                   ...groups.map((g) => ({ value: g.id, label: g.name })),
                 ]}
               />
@@ -132,7 +134,7 @@ export function HistoryPage() {
                   key: m.key,
                   value: m.totalMinor,
                   highlight: m.key === currentKey,
-                  title: `${formatPeriodLabel(m.key)}: ${formatAmount(m.totalMinor)} ${currency}`,
+                  title: `${formatPeriodLabel(m.key, locale)}: ${formatAmount(m.totalMinor)} ${currency}`,
                   onClick: () => openMonth(m.key),
                 })),
               ]}
@@ -140,7 +142,11 @@ export function HistoryPage() {
               gap={gap}
               radius={radius.input}
               average={average}
-              label={`${rangeLabel}${averageText === null ? '' : `, average ${averageText}`}`}
+              label={
+                averageText === null
+                  ? rangeLabel
+                  : t('history.chartLabel', { range: rangeLabel, amount: averageText })
+              }
             />
             {lettered ? (
               <div className="history-letters t-axis-small" style={{ gap }} aria-hidden>
@@ -148,41 +154,47 @@ export function HistoryPage() {
                   <span key={key} />
                 ))}
                 {months.map((m) => (
-                  <span key={m.key}>{formatMonthLetter(m.key)}</span>
+                  <span key={m.key}>{formatMonthLetter(m.key, locale)}</span>
                 ))}
               </div>
             ) : (
               <div className="axis t-axis-small" aria-hidden>
-                <span>{formatShortPeriod(months[0]!.key)}</span>
-                <span>{formatShortPeriod(months[months.length - 1]!.key)}</span>
+                <span>{formatShortPeriod(months[0]!.key, locale)}</span>
+                <span>{formatShortPeriod(months[months.length - 1]!.key, locale)}</span>
               </div>
             )}
           </div>
         </section>
 
-        <Card title="Months" className="history-months">
+        <Card title={t('history.months')} className="history-months">
           <ul className="list">
             {rows.map((m) => {
               const soFar = m.key === currentKey;
               const Arrow = m.change !== null && m.change < 0 ? ArrowDownRight : ArrowUpRight;
-              const changeText =
-                m.change !== null && m.change !== 0
-                  ? `, ${Math.abs(m.change)}% ${m.change < 0 ? 'less' : 'more'} than the month before`
-                  : '';
+              const monthLabel = formatPeriodLabel(m.key, locale);
+              const label = t(soFar ? 'history.monthSoFarLabel' : 'history.monthLabel', {
+                month: monthLabel,
+                amount: `${formatAmount(m.totalMinor)} ${currency}`,
+              });
               return (
                 <li key={m.key}>
                   <button
                     type="button"
                     className="row"
-                    aria-label={`${formatPeriodLabel(m.key)}${soFar ? ', so far' : ''}, ${formatAmount(
-                      m.totalMinor,
-                    )} ${currency}${changeText}`}
-                    title="Open this month"
+                    aria-label={
+                      m.change !== null && m.change !== 0
+                        ? `${label}, ${t(
+                            m.change < 0 ? 'history.lessThanBefore' : 'history.moreThanBefore',
+                            { percent: Math.abs(m.change) },
+                          )}`
+                        : label
+                    }
+                    title={t('history.openMonth')}
                     onClick={() => openMonth(m.key)}
                   >
                     <span className="row-main">
-                      <span className="t-row-title">{formatPeriodLabel(m.key)}</span>
-                      {soFar ? <span className="t-meta muted">So far</span> : null}
+                      <span className="t-row-title">{monthLabel}</span>
+                      {soFar ? <span className="t-meta muted">{t('common.soFar')}</span> : null}
                     </span>
                     {m.change !== null ? (
                       <span className="history-change t-small-number muted">

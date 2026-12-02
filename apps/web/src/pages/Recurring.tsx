@@ -9,6 +9,7 @@ import {
 } from '@expense-tracker/core/db/recurring';
 import { getCurrency, getMonthStartDay } from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { type I18n, useI18n } from '@expense-tracker/core/i18n';
 import { ordinal } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import {
@@ -60,10 +61,11 @@ function IconTile({ icon }: { icon: string | null }) {
 }
 
 function Tag({ variant }: { variant: 'paused' | 'varies' }) {
+  const { t } = useI18n();
   return variant === 'paused' ? (
-    <span className="tag t-tag">Paused</span>
+    <span className="tag t-tag">{t('common.paused')}</span>
   ) : (
-    <span className="tag tag-varies t-tag">Varies</span>
+    <span className="tag tag-varies t-tag">{t('common.varies')}</span>
   );
 }
 
@@ -78,14 +80,16 @@ function ItemValue({ item, large }: { item: RecurringItemRow; large?: boolean })
   );
 }
 
-const describe = (item: RecurringItemRow, currency: string) =>
-  `${item.name}, ${
-    !item.active
-      ? 'paused'
-      : item.defaultAmountMinor === null
-        ? 'amount varies'
-        : `${formatAmount(item.defaultAmountMinor)} ${currency}`
-  }`;
+const describe = (item: RecurringItemRow, currency: string, t: I18n['t']) =>
+  !item.active
+    ? t('recurring.itemPaused', { name: item.name })
+    : item.defaultAmountMinor === null
+      ? t('recurring.itemVaries', { name: item.name })
+      : t('recurring.itemAmount', {
+          name: item.name,
+          amount: formatAmount(item.defaultAmountMinor),
+          currency,
+        });
 
 function CategoryBlock({
   category,
@@ -96,6 +100,7 @@ function CategoryBlock({
   currency: string;
   onEdit: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const [only] = category.items;
   // Single-item categories show only the category row (F8), with the item's name if it differs.
   if (category.items.length === 1 && only) {
@@ -104,8 +109,8 @@ function CategoryBlock({
         <button
           type="button"
           className="rec-head rec-single"
-          aria-label={describe(only, currency)}
-          title="Edit this recurring expense"
+          aria-label={describe(only, currency, t)}
+          title={t('recurring.editTooltip')}
           onClick={() => onEdit(only.id)}
         >
           <IconTile icon={category.icon} />
@@ -141,8 +146,8 @@ function CategoryBlock({
             <button
               type="button"
               className="rec-item"
-              aria-label={describe(item, currency)}
-              title="Edit this recurring expense"
+              aria-label={describe(item, currency, t)}
+              title={t('recurring.editTooltip')}
               onClick={() => onEdit(item.id)}
             >
               <span className="row-main t-list-item">{item.name}</span>
@@ -159,6 +164,7 @@ function CategoryBlock({
 type Editing = { id?: string } | null;
 
 export function RecurringPage() {
+  const { t, locale } = useI18n();
   const [editing, setEditing] = useState<Editing>(null);
   const { overview, currency, monthStartDay } = useDbQuery((db) => ({
     overview: recurringOverview(db),
@@ -166,40 +172,44 @@ export function RecurringPage() {
     monthStartDay: getMonthStartDay(db),
   }));
   const group = overview.groups.length === 1 ? overview.groups[0] : undefined;
-  const counts = `${overview.activeCount} active${
-    overview.pausedCount ? `, ${overview.pausedCount} paused` : ''
-  }`;
+  const active = t('recurring.active', { count: overview.activeCount });
+  const counts = overview.pausedCount
+    ? t('recurring.activeAndPaused', {
+        active,
+        paused: t('recurring.paused', { count: overview.pausedCount }),
+      })
+    : active;
 
   return (
     <div className="page">
-      <PageHeader title="Recurring expenses">
+      <PageHeader title={t('recurring.title')}>
         <Button icon={Plus} variant="secondary" onClick={() => setEditing({})}>
-          Add recurring expense
+          {t('recurring.add')}
         </Button>
       </PageHeader>
 
       <div className="rec-layout">
-        <section className="card rec-summary" aria-label="Monthly total">
+        <section className="card rec-summary" aria-label={t('recurring.monthlyTotal')}>
           <p className="t-meta muted">
-            Added automatically on the {ordinal(monthStartDay)} of every month
+            {t('recurring.addedOn', { day: ordinal(monthStartDay, locale) })}
           </p>
           <p className="rec-kpi">
             <span className="t-kpi">{formatAmount(overview.monthlyTotalMinor)}</span>
-            <span className="t-body muted">{currency} / month</span>
+            <span className="t-body muted">{t('common.perMonth', { amount: currency })}</span>
           </p>
           {overview.activeCount + overview.pausedCount > 0 ? (
             <p className="rec-counted t-meta muted">
               {group ? <GroupDot color={group.color} /> : null}
               <span>
                 {group
-                  ? `Counted under ${group.name} · ${counts}`
-                  : `Across ${overview.groups.length} categories · ${counts}`}
+                  ? t('recurring.countedUnder', { group: group.name, counts })
+                  : t('recurring.across', { count: overview.groups.length, counts })}
               </span>
             </p>
           ) : null}
         </section>
 
-        <section className="card rec-template" aria-label="Template">
+        <section className="card rec-template" aria-label={t('recurring.template')}>
           {overview.categories.length > 0 ? (
             <ul className="rec-list">
               {overview.categories.map((category) => (
@@ -212,9 +222,7 @@ export function RecurringPage() {
               ))}
             </ul>
           ) : (
-            <p className="empty t-meta">
-              Nothing here yet. Add bills you pay every month and they’ll be filled in for you.
-            </p>
+            <p className="empty t-meta">{t('recurring.empty')}</p>
           )}
         </section>
       </div>

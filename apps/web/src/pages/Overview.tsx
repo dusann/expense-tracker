@@ -23,6 +23,7 @@ import {
 } from '@expense-tracker/core/domain/aggregates';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useSelectedPeriod } from '@expense-tracker/core/hooks/useSelectedPeriod';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatMonthName,
   formatPeriodLabel,
@@ -57,6 +58,7 @@ const DAY_MS = 86_400_000;
 export function OverviewPage() {
   const now = new Date();
   const navigate = useNavigate();
+  const { t, locale } = useI18n();
   const { key, isCurrent, monthStartDay, goTo } = useSelectedPeriod(now);
   const open = useDialogs((s) => s.open);
   const showToast = useUiStore((s) => s.showToast);
@@ -97,37 +99,61 @@ export function OverviewPage() {
   });
 
   const { currency } = data;
-  const previousName = formatMonthName(data.compare.previousKey);
-  const totalLabel = isCurrent ? 'Spent this month' : `Spent in ${formatMonthName(key)}`;
-  const suffix = data.compare.partial ? ' so far' : '';
+  const previousName = formatMonthName(data.compare.previousKey, locale);
+  const monthName = formatMonthName(key, locale);
+  const totalLabel = isCurrent
+    ? t('overview.spentThisMonth')
+    : t('overview.spentIn', { month: monthName });
+  const partial = data.compare.partial;
   const previousText =
     data.change === null
       ? null
       : data.change === 0
-        ? `Same as ${previousName}${suffix}`
-        : `${Math.abs(data.change)}% ${data.change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`;
+        ? t(partial ? 'overview.sameAsSoFar' : 'overview.sameAs', { month: previousName })
+        : t(
+            data.change < 0
+              ? partial
+                ? 'overview.lessThanSoFar'
+                : 'overview.lessThan'
+              : partial
+                ? 'overview.moreThanSoFar'
+                : 'overview.moreThan',
+            { percent: Math.abs(data.change), month: previousName },
+          );
   const vsAverage = data.average ? percentChange(data.total, data.average) : null;
   const averageText =
     vsAverage === null
       ? null
       : vsAverage === 0
-        ? 'Same as average'
-        : `${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'} average`;
+        ? t('overview.sameAsAverage')
+        : t(vsAverage < 0 ? 'overview.belowAverage' : 'overview.aboveAverage', {
+            percent: Math.abs(vsAverage),
+          });
   const averageTip =
     vsAverage === null || data.average === null
       ? null
-      : `Average of the 12 months before: ${formatAmount(roundToWhole(data.average))} ${currency} a month. ${
-          isCurrent ? 'This month so far' : formatMonthName(key)
-        }: ${formatAmount(data.total)} ${currency}${
-          vsAverage === 0
-            ? ', the same.'
-            : `, ${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'}.`
-        }`;
+      : t('overview.averageTip', {
+          average: `${formatAmount(roundToWhole(data.average))} ${currency}`,
+          comparison: t(
+            vsAverage === 0
+              ? 'overview.tipSame'
+              : vsAverage < 0
+                ? 'overview.tipBelow'
+                : 'overview.tipAbove',
+            {
+              period: isCurrent
+                ? t('overview.tipThisMonth')
+                : t('overview.tipMonth', { month: monthName }),
+              total: `${formatAmount(data.total)} ${currency}`,
+              percent: Math.abs(vsAverage),
+            },
+          ),
+        });
 
   const shares = percentShares(data.groups.map((g) => g.totalMinor));
   const rows = data.groups.map((g, i) => ({
     ...g,
-    name: g.name ?? 'Uncategorized',
+    name: g.name ?? t('common.uncategorized'),
     share: shares[i] ?? 0,
   }));
   const series = dailySeries(data.range, data.daily, now);
@@ -141,9 +167,9 @@ export function OverviewPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Overview">
+      <PageHeader title={t('overview.title')}>
         <MonthSwitcher
-          label={formatPeriodLabel(key)}
+          label={formatPeriodLabel(key, locale)}
           onPrevious={() => goTo(shiftPeriod(key, -1))}
           onNext={() => goTo(shiftPeriod(key, 1))}
           nextDisabled={isCurrent}
@@ -156,12 +182,12 @@ export function OverviewPage() {
             <button
               type="button"
               className="banner banner-recurring"
-              aria-label={`${needsAmount} recurring ${needsAmount === 1 ? 'needs' : 'need'} an amount`}
+              aria-label={t('overview.needsAmountLabel', { count: needsAmount })}
               onClick={() => open({ kind: 'needsAmount' })}
             >
               <span className="count-badge t-tag">{needsAmount}</span>
               <span className="t-body">
-                {needsAmount === 1 ? 'Fill in a recurring amount' : 'Fill in recurring amounts'}
+                {needsAmount === 1 ? t('overview.fillInOne') : t('overview.fillInMany')}
               </span>
               <ChevronRight size={18} aria-hidden />
             </button>
@@ -176,7 +202,10 @@ export function OverviewPage() {
               <span className="row-main">
                 <span className="t-row-title-strong">{data.trip.trip.name}</span>
                 <span className="t-meta">
-                  {formatAmount(data.trip.totalMinor)} {currency} so far · day {data.trip.days}
+                  {t('overview.tripMeta', {
+                    amount: `${formatAmount(data.trip.totalMinor)} ${currency}`,
+                    day: data.trip.days,
+                  })}
                 </span>
               </span>
               <ChevronRight size={18} aria-hidden />
@@ -186,18 +215,20 @@ export function OverviewPage() {
             <button
               type="button"
               className="banner banner-backup"
-              onClick={() => showToast({ message: `Downloaded ${runBackup()}` })}
+              onClick={() =>
+                showToast({ message: t('overview.downloaded', { file: runBackup() }) })
+              }
             >
               <CloudDownload size={18} aria-hidden />
               <span className="row-main">
-                <span className="t-row-title-strong">Back up your data</span>
+                <span className="t-row-title-strong">{t('overview.backUp')}</span>
                 <span className="t-meta muted">
                   {daysSinceBackup === null
-                    ? 'No backup yet: download a copy'
-                    : `Last backup ${daysSinceBackup} days ago`}
+                    ? t('overview.noBackupYetWeb')
+                    : t('overview.lastBackup', { count: daysSinceBackup })}
                 </span>
               </span>
-              <span className="t-body link-text">Download backup</span>
+              <span className="t-body link-text">{t('overview.downloadBackup')}</span>
             </button>
           ) : null}
         </div>
@@ -229,22 +260,22 @@ export function OverviewPage() {
         </section>
 
         <Card
-          title="Recent"
+          title={t('overview.recent')}
           action={
             <button
               type="button"
               className="link-btn t-body"
               onClick={() => void navigate('/entries')}
             >
-              See all
+              {t('overview.seeAll')}
             </button>
           }
         >
           {data.recent.length === 0 ? (
             <p className="empty t-meta">
               {isCurrent
-                ? 'No expenses yet. Press N or Add expense to log one.'
-                : `No expenses in ${formatMonthName(key)}.`}
+                ? t('overview.emptyThisMonthWeb')
+                : t('overview.emptyMonth', { month: monthName })}
             </p>
           ) : (
             <div className="list">
@@ -262,7 +293,7 @@ export function OverviewPage() {
       </div>
 
       <div className="grid grid-2">
-        <Card title="By category">
+        <Card title={t('overview.byCategory')}>
           <div className="by-category">
             <Donut
               size={desktop.donut}
@@ -270,14 +301,16 @@ export function OverviewPage() {
                 value: g.totalMinor,
                 color: g.color ?? groupColors.uncategorized,
               }))}
-              label={`Spending by category: ${rows.map((g) => `${g.name} ${g.share}%`).join(', ')}`}
+              label={t('overview.byCategoryLabel', {
+                list: rows.map((g) => `${g.name} ${g.share}%`).join(', '),
+              })}
             >
               <span className="t-donut-center">{formatAmount(data.total)}</span>
-              <span className="t-meta muted">{currency} spent</span>
+              <span className="t-meta muted">{t('overview.currencySpent', { currency })}</span>
             </Donut>
             <div className="category-list">
               {rows.length === 0 ? (
-                <p className="t-meta muted">No expenses this month.</p>
+                <p className="t-meta muted">{t('overview.noExpensesThisMonth')}</p>
               ) : (
                 rows.map((g) => {
                   const content = (
@@ -295,7 +328,7 @@ export function OverviewPage() {
                       type="button"
                       className="row row-compact"
                       aria-label={`${g.name}, ${g.share}%, ${formatAmount(g.totalMinor)} ${currency}`}
-                      title="Show these entries"
+                      title={t('overview.showEntries')}
                       onClick={() => {
                         setHistoryGroupId(g.groupId);
                         void navigate(`/entries?group=${g.groupId}`);
@@ -312,9 +345,11 @@ export function OverviewPage() {
               )}
               <div
                 className="sum-row row-compact"
-                aria-label={`Sum ${formatAmount(data.total)} ${currency}`}
+                aria-label={t('overview.sumLabel', {
+                  amount: `${formatAmount(data.total)} ${currency}`,
+                })}
               >
-                <span className="t-row-title-strong">Sum</span>
+                <span className="t-row-title-strong">{t('common.sum')}</span>
                 <span className="t-sum-amount">{formatAmount(data.total)}</span>
               </div>
             </div>
@@ -322,10 +357,12 @@ export function OverviewPage() {
         </Card>
 
         <Card
-          title="Daily spending"
+          title={t('overview.dailySpending')}
           action={
             <span className="t-meta muted">
-              {formatAmount(perDay)} {currency} a day · without recurring
+              {t('overview.perDayWithoutRecurring', {
+                amount: `${formatAmount(perDay)} ${currency}`,
+              })}
             </span>
           }
           padded
@@ -335,19 +372,21 @@ export function OverviewPage() {
               key: d.day,
               value: d.totalMinor,
               highlight: d.isToday,
-              title: `${formatShortDate(d.day)}: ${formatAmount(d.totalMinor)} ${currency}`,
+              title: `${formatShortDate(d.day, locale)}: ${formatAmount(d.totalMinor)} ${currency}`,
             }))}
             height={desktop.dailyChart}
             gap={3}
             radius={radius.input}
             average={perDay || null}
-            label={`Daily spending without recurring, ${formatAmount(perDay)} ${currency} a day on average`}
+            label={t('overview.dailyLabelWeb', { amount: `${formatAmount(perDay)} ${currency}` })}
           />
           {series.length > 0 ? (
             <div className="axis t-axis">
-              <span>{formatShortDate(series[0]!.day)}</span>
-              <span>{formatShortDate(series[Math.floor((series.length - 1) / 2)]!.day)}</span>
-              <span>{formatShortDate(series[series.length - 1]!.day)}</span>
+              <span>{formatShortDate(series[0]!.day, locale)}</span>
+              <span>
+                {formatShortDate(series[Math.floor((series.length - 1) / 2)]!.day, locale)}
+              </span>
+              <span>{formatShortDate(series[series.length - 1]!.day, locale)}</span>
             </div>
           ) : null}
         </Card>

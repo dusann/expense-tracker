@@ -1,5 +1,6 @@
 // Startup: own the database (one tab at a time), open it, then show the app. Other states:
 // another tab owns it ("Use here" takes it over), this tab gave it away, or opening failed.
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useEffect, useState } from 'react';
 
 import { App } from './App';
@@ -36,6 +37,7 @@ async function start(lock: Promise<TabLock | null>): Promise<State> {
 let starting: Promise<State> | undefined;
 
 export function Boot() {
+  const { t } = useI18n();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
@@ -54,17 +56,15 @@ export function Boot() {
       <div className="boot-card">
         {state.kind === 'error' ? (
           <>
-            <h1 className="t-sheet-title">Could not open your data</h1>
+            <h1 className="t-sheet-title">{t('shell.couldNotOpenData')}</h1>
             <p className="t-meta muted">{state.message}</p>
           </>
         ) : (
           <>
             <h1 className="t-sheet-title">
-              {state.moved ? 'Open in another tab' : 'Already open in another tab'}
+              {state.moved ? t('shell.openElsewhere') : t('shell.alreadyOpen')}
             </h1>
-            <p className="t-meta muted">
-              Expense Tracker works in one tab at a time, so changes are never lost between tabs.
-            </p>
+            <p className="t-meta muted">{t('shell.oneTabAtATime')}</p>
             <Button
               onClick={() => {
                 setState({ kind: 'loading' });
@@ -72,7 +72,7 @@ export function Boot() {
                 void starting.then(setState);
               }}
             >
-              Use here
+              {t('shell.useHere')}
             </Button>
           </>
         )}

@@ -65,6 +65,19 @@ it('plans the recurring template per month in the export', () => {
   expect(range.groups[0]?.plannedMinor).toBe(2_800_000);
 });
 
+it('exports in the given language', () => {
+  const { input, label, fileName } = loadExport(db, { kind: 'all' }, NOW, 'sr');
+  expect(fileName).toBe('expenses_2026-10-15_2026-11-30.xlsx');
+  expect(label).toMatch(/^Sve vreme · 15\. okt/);
+  expect(input.language).toBe('sr');
+  expect(input.entries.map((e) => e.group)).toContain('Bez kategorije');
+  expect(buildWorkbook(input).sheets.map((s) => s.name)).toEqual([
+    'Rezime',
+    'Po mesecima',
+    'Unosi',
+  ]);
+});
+
 it('exports all time from the first expense', () => {
   const { input, fileName } = loadExport(db, { kind: 'all' }, NOW);
   expect(fileName).toBe('expenses_2026-10-15_2026-11-30.xlsx');

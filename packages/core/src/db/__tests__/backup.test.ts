@@ -1,4 +1,5 @@
 import {
+  backupErrorText,
   backupIsDue,
   createBackup,
   InvalidBackupError,
@@ -104,6 +105,40 @@ it('rejects files that are not valid backups, leaving data untouched', async () 
   ];
   for (const text of bad) expect(() => parseBackup(text)).toThrow(InvalidBackupError);
   expect(snapshot(db)).toEqual(before);
+});
+
+it('says why a file is not a valid backup, in English and Serbian', () => {
+  const reason = (text: string) => {
+    try {
+      parseBackup(text);
+    } catch (error) {
+      if (error instanceof InvalidBackupError) return error;
+    }
+    throw new Error('expected an InvalidBackupError');
+  };
+  const notJson = reason('not json');
+  expect(notJson.code).toBe('notJson');
+  expect(notJson.message).toBe('Not a backup file (not JSON)');
+  expect(backupErrorText(notJson, 'sr')).toBe('Ovo nije fajl rezervne kopije (nije JSON)');
+
+  const format = reason(JSON.stringify({ app: 'expense-tracker', format: 99 }));
+  expect(format.reason).toEqual({ code: 'unsupportedFormat', format: '99' });
+  expect(format.message).toBe("Backup format 99 isn't supported");
+  expect(backupErrorText(format, 'sr')).toBe('Format rezervne kopije 99 nije podržan');
+
+  const row = reason(
+    JSON.stringify({
+      app: 'expense-tracker',
+      format: 3,
+      createdAt: '2026-11-30T18:00:00',
+      settings: {},
+      categories: [{ id: 1 }],
+    }),
+  );
+  expect(row.reason).toEqual({ code: 'damagedRow', part: 'categories', row: 1 });
+  expect(row.message).toBe('Damaged categories row 1');
+  expect(backupErrorText(row, 'en')).toBe(row.message);
+  expect(backupErrorText(row, 'sr')).toBe('Oštećen red 1 (kategorije)');
 });
 
 it('still restores a format 1 backup (before trips)', async () => {

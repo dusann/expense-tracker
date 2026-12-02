@@ -5,9 +5,11 @@ import {
   addSubcategory,
   DuplicateNameError,
   getCategory,
+  MissingNameError,
   updateCategory,
 } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { groupPalette } from '@expense-tracker/core/theme/tokens';
 import { useId, useState } from 'react';
@@ -25,12 +27,13 @@ function ColorSwatches({
   value: string | null;
   onChange: (color: string) => void;
 }) {
+  const { t } = useI18n();
   const labelId = useId();
   const name = useId();
   return (
     <div className="field">
       <span id={labelId} className="field-label t-field-label">
-        Colour
+        {t('categories.colour')}
       </span>
       <div className="swatches" role="radiogroup" aria-labelledby={labelId}>
         {groupPalette.map((swatch) => (
@@ -39,7 +42,7 @@ function ColorSwatches({
               type="radio"
               name={name}
               className="visually-hidden"
-              aria-label={`Colour ${swatch}`}
+              aria-label={t('categories.colourSwatch', { color: swatch })}
               checked={(value ?? '').toUpperCase() === swatch}
               onChange={() => onChange(swatch)}
             />
@@ -59,6 +62,7 @@ export function CategoryDialog({
   onClose: () => void;
 }) {
   const showToast = useUiStore((s) => s.showToast);
+  const { t } = useI18n();
   const errorId = useId();
   const [initial] = useState(() => {
     const db = getDb();
@@ -72,15 +76,15 @@ export function CategoryDialog({
   const [name, setName] = useState(category?.name ?? '');
   const [color, setColor] = useState<string | null>(category?.color ?? null);
   const [archived, setArchived] = useState(category?.archived ?? false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<DuplicateNameError | MissingNameError | null>(null);
 
   const title = category
     ? isGroup
-      ? 'Edit category'
-      : 'Edit subcategory'
+      ? t('categories.editTitle')
+      : t('categories.editSubTitle')
     : isGroup
-      ? 'New category'
-      : `New in ${parent.name}`;
+      ? t('categories.newTitle')
+      : t('categories.newSubTitle', { name: parent.name });
 
   const save = () => {
     if (!name.trim()) return;
@@ -94,9 +98,9 @@ export function CategoryDialog({
         addSubcategory(db, parent.id, name);
       }
       onClose();
-      showToast({ message: `Saved ${name.trim()}` });
+      showToast({ message: t('categories.saved', { name: name.trim() }) });
     } catch (e) {
-      if (e instanceof DuplicateNameError) setError(e.message);
+      if (e instanceof DuplicateNameError || e instanceof MissingNameError) setError(e);
       else throw e;
     }
   };
@@ -112,7 +116,7 @@ export function CategoryDialog({
       >
         <div className="field">
           <TextField
-            label="Name"
+            label={t('categories.name')}
             value={name}
             onChange={(text) => {
               setName(text);
@@ -125,7 +129,11 @@ export function CategoryDialog({
             aria-describedby={error ? errorId : undefined}
           />
           <p id={errorId} className="field-error t-meta cat-error" aria-live="polite">
-            {error}
+            {error instanceof DuplicateNameError
+              ? t('categories.duplicateName', { name: error.categoryName })
+              : error
+                ? t('categories.nameRequired')
+                : null}
           </p>
         </div>
 
@@ -133,15 +141,15 @@ export function CategoryDialog({
 
         {category ? (
           <CheckRow
-            title="Archived"
-            subtitle="Hidden when adding expenses; past entries keep it"
+            title={t('categories.archived')}
+            subtitle={t('categories.archivedHint')}
             value={archived}
             onChange={setArchived}
           />
         ) : null}
 
         <Button type="submit" large block disabled={!name.trim()}>
-          Save
+          {t('common.save')}
         </Button>
       </form>
     </Dialog>

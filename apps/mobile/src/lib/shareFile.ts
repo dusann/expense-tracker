@@ -3,6 +3,8 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
+import { t } from '@expense-tracker/core/i18n';
+
 export type ShareableFile = {
   bytes: Uint8Array;
   fileName: string;
@@ -16,7 +18,6 @@ export async function shareFile({ bytes, fileName, mimeType, uti }: ShareableFil
   if (file.exists) file.delete();
   file.create();
   await file.write(bytes);
-  if (!(await Sharing.isAvailableAsync()))
-    throw new Error('Sharing is not available on this device');
+  if (!(await Sharing.isAvailableAsync())) throw new Error(t('exporting.sharingUnavailable'));
   await Sharing.shareAsync(file.uri, { mimeType, UTI: uti, dialogTitle: fileName });
 }

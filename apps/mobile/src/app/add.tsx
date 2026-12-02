@@ -25,6 +25,7 @@ import {
 import { getActiveTrip, getTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useHardwareKeys } from '@/hooks/useHardwareKeys';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { toLocalIso } from '@expense-tracker/core/lib/dates';
 import {
   applyKey,
@@ -45,6 +46,7 @@ function close() {
 
 export default function AddExpenseScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { t } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
 
   // Read once when the sheet opens: edits must not be overwritten by live updates.
@@ -98,8 +100,8 @@ export default function AddExpenseScreen() {
       });
       close();
       showToast({
-        message: 'Expense updated',
-        actionLabel: 'Undo',
+        message: t('expense.updated'),
+        actionLabel: t('common.undo'),
         onAction: () => restoreExpenseSnapshot(getDb(), existing),
       });
     } else {
@@ -113,8 +115,8 @@ export default function AddExpenseScreen() {
       });
       close();
       showToast({
-        message: `Saved ${formatAmount(row.amountMinor)} ${currency}`,
-        actionLabel: 'Undo',
+        message: t('expense.saved', { amount: formatAmount(row.amountMinor), currency }),
+        actionLabel: t('common.undo'),
         onAction: () => deleteExpense(getDb(), row.id),
       });
     }
@@ -125,8 +127,8 @@ export default function AddExpenseScreen() {
     deleteExpense(getDb(), existing.id);
     close();
     showToast({
-      message: 'Expense deleted',
-      actionLabel: 'Undo',
+      message: t('expense.deleted'),
+      actionLabel: t('common.undo'),
       onAction: () => restoreExpense(getDb(), existing.id),
     });
   };
@@ -147,13 +149,13 @@ export default function AddExpenseScreen() {
 
   return (
     <Sheet
-      title={existing ? 'Edit expense' : 'New expense'}
+      title={existing ? t('expense.edit') : t('expense.new')}
       onClose={close}
       headerActions={
         existing ? (
           <IconButton
             icon={Trash}
-            accessibilityLabel="Delete expense"
+            accessibilityLabel={t('expense.delete')}
             onPress={remove}
             color={colors.textSecondary}
           />
@@ -170,7 +172,10 @@ export default function AddExpenseScreen() {
           style={styles.amountRow}
           accessible
           accessibilityRole="text"
-          accessibilityLabel={`Amount ${formatKeypadInput(input)} ${currency}`}
+          accessibilityLabel={t('expense.amountLabel', {
+            amount: formatKeypadInput(input),
+            currency,
+          })}
         >
           <Text
             style={[styles.amount, !input && styles.amountEmpty]}
@@ -184,7 +189,7 @@ export default function AddExpenseScreen() {
         </View>
 
         <View style={styles.block}>
-          <Text style={styles.sectionLabel}>Category · optional</Text>
+          <Text style={styles.sectionLabel}>{t('expense.categoryOptional')}</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -209,23 +214,23 @@ export default function AddExpenseScreen() {
 
         <View style={styles.fields}>
           <View style={styles.noteField}>
-            <Text style={styles.fieldLabel}>Note</Text>
+            <Text style={styles.fieldLabel}>{t('common.note')}</Text>
             <TextInput
               value={note}
               onChangeText={setNote}
-              placeholder="Optional"
+              placeholder={t('common.optional')}
               placeholderTextColor={colors.textDisabled}
               returnKeyType="done"
               onSubmitEditing={save}
               maxLength={120}
               style={styles.input}
-              accessibilityLabel="Note"
+              accessibilityLabel={t('common.note')}
             />
           </View>
           <DateField value={spentAt ?? toLocalIso(now)} onChange={setSpentAt} now={now} />
         </View>
 
-        <PrimaryButton label="Save" onPress={save} disabled={!canSave} />
+        <PrimaryButton label={t('common.save')} onPress={save} disabled={!canSave} />
 
         <Keypad onKey={press} />
       </ScrollView>

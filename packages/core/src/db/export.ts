@@ -3,10 +3,12 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import type { ExportInput } from '../export/workbook';
 import { type ExportPeriod, resolveExport } from '../export/period';
+import { type Language, localeFor, translate } from '../i18n';
 import { parseLocalIso, periodKeyFor } from '../lib/dates';
 
 import { readInChunks } from './chunked';
 import { recurringOverview } from './recurring';
+import { getLanguage } from './language';
 import { getCurrency, getMonthStartDay, listExpenses } from './repository';
 import { expenses } from './schema';
 import type { Db } from './types';
@@ -21,9 +23,21 @@ export function firstExpenseDay(db: Db): string | null {
   return row?.first ? row.first.slice(0, 10) : null;
 }
 
-export function loadExport(db: Db, period: ExportPeriod, now = new Date()) {
+/** @param language of the workbook's text and period label; default: the saved language. */
+export function loadExport(
+  db: Db,
+  period: ExportPeriod,
+  now = new Date(),
+  language: Language = getLanguage(db),
+) {
   const monthStartDay = getMonthStartDay(db);
-  const resolved = resolveExport(period, monthStartDay, now, firstExpenseDay(db));
+  const resolved = resolveExport(
+    period,
+    monthStartDay,
+    now,
+    firstExpenseDay(db),
+    localeFor(language),
+  );
   const months = resolved.months.length;
 
   // Planned = the current recurring template × the months in the export.
@@ -46,6 +60,7 @@ export function loadExport(db: Db, period: ExportPeriod, now = new Date()) {
   }
 
   const input: ExportInput = {
+    language,
     periodLabel: resolved.label,
     exportedAt: now,
     currency: getCurrency(db),
@@ -58,7 +73,7 @@ export function loadExport(db: Db, period: ExportPeriod, now = new Date()) {
       .map((e) => ({
         spentAt: e.spentAt,
         amountMinor: e.amountMinor,
-        group: e.groupName ?? 'Uncategorized',
+        group: e.groupName ?? translate(language, 'common.uncategorized'),
         category: e.categoryId && e.categoryId !== e.groupId ? (e.categoryName ?? '') : '',
         note: e.note ?? '',
         month: periodKeyFor(parseLocalIso(e.spentAt), monthStartDay),

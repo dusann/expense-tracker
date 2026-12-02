@@ -12,9 +12,11 @@ import {
   addSubcategory,
   DuplicateNameError,
   getCategory,
+  MissingNameError,
   updateCategory,
 } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { colors, groupPalette, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -26,6 +28,7 @@ function close() {
 export default function EditCategoryScreen() {
   const { id, parent } = useLocalSearchParams<{ id?: string; parent?: string }>();
   const showToast = useUiStore((s) => s.showToast);
+  const { t } = useI18n();
   const [initial] = useState(() => {
     const db = getDb();
     const category = id ? getCategory(db, id) : undefined;
@@ -38,15 +41,15 @@ export default function EditCategoryScreen() {
   const [name, setName] = useState(category?.name ?? '');
   const [color, setColor] = useState<string | null>(category?.color ?? null);
   const [archived, setArchived] = useState(category?.archived ?? false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<DuplicateNameError | MissingNameError | null>(null);
 
   const title = category
     ? isGroup
-      ? 'Edit category'
-      : 'Edit subcategory'
+      ? t('categories.editTitle')
+      : t('categories.editSubTitle')
     : isGroup
-      ? 'New category'
-      : `New in ${initial.parent?.name}`;
+      ? t('categories.newTitle')
+      : t('categories.newSubTitle', { name: initial.parent?.name ?? '' });
 
   const save = () => {
     const db = getDb();
@@ -59,9 +62,9 @@ export default function EditCategoryScreen() {
         addSubcategory(db, initial.parent!.id, name);
       }
       close();
-      showToast({ message: `Saved ${name.trim()}` });
+      showToast({ message: t('categories.saved', { name: name.trim() }) });
     } catch (e) {
-      if (e instanceof DuplicateNameError) setError(e.message);
+      if (e instanceof DuplicateNameError || e instanceof MissingNameError) setError(e);
       else throw e;
     }
   };
@@ -75,7 +78,7 @@ export default function EditCategoryScreen() {
       >
         <View style={styles.block}>
           <TextField
-            label="Name"
+            label={t('categories.name')}
             value={name}
             onChangeText={(text) => {
               setName(text);
@@ -86,14 +89,16 @@ export default function EditCategoryScreen() {
           />
           {error ? (
             <Text accessibilityLiveRegion="polite" style={styles.error}>
-              {error}
+              {error instanceof DuplicateNameError
+                ? t('categories.duplicateName', { name: error.categoryName })
+                : t('categories.nameRequired')}
             </Text>
           ) : null}
         </View>
 
         {isGroup ? (
           <View style={styles.block}>
-            <FieldLabel>Colour</FieldLabel>
+            <FieldLabel>{t('categories.colour')}</FieldLabel>
             <View style={styles.swatches} accessibilityRole="radiogroup">
               {groupPalette.map((swatch) => {
                 const selected = (color ?? '').toUpperCase() === swatch;
@@ -102,7 +107,7 @@ export default function EditCategoryScreen() {
                     key={swatch}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
-                    accessibilityLabel={`Colour ${swatch}`}
+                    accessibilityLabel={t('categories.colourSwatch', { color: swatch })}
                     onPress={() => setColor(swatch)}
                     style={[styles.swatchRing, selected && styles.swatchRingOn]}
                   >
@@ -116,14 +121,14 @@ export default function EditCategoryScreen() {
 
         {category ? (
           <CheckRow
-            title="Archived"
-            subtitle="Hidden when adding expenses; past entries keep it"
+            title={t('categories.archived')}
+            subtitle={t('categories.archivedHint')}
             value={archived}
             onChange={setArchived}
           />
         ) : null}
 
-        <PrimaryButton label="Save" onPress={save} disabled={!name.trim()} />
+        <PrimaryButton label={t('common.save')} onPress={save} disabled={!name.trim()} />
       </ScrollView>
     </Sheet>
   );

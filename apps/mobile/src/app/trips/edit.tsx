@@ -8,6 +8,7 @@ import { TextField } from '@/components/FormFields';
 import { Sheet } from '@/components/Sheet';
 import { getDb } from '@expense-tracker/core/db/client';
 import { getActiveTrip, getTrip, renameTrip, startTrip } from '@expense-tracker/core/db/trips';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { colors, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -18,6 +19,7 @@ function close() {
 
 export default function EditTripScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { t } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const [initial] = useState(() => {
     const db = getDb();
@@ -30,34 +32,32 @@ export default function EditTripScreen() {
     if (initial.trip) {
       renameTrip(db, initial.trip.id, name);
       close();
-      showToast({ message: `Renamed to ${name.trim()}` });
+      showToast({ message: t('trips.renamed', { name: name.trim() }) });
     } else {
       const trip = startTrip(db, name);
       close();
-      showToast({ message: `${trip.name} started — new expenses are added to it` });
+      showToast({ message: t('trips.started', { name: trip.name }) });
     }
   };
 
   return (
-    <Sheet title={initial.trip ? 'Rename trip' : 'Start a trip'} onClose={close}>
+    <Sheet title={t(initial.trip ? 'trips.rename' : 'trips.startATrip')} onClose={close}>
       <View style={styles.content}>
         <TextField
-          label="Name"
+          label={t('trips.name')}
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Greece 2026"
+          placeholder={t('trips.namePlaceholder')}
           autoFocus
           maxLength={40}
         />
         {!initial.trip ? (
           <Text style={styles.hint}>
-            {initial.active ? `This ends ${initial.active.name}. ` : ''}
-            While the trip is on, new expenses are tagged with it. They still count in the month as
-            usual, and the trip gets its own summary.
+            {initial.active ? t('trips.hintEnds', { name: initial.active.name }) : t('trips.hint')}
           </Text>
         ) : null}
         <PrimaryButton
-          label={initial.trip ? 'Save' : 'Start trip'}
+          label={t(initial.trip ? 'common.save' : 'trips.start')}
           onPress={save}
           disabled={!name.trim()}
         />

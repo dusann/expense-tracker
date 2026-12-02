@@ -10,14 +10,15 @@ import {
 } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { type MessageKey, useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { colors, fonts, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
-const tabs: Record<string, { label: string; Icon: LucideIcon }> = {
-  index: { label: 'Home', Icon: House },
-  dashboard: { label: 'Dashboard', Icon: ChartNoAxesColumn },
-  entries: { label: 'Entries', Icon: List },
-  settings: { label: 'Settings', Icon: SlidersHorizontal },
+const tabs: Record<string, { label: MessageKey; Icon: LucideIcon }> = {
+  index: { label: 'shell.home', Icon: House },
+  dashboard: { label: 'shell.dashboard', Icon: ChartNoAxesColumn },
+  entries: { label: 'shell.entries', Icon: List },
+  settings: { label: 'shell.settings', Icon: SlidersHorizontal },
 };
 
 /** How far the Add button rises above the bar. */
@@ -29,6 +30,7 @@ const ADD_RISE = space.xl;
  */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const setTabBarHeight = useUiStore((s) => s.setTabBarHeight);
+  const { t } = useI18n();
   return (
     <View
       accessibilityRole="tablist"
@@ -54,13 +56,13 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={tab.label}
+            accessibilityLabel={t(tab.label)}
             onPress={onPress}
             style={styles.item}
           >
             <tab.Icon size={size.icon} color={color} strokeWidth={1.5} />
             <Text style={[styles.label, { color }, focused && styles.labelActive]}>
-              {tab.label}
+              {t(tab.label)}
             </Text>
           </Pressable>
         );
@@ -72,11 +74,12 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
 }
 
 function AddButton() {
+  const { t } = useI18n();
   return (
     <View style={styles.item}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Add expense"
+        accessibilityLabel={t('shell.addExpense')}
         onPress={() => router.push('/add')}
         style={({ pressed }) => [styles.add, pressed && { backgroundColor: colors.primaryPressed }]}
       >

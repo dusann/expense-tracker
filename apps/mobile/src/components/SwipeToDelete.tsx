@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, motion, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 type Props = PropsWithChildren<{
@@ -31,6 +32,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  * iOS, Android and web. The child must have its own opaque background.
  */
 export function SwipeToDelete({ open, onOpenChange, onDelete, style, children }: Props) {
+  const { t } = useI18n();
   const [x] = useState(() => new Animated.Value(0));
 
   const settle = (to: number) =>
@@ -72,7 +74,7 @@ export function SwipeToDelete({ open, onOpenChange, onDelete, style, children }:
     <View style={[styles.wrap, style]}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel="Delete"
+        accessibilityLabel={t('common.delete')}
         aria-hidden={!open}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
@@ -91,7 +93,7 @@ export function SwipeToDelete({ open, onOpenChange, onDelete, style, children }:
         ]}
       >
         <Trash size={20} color={colors.onDestructive} strokeWidth={1.5} />
-        <Text style={styles.actionText}>Delete</Text>
+        <Text style={styles.actionText}>{t('common.delete')}</Text>
       </AnimatedPressable>
       <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
         {children}

@@ -3,17 +3,23 @@
 import { getDb } from '@expense-tracker/core/db/client';
 import { loadExport } from '@expense-tracker/core/db/export';
 import type { ExportPeriod } from '@expense-tracker/core/export/period';
+import { currentLanguage, type Language } from '@expense-tracker/core/i18n';
 
 import { downloadFile } from './files';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export async function exportWorkbook(period: ExportPeriod, now = new Date()): Promise<string> {
+/** The workbook's text follows `language` (the app's language by default). */
+export async function exportWorkbook(
+  period: ExportPeriod,
+  now = new Date(),
+  language: Language = currentLanguage(),
+): Promise<string> {
   const [{ buildWorkbook }, { toXlsx }] = await Promise.all([
     import('@expense-tracker/core/export/workbook'),
     import('@expense-tracker/core/export/xlsx'),
   ]);
-  const { input, fileName } = loadExport(getDb(), period, now);
+  const { input, fileName } = loadExport(getDb(), period, now, language);
   downloadFile(toXlsx(buildWorkbook(input)), fileName, XLSX_MIME);
   return fileName;
 }

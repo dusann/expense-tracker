@@ -21,6 +21,7 @@ import {
 import { percentShares } from '@expense-tracker/core/domain/aggregates';
 import { groupByDay } from '@expense-tracker/core/domain/entries';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { ALL_TIME, formatDayHeader, formatSpan, toLocalIso } from '@expense-tracker/core/lib/dates';
 import { formatAmount, roundToWhole } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
@@ -28,6 +29,7 @@ import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const now = new Date();
   const data = useDbQuery((db) => ({
@@ -40,7 +42,11 @@ export default function TripScreen() {
 
   if (!summary) {
     return (
-      <Screen pushed header={<BackLink label="Trips" fallback="/trips" />} title="Trip not found" />
+      <Screen
+        pushed
+        header={<BackLink label={t('trips.title')} fallback="/trips" />}
+        title={t('trips.notFound')}
+      />
     );
   }
 
@@ -53,8 +59,8 @@ export default function TripScreen() {
     const deleted = deleteTrip(getDb(), trip.id);
     router.back();
     showToast({
-      message: `Deleted ${trip.name} (expenses kept)`,
-      actionLabel: 'Undo',
+      message: t('trips.deleted', { name: trip.name }),
+      actionLabel: t('common.undo'),
       onAction: () => restoreTrip(getDb(), deleted),
     });
   };
@@ -64,17 +70,17 @@ export default function TripScreen() {
       pushed
       header={
         <View style={styles.headerRow}>
-          <BackLink label="Trips" fallback="/trips" />
+          <BackLink label={t('trips.title')} fallback="/trips" />
           <View style={styles.headerActions}>
             <IconButton
               icon={Pencil}
-              accessibilityLabel="Rename trip"
+              accessibilityLabel={t('trips.rename')}
               onPress={() => router.push({ pathname: '/trips/edit', params: { id: trip.id } })}
               color={colors.textSecondary}
             />
             <IconButton
               icon={Trash}
-              accessibilityLabel="Delete trip"
+              accessibilityLabel={t('trips.delete')}
               onPress={remove}
               color={colors.textSecondary}
             />
@@ -85,17 +91,20 @@ export default function TripScreen() {
     >
       <Card style={styles.summary}>
         <Text style={styles.meta}>
-          {active ? 'On now · ' : ''}
-          {formatSpan(trip.startedAt, trip.endedAt ?? toLocalIso(now))} · {summary.days}{' '}
-          {summary.days === 1 ? 'day' : 'days'}
+          {t(active ? 'trips.summaryMetaActive' : 'trips.summaryMeta', {
+            span: formatSpan(trip.startedAt, trip.endedAt ?? toLocalIso(now), locale),
+            days: t('common.days', { count: summary.days }),
+          })}
         </Text>
         <View style={styles.kpiRow}>
           <Text style={styles.kpi}>{formatAmount(summary.totalMinor)}</Text>
           <Text style={styles.kpiUnit}>{currency}</Text>
         </View>
         <Text style={styles.meta}>
-          Avg {formatAmount(roundToWhole(summary.perDayMinor))} {currency} / day · counted in the
-          monthly totals as usual
+          {t('trips.perDayNote', {
+            amount: formatAmount(roundToWhole(summary.perDayMinor)),
+            currency,
+          })}
         </Text>
       </Card>
 
@@ -106,11 +115,11 @@ export default function TripScreen() {
               key={g.groupId ?? 'none'}
               style={[styles.groupRow, i > 0 && styles.divider]}
               accessible
-              accessibilityLabel={`${g.name ?? 'Uncategorized'}, ${shares[i]}%, ${formatAmount(g.totalMinor)} ${currency}`}
+              accessibilityLabel={`${g.name ?? t('common.uncategorized')}, ${shares[i]}%, ${formatAmount(g.totalMinor)} ${currency}`}
             >
               <GroupDot color={g.color} />
               <Text style={styles.groupName} numberOfLines={1}>
-                {g.name ?? 'Uncategorized'}
+                {g.name ?? t('common.uncategorized')}
               </Text>
               <Text style={styles.share}>{shares[i]}%</Text>
               <Text style={styles.amount} numberOfLines={1}>
@@ -120,23 +129,23 @@ export default function TripScreen() {
           ))}
         </Card>
       ) : (
-        <Text style={styles.meta}>No expenses on this trip yet.</Text>
+        <Text style={styles.meta}>{t('trips.noExpenses')}</Text>
       )}
 
       {active ? (
         <SecondaryButton
-          label="End trip"
+          label={t('trips.end')}
           onPress={() => {
             endTrip(getDb(), trip.id);
             showToast({
-              message: `${trip.name} ended`,
-              actionLabel: 'Undo',
+              message: t('trips.ended', { name: trip.name }),
+              actionLabel: t('common.undo'),
               onAction: () => resumeTrip(getDb(), trip.id),
             });
           }}
         />
       ) : (
-        <SecondaryButton label="Continue this trip" onPress={() => resumeTrip(getDb(), trip.id)} />
+        <SecondaryButton label={t('trips.continue')} onPress={() => resumeTrip(getDb(), trip.id)} />
       )}
 
       {sections.map((section) => (
@@ -145,9 +154,9 @@ export default function TripScreen() {
             style={styles.dayHeader}
             accessible
             accessibilityRole="header"
-            accessibilityLabel={`${formatDayHeader(section.day, now)}, ${formatAmount(section.totalMinor)} ${currency}`}
+            accessibilityLabel={`${formatDayHeader(section.day, now, locale)}, ${formatAmount(section.totalMinor)} ${currency}`}
           >
-            <Text style={styles.dayLabel}>{formatDayHeader(section.day, now)}</Text>
+            <Text style={styles.dayLabel}>{formatDayHeader(section.day, now, locale)}</Text>
             <Text style={styles.dayTotal}>
               {formatAmount(section.totalMinor)} {currency}
             </Text>

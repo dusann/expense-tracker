@@ -26,6 +26,7 @@ import {
 } from '@expense-tracker/core/db/repository';
 import { groupByDay } from '@expense-tracker/core/domain/entries';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { ALL_TIME, formatDayHeader } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
@@ -36,6 +37,7 @@ const PAGE_SIZE = 100;
 
 export default function EntriesScreen() {
   const insets = useSafeAreaInsets();
+  const { t, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const { group } = useLocalSearchParams<{ group?: string }>();
   const groupId = group || undefined;
@@ -75,8 +77,8 @@ export default function EntriesScreen() {
     deleteExpense(getDb(), id);
     setOpenId(null);
     showToast({
-      message: 'Expense deleted',
-      actionLabel: 'Undo',
+      message: t('entries.deleted'),
+      actionLabel: t('common.undo'),
       onAction: () => restoreExpense(getDb(), id),
     });
   };
@@ -84,7 +86,7 @@ export default function EntriesScreen() {
   const header = (
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>
-        Entries
+        {t('entries.title')}
       </Text>
       <ScrollView
         ref={chipScroll}
@@ -93,7 +95,11 @@ export default function EntriesScreen() {
         style={styles.chipScroll}
         contentContainerStyle={styles.chips}
       >
-        <CategoryChip label="All" selected={!groupId} onPress={() => selectGroup(undefined)} />
+        <CategoryChip
+          label={t('common.all')}
+          selected={!groupId}
+          onPress={() => selectGroup(undefined)}
+        />
         {groups.map((g) => (
           <View
             key={g.id}
@@ -124,11 +130,11 @@ export default function EntriesScreen() {
       ListHeaderComponent={header}
       ListEmptyComponent={
         <Text style={styles.empty}>
-          {groupName ? `No ${groupName} expenses yet.` : 'No expenses yet.'}
+          {groupName ? t('entries.emptyGroup', { group: groupName }) : t('entries.empty')}
         </Text>
       }
       renderSectionHeader={({ section }) => {
-        const title = formatDayHeader(section.day, now);
+        const title = formatDayHeader(section.day, now, locale);
         const total = `${formatAmount(section.totalMinor)} ${data.currency}`;
         return (
           <View
@@ -162,7 +168,7 @@ export default function EntriesScreen() {
               expense={item}
               now={now}
               timeOnly
-              accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
+              accessibilityActions={[{ name: 'delete', label: t('common.delete') }]}
               onAccessibilityAction={(e) =>
                 e.nativeEvent.actionName === 'delete' && remove(item.id)
               }

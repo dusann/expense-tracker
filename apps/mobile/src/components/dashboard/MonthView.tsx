@@ -16,6 +16,7 @@ import {
 import { dailySeries, percentShares } from '@expense-tracker/core/domain/aggregates';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useSelectedPeriod } from '@expense-tracker/core/hooks/useSelectedPeriod';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatPeriodLabel,
   formatShortDate,
@@ -34,6 +35,7 @@ import {
 
 export function MonthView() {
   const now = new Date();
+  const { t, locale } = useI18n();
   const { key, isCurrent, monthStartDay, goTo } = useSelectedPeriod(now);
   const range = periodRange(key, monthStartDay);
 
@@ -48,7 +50,7 @@ export function MonthView() {
   const shares = percentShares(data.groups.map((g) => g.totalMinor));
   const rows = data.groups.map((g, i) => ({
     ...g,
-    name: g.name ?? 'Uncategorized',
+    name: g.name ?? t('common.uncategorized'),
     share: shares[i] ?? 0,
   }));
   const series = dailySeries(range, data.daily, now);
@@ -60,7 +62,7 @@ export function MonthView() {
   return (
     <>
       <MonthSwitcher
-        label={formatPeriodLabel(key)}
+        label={formatPeriodLabel(key, locale)}
         onPrevious={() => goTo(shiftPeriod(key, -1))}
         onNext={() => goTo(shiftPeriod(key, 1))}
         nextDisabled={isCurrent}
@@ -73,18 +75,20 @@ export function MonthView() {
               value: g.totalMinor,
               color: g.color ?? groupColors.uncategorized,
             }))}
-            accessibilityLabel={`Spending by category: ${rows
-              .map((g) => `${g.name} ${g.share}%`)
-              .join(', ')}`}
+            accessibilityLabel={t('overview.byCategoryLabel', {
+              list: rows.map((g) => `${g.name} ${g.share}%`).join(', '),
+            })}
           >
             <Text style={styles.donutTotal}>{formatAmount(data.total)}</Text>
-            <Text style={styles.donutCaption}>{data.currency} spent</Text>
+            <Text style={styles.donutCaption}>
+              {t('overview.currencySpent', { currency: data.currency })}
+            </Text>
           </Donut>
         </View>
 
         <View>
           {rows.length === 0 ? (
-            <Text style={styles.empty}>No expenses this month.</Text>
+            <Text style={styles.empty}>{t('overview.noExpensesThisMonth')}</Text>
           ) : (
             rows.map((g, i) => {
               const content = (
@@ -106,7 +110,7 @@ export function MonthView() {
                   key={g.groupId}
                   accessibilityRole="button"
                   accessibilityLabel={`${g.name}, ${g.share}%, ${formatAmount(g.totalMinor)} ${data.currency}`}
-                  accessibilityHint="Shows these entries"
+                  accessibilityHint={t('overview.showsEntries')}
                   onPress={() =>
                     router.navigate({ pathname: '/entries', params: { group: g.groupId } })
                   }
@@ -124,9 +128,11 @@ export function MonthView() {
           <View
             style={styles.sumRow}
             accessible
-            accessibilityLabel={`Sum ${formatAmount(data.total)} ${data.currency}`}
+            accessibilityLabel={t('overview.sumLabel', {
+              amount: `${formatAmount(data.total)} ${data.currency}`,
+            })}
           >
-            <Text style={styles.sumLabel}>Sum</Text>
+            <Text style={styles.sumLabel}>{t('common.sum')}</Text>
             <Text style={styles.sumAmount}>{formatAmount(data.total)}</Text>
           </View>
         </View>
@@ -135,11 +141,11 @@ export function MonthView() {
       <Card style={styles.daily}>
         <View style={styles.dailyHeader}>
           <View>
-            <Text style={styles.cardTitle}>Daily spending</Text>
-            <Text style={styles.meta}>Without recurring</Text>
+            <Text style={styles.cardTitle}>{t('overview.dailySpending')}</Text>
+            <Text style={styles.meta}>{t('overview.withoutRecurring')}</Text>
           </View>
           <Text style={styles.meta}>
-            Avg {formatAmount(perDay)} {data.currency} / day
+            {t('overview.avgPerDay', { amount: `${formatAmount(perDay)} ${data.currency}` })}
           </Text>
         </View>
         <BarChart
@@ -147,17 +153,19 @@ export function MonthView() {
           height={size.dailyChart}
           gap={space.xs}
           radius={3}
-          accessibilityLabel={`Daily spending without recurring, average ${formatAmount(perDay)} ${data.currency} per day`}
+          accessibilityLabel={t('overview.dailyLabel', {
+            amount: `${formatAmount(perDay)} ${data.currency}`,
+          })}
         />
         {series.length > 0 ? (
           <View style={styles.axis}>
-            <Text style={styles.axisLabel}>{formatShortDate(series[0]!.day)}</Text>
+            <Text style={styles.axisLabel}>{formatShortDate(series[0]!.day, locale)}</Text>
             {series.length > 2 && middle ? (
-              <Text style={styles.axisLabel}>{formatShortDate(middle.day)}</Text>
+              <Text style={styles.axisLabel}>{formatShortDate(middle.day, locale)}</Text>
             ) : null}
             {last && series.length > 1 ? (
               <Text style={styles.axisLabel}>
-                {last.isToday ? 'Today' : formatShortDate(last.day)}
+                {last.isToday ? t('common.today') : formatShortDate(last.day, locale)}
               </Text>
             ) : null}
           </View>

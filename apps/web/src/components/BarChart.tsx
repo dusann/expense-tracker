@@ -1,3 +1,4 @@
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, size } from '@expense-tracker/core/theme/tokens';
 
 /** `empty` keeps a slot but draws nothing (so a short series keeps normal bar widths). */
@@ -18,13 +19,14 @@ type Props = {
   height: number;
   gap: number;
   radius: number;
-  /** Draws a dashed line labelled "avg" at this value. */
+  /** Draws a dashed line labelled "avg" (in the app's language) at this value. */
   average?: number | null;
   label: string;
 };
 
 /** Vertical bars scaled to the largest value (or the average, if higher). Highlighted bars are dark. */
 export function BarChart({ bars, height, gap, radius, average, label }: Props) {
+  const { t } = useI18n();
   const max = Math.max(1, average ?? 0, ...bars.map((b) => b.value));
   const avgTop = average ? height - (average / max) * height : null;
   // Put "avg" over the lower of the two end bars so it doesn't sit on a tall one.
@@ -58,7 +60,7 @@ export function BarChart({ bars, height, gap, radius, average, label }: Props) {
             className="bar-avg-label t-axis-small"
             style={labelLeft ? { left: 0 } : { right: 0 }}
           >
-            avg
+            {t('history.avg')}
           </span>
         </div>
       ) : null}

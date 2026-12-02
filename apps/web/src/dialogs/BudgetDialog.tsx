@@ -5,6 +5,7 @@ import { getCurrency } from '@expense-tracker/core/db/repository';
 import { formatMonthName, type PeriodKey } from '@expense-tracker/core/lib/dates';
 import { inputFromMinor } from '@expense-tracker/core/lib/keypad';
 import { formatAmount, parseAmountInput } from '@expense-tracker/core/lib/money';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { useState } from 'react';
 
@@ -13,6 +14,7 @@ import { Dialog } from '@/components/Dialog';
 import { AmountField } from '@/components/Fields';
 
 export function BudgetDialog({ month, onClose }: { month: PeriodKey; onClose: () => void }) {
+  const { t, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const [initial] = useState(() => {
     const db = getDb();
@@ -23,7 +25,7 @@ export function BudgetDialog({ month, onClose }: { month: PeriodKey; onClose: ()
   );
   const amountMinor = parseAmountInput(amount);
   const valid = amountMinor !== null && amountMinor > 0;
-  const monthName = formatMonthName(month);
+  const monthName = formatMonthName(month, locale);
 
   const save = (value: number | null) => {
     setBudget(getDb(), month, value);
@@ -31,13 +33,16 @@ export function BudgetDialog({ month, onClose }: { month: PeriodKey; onClose: ()
     showToast({
       message:
         value === null
-          ? `No budget from ${monthName}`
-          : `Budget ${formatAmount(value)} ${initial.currency} a month`,
+          ? t('expense.noBudgetFrom', { month: monthName })
+          : t('expense.budgetPerMonth', {
+              amount: formatAmount(value),
+              currency: initial.currency,
+            }),
     });
   };
 
   return (
-    <Dialog title="Monthly budget" onClose={onClose}>
+    <Dialog title={t('expense.monthlyBudget')} onClose={onClose}>
       <form
         className="dialog-form"
         onSubmit={(event) => {
@@ -46,23 +51,21 @@ export function BudgetDialog({ month, onClose }: { month: PeriodKey; onClose: ()
         }}
       >
         <AmountField
-          label="Budget each month"
+          label={t('expense.budgetEachMonth')}
           value={amount}
           onChange={setAmount}
           currency={initial.currency}
           autoFocus
         />
-        <p className="t-meta muted">
-          From {monthName} on, until you change it. Overview shows how much of it you’ve spent.
-        </p>
+        <p className="t-meta muted">{t('expense.budgetHintOverview', { month: monthName })}</p>
         <div className="dialog-actions">
           {initial.budget !== null ? (
             <Button variant="secondary" onClick={() => save(null)}>
-              Remove budget
+              {t('expense.removeBudget')}
             </Button>
           ) : null}
           <Button type="submit" disabled={!valid}>
-            Save
+            {t('common.save')}
           </Button>
         </div>
       </form>

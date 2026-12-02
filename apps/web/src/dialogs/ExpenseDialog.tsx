@@ -13,6 +13,7 @@ import {
 } from '@expense-tracker/core/db/repository';
 import { getActiveTrip, getTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { toLocalIso } from '@expense-tracker/core/lib/dates';
 import { inputFromMinor } from '@expense-tracker/core/lib/keypad';
 import { formatAmount, parseAmountInput } from '@expense-tracker/core/lib/money';
@@ -26,6 +27,7 @@ import { Dialog } from '@/components/Dialog';
 import { AmountField, CheckRow, DateTimeField, TextField } from '@/components/Fields';
 
 export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => void }) {
+  const { t } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   // Read once when the dialog opens: edits must not be overwritten by live updates.
   const [initial] = useState(() => {
@@ -74,8 +76,8 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
       });
       onClose();
       showToast({
-        message: 'Expense updated',
-        actionLabel: 'Undo',
+        message: t('expense.updated'),
+        actionLabel: t('common.undo'),
         onAction: () => restoreExpenseSnapshot(getDb(), existing),
       });
     } else {
@@ -89,8 +91,8 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
       });
       onClose();
       showToast({
-        message: `Saved ${formatAmount(row.amountMinor)} ${currency}`,
-        actionLabel: 'Undo',
+        message: t('expense.saved', { amount: formatAmount(row.amountMinor), currency }),
+        actionLabel: t('common.undo'),
         onAction: () => deleteExpense(getDb(), row.id),
       });
     }
@@ -101,18 +103,18 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
     deleteExpense(getDb(), existing.id);
     onClose();
     showToast({
-      message: 'Expense deleted',
-      actionLabel: 'Undo',
+      message: t('expense.deleted'),
+      actionLabel: t('common.undo'),
       onAction: () => restoreExpense(getDb(), existing.id),
     });
   };
 
   return (
     <Dialog
-      title={existing ? 'Edit expense' : 'New expense'}
+      title={existing ? t('expense.edit') : t('expense.new')}
       onClose={onClose}
       headerActions={
-        existing ? <IconButton icon={Trash2} label="Delete expense" onClick={remove} /> : null
+        existing ? <IconButton icon={Trash2} label={t('expense.delete')} onClick={remove} /> : null
       }
     >
       <form
@@ -123,7 +125,7 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
         }}
       >
         <AmountField
-          label="Amount"
+          label={t('common.amount')}
           value={input}
           onChange={setInput}
           currency={currency}
@@ -131,29 +133,38 @@ export function ExpenseDialog({ id, onClose }: { id?: string; onClose: () => voi
           large
         />
         <div className="field">
-          <span className="field-label t-label">Category · optional</span>
-          <CategoryChips groups={groups} value={groupId} onChange={setGroupId} label="Category" />
+          <span className="field-label t-label">{t('expense.categoryOptional')}</span>
+          <CategoryChips
+            groups={groups}
+            value={groupId}
+            onChange={setGroupId}
+            label={t('common.category')}
+          />
         </div>
         {initial.trip ? (
           <CheckRow
-            title={`Part of ${initial.trip.name}`}
-            subtitle="Trip spending also counts in the month"
+            title={t('expense.partOfTrip', { name: initial.trip.name })}
+            subtitle={t('expense.tripCountsInMonth')}
             value={onTrip}
             onChange={setOnTrip}
           />
         ) : null}
         <div className="grid grid-2">
           <TextField
-            label="Note"
+            label={t('common.note')}
             value={note}
             onChange={setNote}
-            placeholder="Optional"
+            placeholder={t('common.optional')}
             maxLength={120}
           />
-          <DateTimeField label="Date" value={spentAt ?? initial.now} onChange={setSpentAt} />
+          <DateTimeField
+            label={t('common.date')}
+            value={spentAt ?? initial.now}
+            onChange={setSpentAt}
+          />
         </div>
         <Button type="submit" large block disabled={!canSave}>
-          Save
+          {t('common.save')}
         </Button>
       </form>
     </Dialog>

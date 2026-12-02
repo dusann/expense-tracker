@@ -12,6 +12,7 @@ import {
   Tags,
   Wallet,
 } from 'lucide-react';
+import { type MessageKey, useI18n } from '@expense-tracker/core/i18n';
 import { useEffect } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 
@@ -29,14 +30,14 @@ import { TripsPage } from './pages/Trips';
 import { useDialogs } from './store/dialogs';
 
 const NAV = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/history', label: 'History', icon: ChartColumn },
-  { to: '/entries', label: 'Entries', icon: List },
-  { to: '/trips', label: 'Trips', icon: Plane },
-  { to: '/recurring', label: 'Recurring', icon: Repeat },
-  { to: '/categories', label: 'Categories', icon: Tags },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
-] as const;
+  { to: '/', label: 'shell.overview', icon: LayoutDashboard },
+  { to: '/history', label: 'shell.history', icon: ChartColumn },
+  { to: '/entries', label: 'shell.entries', icon: List },
+  { to: '/trips', label: 'shell.trips', icon: Plane },
+  { to: '/recurring', label: 'shell.recurring', icon: Repeat },
+  { to: '/categories', label: 'shell.categories', icon: Tags },
+  { to: '/settings', label: 'shell.settings', icon: SettingsIcon },
+] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[];
 
 function isTyping(target: EventTarget | null) {
   return (
@@ -46,6 +47,7 @@ function isTyping(target: EventTarget | null) {
 }
 
 export function App() {
+  const { t } = useI18n();
   const open = useDialogs((s) => s.open);
   const dialog = useDialogs((s) => s.dialog);
 
@@ -74,26 +76,26 @@ export function App() {
           large
           onClick={() => open({ kind: 'expense' })}
           aria-keyshortcuts="N"
-          title="Add expense (N)"
+          title={t('shell.addExpenseShortcut')}
         >
-          Add expense
+          {t('shell.addExpense')}
         </Button>
-        <nav className="nav" aria-label="Main">
+        <nav className="nav" aria-label={t('shell.mainNav')}>
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) => `nav-link t-body${isActive ? ' active' : ''}`}
-              aria-label={label}
+              aria-label={t(label)}
             >
               <Icon size={20} strokeWidth={1.75} aria-hidden />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </NavLink>
           ))}
         </nav>
         <p className="sidebar-foot t-small muted">
-          <CalendarRange size={14} aria-hidden /> Data stays in this browser.
+          <CalendarRange size={14} aria-hidden /> {t('shell.dataStaysHere')}
         </p>
       </aside>
       <main className="content">

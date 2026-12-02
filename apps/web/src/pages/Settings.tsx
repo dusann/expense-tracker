@@ -1,10 +1,12 @@
-// Settings: categories, recurring and trips; currency and month start; Excel export, backup and
-// restore. Same copy as the mobile screen, except web downloads files instead of sharing them.
+// Settings: categories, recurring and trips; currency, month start and language; Excel export,
+// backup and restore. Same copy as the mobile screen, except web downloads files instead of
+// sharing them.
 import '@/styles/settings.css';
 
-import { type Backup, InvalidBackupError } from '@expense-tracker/core/db/backup';
+import { type Backup, backupErrorText, InvalidBackupError } from '@expense-tracker/core/db/backup';
 import { categoryTree } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
+import { setLanguage } from '@expense-tracker/core/db/language';
 import { recurringOverview } from '@expense-tracker/core/db/recurring';
 import {
   getCurrency,
@@ -14,6 +16,13 @@ import {
 } from '@expense-tracker/core/db/repository';
 import { getActiveTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import {
+  currentLocale,
+  isLanguage,
+  LANGUAGES,
+  t as tNow,
+  useI18n,
+} from '@expense-tracker/core/i18n';
 import { CURRENCIES } from '@expense-tracker/core/lib/currencies';
 import { formatDayMonth, ordinal } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
@@ -24,6 +33,7 @@ import {
   CircleDollarSign,
   Download,
   FileSpreadsheet,
+  Languages,
   type LucideIcon,
   Plane,
   Repeat,
@@ -131,6 +141,7 @@ function SelectRow({
 }
 
 export function SettingsPage() {
+  const { t, language, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const [exporting, setExporting] = useState(false);
   const [pendingRestore, setPendingRestore] = useState<Backup | null>(null);
@@ -145,9 +156,9 @@ export function SettingsPage() {
 
   const backUp = () => {
     try {
-      showToast({ message: `Downloaded ${runBackup()}` });
+      showToast({ message: t('settings.downloaded', { fileName: runBackup() }) });
     } catch (error) {
-      showToast({ message: `Backup failed: ${errorText(error)}` });
+      showToast({ message: t('settings.backupFailed', { error: errorText(error) }) });
     }
   };
 
@@ -159,8 +170,8 @@ export function SettingsPage() {
       showToast({
         message:
           error instanceof InvalidBackupError
-            ? `Can’t restore: ${error.message}`
-            : `Couldn’t read the file: ${errorText(error)}`,
+            ? t('settings.cantRestore', { reason: backupErrorText(error, language) })
+            : t('settings.cantReadFile', { error: errorText(error) }),
       });
     }
   };
@@ -169,40 +180,45 @@ export function SettingsPage() {
     if (!pendingRestore) return;
     applyBackup(pendingRestore);
     setPendingRestore(null);
-    showToast({ message: `Restored the backup from ${formatDayMonth(pendingRestore.createdAt)}` });
+    // The backup may have switched the language, so translate after restoring.
+    showToast({
+      message: tNow('settings.restored', {
+        date: formatDayMonth(pendingRestore.createdAt, currentLocale()),
+      }),
+    });
   };
 
   return (
     <div className="page settings-page">
-      <PageHeader title="Settings" />
+      <PageHeader title={t('settings.title')} />
 
       <div className="settings-grid">
-        <Card title="Categories">
+        <Card title={t('settings.categories')}>
           <div className="list">
             <LinkRow
               icon={Tag}
-              label="Manage categories"
-              value={`${data.groups} ${data.groups === 1 ? 'category' : 'categories'}`}
+              label={t('settings.manageCategories')}
+              value={t('settings.categoryCount', { count: data.groups })}
               to="/categories"
             />
             <LinkRow
               icon={Repeat}
-              label="Recurring expenses"
-              value={`${formatAmount(data.recurring)} / mo`}
+              label={t('settings.recurring')}
+              value={t('settings.perMonthShort', { amount: formatAmount(data.recurring) })}
               to="/recurring"
             />
             <LinkRow
               icon={Plane}
-              label="Trips"
-              value={data.activeTrip ?? 'None active'}
+              label={t('settings.trips')}
+              value={data.activeTrip ?? t('settings.noActiveTrip')}
               to="/trips"
             />
           </div>
         </Card>
 
-        <Card title="Preferences">
+        <Card title={t('settings.preferences')}>
           <div className="list">
-            <SelectRow icon={CircleDollarSign} label="Currency">
+            <SelectRow icon={CircleDollarSign} label={t('settings.currency')}>
               {(id) => (
                 <select
                   id={id}
@@ -211,20 +227,18 @@ export function SettingsPage() {
                   onChange={(event) => {
                     const currency = event.target.value;
                     setSetting(getDb(), 'currency', currency);
-                    showToast({
-                      message: `Currency set to ${currency}. Amounts aren’t converted.`,
-                    });
+                    showToast({ message: t('settings.currencySet', { currency }) });
                   }}
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c.value} value={c.value}>
-                      {c.label} · {c.description}
+                      {c.label} · {t(c.description)}
                     </option>
                   ))}
                 </select>
               )}
             </SelectRow>
-            <SelectRow icon={Calendar} label="Month starts on">
+            <SelectRow icon={Calendar} label={t('settings.monthStartsOn')}>
               {(id) => (
                 <select
                   id={id}
@@ -233,12 +247,33 @@ export function SettingsPage() {
                   onChange={(event) => {
                     const day = Number(event.target.value);
                     setMonthStartDay(getDb(), day);
-                    showToast({ message: `Months now start on the ${ordinal(day)}` });
+                    showToast({
+                      message: t('settings.monthStartSet', { ordinal: ordinal(day, locale) }),
+                    });
                   }}
                 >
                   {DAYS.map((day) => (
                     <option key={day} value={day}>
-                      Day {day}
+                      {t('settings.day', { day })}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </SelectRow>
+            <SelectRow icon={Languages} label={t('settings.language')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className="select settings-select"
+                  value={language}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (isLanguage(value)) setLanguage(getDb(), value);
+                  }}
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l.value} value={l.value} lang={l.value}>
+                      {l.label}
                     </option>
                   ))}
                 </select>
@@ -247,48 +282,47 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card title="Data" className="settings-data">
+        <Card title={t('settings.data')} className="settings-data">
           <div className="list">
             <ActionRow
               icon={FileSpreadsheet}
-              label="Export to Excel"
-              hint="A workbook with a summary, months and every entry"
+              label={t('settings.exportToExcel')}
+              hint={t('settings.exportHint')}
               onClick={() => setExporting(true)}
             />
             <ActionRow
               icon={Upload}
-              label="Back up to file"
-              hint="Downloads a copy of all your data (JSON)"
+              label={t('settings.backUp')}
+              hint={t('settings.backUpHint')}
               onClick={backUp}
             />
             <ActionRow
               icon={Download}
-              label="Restore from backup"
-              hint="Replaces all data with a backup file"
+              label={t('settings.restore')}
+              hint={t('settings.restoreHint')}
               onClick={() => void chooseBackup()}
             />
           </div>
         </Card>
       </div>
 
-      <p className="settings-footer t-small muted">
-        Version {version} · Data stays in this browser
-      </p>
+      <p className="settings-footer t-small muted">{t('settings.footerBrowser', { version })}</p>
 
       {exporting ? <ExportDialog onClose={() => setExporting(false)} /> : null}
       {pendingRestore ? (
-        <Dialog title="Restore from backup?" onClose={() => setPendingRestore(null)}>
+        <Dialog title={t('settings.restoreTitle')} onClose={() => setPendingRestore(null)}>
           <p className="t-input muted">
-            Everything in the app is replaced by the backup from{' '}
-            {formatDayMonth(pendingRestore.createdAt)} ({pendingRestore.expenses.length}{' '}
-            {pendingRestore.expenses.length === 1 ? 'expense' : 'expenses'}). This can’t be undone.
+            {t('settings.restoreMessage', {
+              date: formatDayMonth(pendingRestore.createdAt, locale),
+              count: pendingRestore.expenses.length,
+            })}
           </p>
           <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setPendingRestore(null)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button variant="danger" onClick={restore}>
-              Replace all data
+              {t('settings.replaceAllData')}
             </Button>
           </div>
         </Dialog>

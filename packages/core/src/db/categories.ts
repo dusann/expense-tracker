@@ -9,9 +9,22 @@ import { notifyDataChanged } from './changes';
 import { type Category, categories, expenses } from './schema';
 import type { Db } from './types';
 
+// Messages stay in English for logs and tests; screens show t('categories.duplicateName', { name })
+// or t('categories.nameRequired') instead.
 export class DuplicateNameError extends Error {
-  constructor(name: string) {
-    super(`There is already a category called “${name}” here`);
+  /** The clashing name, for the translated message. */
+  readonly categoryName: string;
+  constructor(categoryName: string) {
+    super(`There is already a category called “${categoryName}” here`);
+    this.name = 'DuplicateNameError';
+    this.categoryName = categoryName;
+  }
+}
+
+export class MissingNameError extends Error {
+  constructor() {
+    super('A category needs a name');
+    this.name = 'MissingNameError';
   }
 }
 
@@ -25,7 +38,7 @@ function assertUniqueName(
   exceptId?: string,
 ): string {
   const trimmed = name.trim();
-  if (!trimmed) throw new Error('A category needs a name');
+  if (!trimmed) throw new MissingNameError();
   const clash = db
     .select({ id: categories.id })
     .from(categories)

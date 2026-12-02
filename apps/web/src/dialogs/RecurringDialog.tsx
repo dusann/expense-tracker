@@ -16,6 +16,7 @@ import {
   listGroups,
 } from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatDayMonth,
   formatMonthName,
@@ -50,6 +51,7 @@ function defaultGroupId(): string | undefined {
 
 export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => void }) {
   const showToast = useUiStore((s) => s.showToast);
+  const { t, locale } = useI18n();
   const subcategoryLabelId = useId();
 
   // Read once when the dialog opens.
@@ -66,8 +68,8 @@ export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => v
       groupId: category ? (category.parentId ?? category.id) : defaultGroupId(),
       categoryId: item?.categoryId,
       currency: getCurrency(db),
-      currentName: formatMonthName(current),
-      nextStart: formatDayMonth(periodRange(shiftPeriod(current, 1), monthStartDay).start),
+      current,
+      nextStart: periodRange(shiftPeriod(current, 1), monthStartDay).start,
     };
   });
   const { item, currency } = initial;
@@ -108,11 +110,11 @@ export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => v
     if (item) {
       updateRecurring(db, item.id, { ...input, active: !paused });
       onClose();
-      showToast({ message: `Saved ${name.trim()}` });
+      showToast({ message: t('recurring.saved', { name: name.trim() }) });
     } else {
       addRecurring(db, input, { alsoCurrentPeriod: alsoNow });
       onClose();
-      showToast({ message: `Added ${name.trim()}` });
+      showToast({ message: t('recurring.added', { name: name.trim() }) });
     }
   };
 
@@ -121,18 +123,18 @@ export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => v
     const deleted = deleteRecurring(getDb(), item.id);
     onClose();
     showToast({
-      message: `Deleted ${item.name}`,
-      actionLabel: 'Undo',
+      message: t('recurring.deleted', { name: item.name }),
+      actionLabel: t('common.undo'),
       onAction: () => restoreRecurring(getDb(), deleted),
     });
   };
 
   return (
     <Dialog
-      title={item ? 'Edit recurring expense' : 'New recurring expense'}
+      title={item ? t('recurring.editTitle') : t('recurring.newTitle')}
       onClose={onClose}
       headerActions={
-        item ? <IconButton icon={Trash2} label="Delete recurring expense" onClick={remove} /> : null
+        item ? <IconButton icon={Trash2} label={t('recurring.delete')} onClick={remove} /> : null
       }
     >
       <form
@@ -143,10 +145,10 @@ export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => v
         }}
       >
         <TextField
-          label="Name"
+          label={t('recurring.name')}
           value={name}
           onChange={setName}
-          placeholder="e.g. Netflix"
+          placeholder={t('recurring.namePlaceholder')}
           autoFocus={!item}
           maxLength={60}
           autoComplete="off"
@@ -154,47 +156,45 @@ export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => v
 
         <div className="field rec-amount">
           <span className="field-label t-field-label" aria-hidden>
-            Amount each month
+            {t('recurring.amountEachMonth')}
           </span>
           <Segmented
-            label="Fixed or varying amount"
+            label={t('recurring.fixedOrVaries')}
             options={[
-              { value: 'fixed', label: 'Fixed amount' },
-              { value: 'varies', label: 'Varies' },
+              { value: 'fixed', label: t('recurring.fixed') },
+              { value: 'varies', label: t('common.varies') },
             ]}
             value={kind}
             onChange={setKind}
           />
           {kind === 'fixed' ? (
             <AmountField
-              label="Amount each month"
+              label={t('recurring.amountEachMonth')}
               value={amount}
               onChange={setAmount}
               currency={currency}
             />
           ) : null}
-          <p className="t-small muted">
-            Choose Varies for bills like tax — you’ll be asked for the amount each month.
-          </p>
+          <p className="t-small muted">{t('recurring.variesHint')}</p>
         </div>
 
         <div className="field">
           <span className="field-label t-field-label" aria-hidden>
-            Category
+            {t('common.category')}
           </span>
           <CategoryChips
             groups={groups}
             value={groupId ?? null}
             // Required here: picking the selected chip again keeps it.
             onChange={(next) => next && setGroupId(next)}
-            label="Category"
+            label={t('common.category')}
           />
         </div>
 
         {subcategories.length > 0 ? (
           <div className="field">
             <span id={subcategoryLabelId} className="field-label t-field-label">
-              Subcategory
+              {t('common.subcategory')}
             </span>
             <div className="chips" role="group" aria-labelledby={subcategoryLabelId}>
               {subcategories.map((c) => (
@@ -214,22 +214,22 @@ export function RecurringDialog({ id, onClose }: { id?: string; onClose: () => v
 
         {item ? (
           <CheckRow
-            title="Paused"
-            subtitle="Skipped each month until you turn this off"
+            title={t('common.paused')}
+            subtitle={t('recurring.pausedHint')}
             value={paused}
             onChange={setPaused}
           />
         ) : (
           <CheckRow
-            title={`Also add to ${initial.currentName}`}
-            subtitle={`Otherwise it starts on ${initial.nextStart}`}
+            title={t('recurring.alsoAdd', { month: formatMonthName(initial.current, locale) })}
+            subtitle={t('recurring.startsOn', { date: formatDayMonth(initial.nextStart, locale) })}
             value={alsoNow}
             onChange={setAlsoNow}
           />
         )}
 
         <Button type="submit" large block disabled={!canSave}>
-          Save
+          {t('common.save')}
         </Button>
       </form>
     </Dialog>

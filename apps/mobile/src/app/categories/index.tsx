@@ -15,25 +15,27 @@ import { type CategoryNode, categoryTree, moveCategory } from '@expense-tracker/
 import { getDb } from '@expense-tracker/core/db/client';
 import type { Category } from '@expense-tracker/core/db/schema';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 const edit = (params?: { id?: string; parent?: string }) =>
   router.push(params ? { pathname: '/categories/edit', params } : '/categories/edit');
 
 function MoveButtons({ item, siblings }: { item: Category; siblings: Category[] }) {
+  const { t } = useI18n();
   const index = siblings.findIndex((s) => s.id === item.id);
   return (
     <View style={styles.moves}>
       <IconButton
         icon={ChevronUp}
-        accessibilityLabel={`Move ${item.name} up`}
+        accessibilityLabel={t('categories.moveUp', { name: item.name })}
         onPress={() => moveCategory(getDb(), item.id, -1)}
         disabled={index <= 0}
         color={colors.textSecondary}
       />
       <IconButton
         icon={ChevronDown}
-        accessibilityLabel={`Move ${item.name} down`}
+        accessibilityLabel={t('categories.moveDown', { name: item.name })}
         onPress={() => moveCategory(getDb(), item.id, 1)}
         disabled={index === siblings.length - 1}
         color={colors.textSecondary}
@@ -43,14 +45,18 @@ function MoveButtons({ item, siblings }: { item: Category; siblings: Category[] 
 }
 
 function GroupCard({ group, groups }: { group: CategoryNode; groups: CategoryNode[] }) {
-  const entries = `${group.expenseCount} ${group.expenseCount === 1 ? 'entry' : 'entries'}`;
+  const { t } = useI18n();
+  const entries = t('common.entries', { count: group.expenseCount });
   return (
     <Card>
       <View style={styles.groupRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${group.name}, ${entries}${group.archived ? ', archived' : ''}`}
-          accessibilityHint="Edits this category"
+          accessibilityLabel={t(
+            group.archived ? 'categories.groupRowArchived' : 'categories.groupRow',
+            { name: group.name, entries },
+          )}
+          accessibilityHint={t('categories.editHint')}
           onPress={() => edit({ id: group.id })}
           style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
         >
@@ -69,8 +75,10 @@ function GroupCard({ group, groups }: { group: CategoryNode; groups: CategoryNod
             <View key={sub.id} style={[styles.subRow, styles.divider]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${sub.name}${sub.archived ? ', archived' : ''}`}
-                accessibilityHint="Edits this subcategory"
+                accessibilityLabel={
+                  sub.archived ? t('categories.subRowArchived', { name: sub.name }) : sub.name
+                }
+                accessibilityHint={t('categories.editSubHint')}
                 onPress={() => edit({ id: sub.id })}
                 style={({ pressed }) => [styles.subMain, pressed && styles.pressed]}
               >
@@ -82,12 +90,12 @@ function GroupCard({ group, groups }: { group: CategoryNode; groups: CategoryNod
           ))}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Add a subcategory to ${group.name}`}
+            accessibilityLabel={t('categories.addSubcategoryTo', { name: group.name })}
             onPress={() => edit({ parent: group.id })}
             style={({ pressed }) => [styles.addRow, styles.divider, pressed && styles.pressed]}
           >
             <Plus size={18} color={colors.primaryText} strokeWidth={1.75} />
-            <Text style={styles.addText}>Add subcategory</Text>
+            <Text style={styles.addText}>{t('categories.addSubcategory')}</Text>
           </Pressable>
         </>
       ) : null}
@@ -96,6 +104,7 @@ function GroupCard({ group, groups }: { group: CategoryNode; groups: CategoryNod
 }
 
 export default function CategoriesScreen() {
+  const { t } = useI18n();
   const tree = useDbQuery(categoryTree);
   const active = tree.filter((g) => !g.archived);
   const archived = tree.filter((g) => g.archived);
@@ -103,23 +112,20 @@ export default function CategoriesScreen() {
   return (
     <Screen
       pushed
-      header={<BackLink label="Settings" fallback="/settings" />}
-      title="Manage categories"
+      header={<BackLink label={t('categories.backToSettings')} fallback="/settings" />}
+      title={t('categories.title')}
     >
-      <Text style={styles.intro}>
-        Categories are the chips you pick when adding an expense. Subcategories share their
-        category’s colour. Archive what you no longer use: past entries keep it.
-      </Text>
+      <Text style={styles.intro}>{t('categories.intro')}</Text>
       {active.map((group) => (
         <Fragment key={group.id}>
           <GroupCard group={group} groups={active} />
         </Fragment>
       ))}
-      <SecondaryButton label="Add category" icon={Plus} onPress={() => edit()} />
+      <SecondaryButton label={t('categories.add')} icon={Plus} onPress={() => edit()} />
       {archived.length > 0 ? (
         <View style={styles.archived}>
           <Text accessibilityRole="header" style={styles.sectionLabel}>
-            Archived
+            {t('categories.archived')}
           </Text>
           {archived.map((group) => (
             <Fragment key={group.id}>

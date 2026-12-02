@@ -2,6 +2,7 @@
 import { generatedSummary } from '@expense-tracker/core/db/recurring';
 import { getMonthStartDay } from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { periodKeyFor } from '@expense-tracker/core/lib/dates';
 import { ChevronRight, Repeat } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -10,6 +11,7 @@ import { Dialog } from '@/components/Dialog';
 import { useDialogs } from '@/store/dialogs';
 
 export function NeedsAmountDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const open = useDialogs((s) => s.open);
   const navigate = useNavigate();
   const pending = useDbQuery((db) => {
@@ -18,19 +20,19 @@ export function NeedsAmountDialog({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Dialog title="Needs an amount" onClose={onClose}>
+    <Dialog title={t('expense.needsAmountTitle')} onClose={onClose}>
       <div className="list">
         {pending.length === 0 ? (
-          <p className="t-meta muted">All recurring expenses have an amount.</p>
+          <p className="t-meta muted">{t('expense.allHaveAmount')}</p>
         ) : (
           pending.map((entry) => {
-            const name = entry.note ?? entry.categoryName ?? 'Recurring expense';
+            const name = entry.note ?? entry.categoryName ?? t('expense.recurringExpense');
             return (
               <button
                 key={entry.id}
                 type="button"
                 className="row row-flush"
-                aria-label={`${name}, add amount`}
+                aria-label={t('expense.addAmountFor', { name })}
                 // Swap this dialog for the expense dialog.
                 onClick={() => open({ kind: 'expense', id: entry.id })}
               >
@@ -43,7 +45,7 @@ export function NeedsAmountDialog({ onClose }: { onClose: () => void }) {
                     <span className="t-small muted">{entry.categoryName}</span>
                   ) : null}
                 </span>
-                <span className="row-amount t-body link-text">Add amount</span>
+                <span className="row-amount t-body link-text">{t('common.addAmount')}</span>
               </button>
             );
           })
@@ -57,7 +59,7 @@ export function NeedsAmountDialog({ onClose }: { onClose: () => void }) {
           void navigate('/recurring');
         }}
       >
-        All recurring expenses <ChevronRight size={16} aria-hidden />
+        {t('expense.allRecurring')} <ChevronRight size={16} aria-hidden />
       </button>
     </Dialog>
   );

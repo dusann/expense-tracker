@@ -4,15 +4,16 @@ import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, opacity, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 export function RecurringHint({ missing }: { missing: number }) {
-  const one = missing === 1;
+  const { t } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${missing} recurring ${one ? 'needs' : 'need'} an amount`}
-      accessibilityHint="Lists them so you can add the amounts"
+      accessibilityLabel={t('overview.needsAmountLabel', { count: missing })}
+      accessibilityHint={t('overview.fillInHint')}
       onPress={() => router.push('/recurring/pending')}
       style={({ pressed }) => [styles.bar, pressed && { opacity: opacity.pressed }]}
     >
@@ -20,7 +21,7 @@ export function RecurringHint({ missing }: { missing: number }) {
         <Text style={styles.count}>{missing}</Text>
       </View>
       <Text style={styles.text} numberOfLines={1}>
-        {one ? 'Fill in a recurring amount' : 'Fill in recurring amounts'}
+        {missing === 1 ? t('overview.fillInOne') : t('overview.fillInMany')}
       </Text>
       <ChevronRight size={size.iconSmall} color={colors.recurringTagText} strokeWidth={2} />
     </Pressable>

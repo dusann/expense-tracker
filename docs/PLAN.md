@@ -23,6 +23,7 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | M7b Trips | Done | Web, Jest |
 | M8 Polish | Done except phone checks + APK (you) | Web at 10,000 entries, Jest |
 | M9 Monorepo + desktop web | Done except deploy (you) | Web at 1440 and 760 px, `wrangler dev`, Vitest, Jest |
+| M10 Language (F11) | Done except wording review (you) | Web in Serbian, Jest, Vitest |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
   iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
@@ -188,6 +189,15 @@ the Expo web build stays as a dev preview of the phone UI only.
   move over by itself: back it up there first, then Restore in the new app
 
 **Done when:** every mobile feature works on the desktop web app, with tests, and all workspaces pass checks.
+
+## M10 · Language: English and Serbian (F11, your request 2 Dec)
+Decided: a Language row in Settings → Preferences (not the Home header); Serbian in Latin script; the Excel
+export follows the language; category names stay as the user named them.
+- [x] Core: `i18n.ts` (`useI18n`, `t`, plurals, locales), messages per area in `i18n/messages/` (TypeScript
+  requires every Serbian text), `language` setting loaded at startup and after a restore, dates localised
+- [x] Translate every screen of both apps; Language row in Settings; Serbian Excel export (sheets Rezime,
+  Po mesecima, Unosi); translated backup and category errors
+- [ ] **(you)** Read through the Serbian wording on the phone and the web, and say what sounds off
 
 ## Polish backlog (found in M2–M4)
 - ~~Category chips "Recurring" vs "Recurring Expenses"~~: rename the group in Manage categories if you prefer the short name

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 /** `empty` keeps a slot but draws nothing (so a short series keeps normal bar widths). */
@@ -12,13 +13,14 @@ type Props = {
   height: number;
   gap: number;
   radius: number;
-  /** Draws a dashed line labelled "avg" at this value. */
+  /** Draws a dashed line labelled "avg" (in the app's language) at this value. */
   average?: number | null;
   accessibilityLabel: string;
 };
 
 /** Vertical bars scaled to the largest value (or the average, if higher). Highlighted bars are dark. */
 export function BarChart({ bars, height, gap, radius, average, accessibilityLabel }: Props) {
+  const { t } = useI18n();
   const [width, setWidth] = useState(0);
   const max = Math.max(1, average ?? 0, ...bars.map((b) => b.value));
   const avgTop = average ? height - (average / max) * height : null;
@@ -70,7 +72,7 @@ export function BarChart({ bars, height, gap, radius, average, accessibilityLabe
               { top: avgTop - 20 },
             ]}
           >
-            avg
+            {t('history.avg')}
           </Text>
         </>
       ) : null}

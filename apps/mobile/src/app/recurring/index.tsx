@@ -18,6 +18,7 @@ import {
 } from '@expense-tracker/core/db/recurring';
 import { getCurrency, getMonthStartDay } from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { type I18n, useI18n } from '@expense-tracker/core/i18n';
 import { ordinal } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
@@ -36,14 +37,16 @@ function ItemValue({ item, large }: { item: RecurringItemRow; large?: boolean })
   );
 }
 
-const describe = (item: RecurringItemRow, currency: string) =>
-  `${item.name}, ${
-    !item.active
-      ? 'paused'
-      : item.defaultAmountMinor === null
-        ? 'amount varies'
-        : `${formatAmount(item.defaultAmountMinor)} ${currency}`
-  }`;
+const describe = (item: RecurringItemRow, currency: string, t: I18n['t']) =>
+  !item.active
+    ? t('recurring.itemPaused', { name: item.name })
+    : item.defaultAmountMinor === null
+      ? t('recurring.itemVaries', { name: item.name })
+      : t('recurring.itemAmount', {
+          name: item.name,
+          amount: formatAmount(item.defaultAmountMinor),
+          currency,
+        });
 
 function CategoryBlock({
   category,
@@ -54,14 +57,15 @@ function CategoryBlock({
   first: boolean;
   currency: string;
 }) {
+  const { t } = useI18n();
   const [only] = category.items;
   // Single-item categories show only the category row (F8), with the item's name if it differs.
   if (category.items.length === 1 && only) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={describe(only, currency)}
-        accessibilityHint="Edits this recurring expense"
+        accessibilityLabel={describe(only, currency, t)}
+        accessibilityHint={t('recurring.editHint')}
         onPress={() => edit(only.id)}
         style={({ pressed }) => [
           styles.header,
@@ -98,8 +102,8 @@ function CategoryBlock({
         <Pressable
           key={item.id}
           accessibilityRole="button"
-          accessibilityLabel={describe(item, currency)}
-          accessibilityHint="Edits this recurring expense"
+          accessibilityLabel={describe(item, currency, t)}
+          accessibilityHint={t('recurring.editHint')}
           onPress={() => edit(item.id)}
           style={({ pressed }) => [
             styles.item,
@@ -116,6 +120,7 @@ function CategoryBlock({
 }
 
 export default function RecurringScreen() {
+  const { t, locale } = useI18n();
   const data = useDbQuery((db) => ({
     overview: recurringOverview(db),
     currency: getCurrency(db),
@@ -123,31 +128,35 @@ export default function RecurringScreen() {
   }));
   const { overview, currency, monthStartDay } = data;
   const group = overview.groups.length === 1 ? overview.groups[0] : undefined;
-  const counts = `${overview.activeCount} active${
-    overview.pausedCount ? `, ${overview.pausedCount} paused` : ''
-  }`;
+  const active = t('recurring.active', { count: overview.activeCount });
+  const counts = overview.pausedCount
+    ? t('recurring.activeAndPaused', {
+        active,
+        paused: t('recurring.paused', { count: overview.pausedCount }),
+      })
+    : active;
 
   return (
     <Screen
       pushed
-      header={<BackLink label="Settings" fallback="/settings" />}
-      title="Recurring expenses"
+      header={<BackLink label={t('recurring.backToSettings')} fallback="/settings" />}
+      title={t('recurring.title')}
     >
       <Card style={styles.summary}>
         <Text style={styles.meta13}>
-          Added automatically on the {ordinal(monthStartDay)} of every month
+          {t('recurring.addedOn', { day: ordinal(monthStartDay, locale) })}
         </Text>
         <View style={styles.kpiRow}>
           <Text style={styles.kpi}>{formatAmount(overview.monthlyTotalMinor)}</Text>
-          <Text style={styles.kpiUnit}>{currency} / month</Text>
+          <Text style={styles.kpiUnit}>{t('common.perMonth', { amount: currency })}</Text>
         </View>
         {overview.activeCount + overview.pausedCount > 0 ? (
           <View style={styles.countedRow}>
             {group ? <GroupDot color={group.color} size={size.chipDot} /> : null}
             <Text style={styles.meta13}>
               {group
-                ? `Counted under ${group.name} · ${counts}`
-                : `Across ${overview.groups.length} categories · ${counts}`}
+                ? t('recurring.countedUnder', { group: group.name, counts })
+                : t('recurring.across', { count: overview.groups.length, counts })}
             </Text>
           </View>
         ) : null}
@@ -162,12 +171,10 @@ export default function RecurringScreen() {
           ))}
         </Card>
       ) : (
-        <Text style={styles.meta13}>
-          Nothing here yet. Add bills you pay every month and they’ll be filled in for you.
-        </Text>
+        <Text style={styles.meta13}>{t('recurring.empty')}</Text>
       )}
 
-      <SecondaryButton label="Add recurring expense" icon={Plus} onPress={() => edit()} />
+      <SecondaryButton label={t('recurring.add')} icon={Plus} onPress={() => edit()} />
     </Screen>
   );
 }

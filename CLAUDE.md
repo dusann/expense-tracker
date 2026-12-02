@@ -125,7 +125,13 @@ After every task: run typecheck, lint and tests; all must pass before ticking a 
 - **Recurring generation is idempotent**: guarded by the unique index on `(recurring_id, recurring_month)`.
 - **No hard-coded colours or sizes in components** — mobile uses core's `theme/tokens.ts`, web uses the CSS
   variables generated from it. Category colours come from the group's `color`.
-- Format numbers with `Intl.NumberFormat('sr-RS')` (e.g. 130.200) and dates with the device locale.
+- **No hard-coded UI text.** Every string a user sees or hears (labels, toasts, aria/accessibility labels,
+  Excel text) comes from `t('area.key')` (`const { t, locale } = useI18n()` from core `i18n.ts`), with the
+  English and Serbian text in `packages/core/src/i18n/messages/<area>.ts`. Pass `locale` to every date
+  formatter in components (the React Compiler memoises on arguments). User data (category, trip names, notes)
+  is never translated.
+- Format numbers with `Intl.NumberFormat('sr-RS')` (e.g. 130.200) in every language; dates with the
+  language's locale (`localeFor`: Serbian `sr-Latn-RS`, English the device's English variant).
 - The database opens asynchronously at startup; after that use `getDb()` (sync). Never open it at import time.
 - Large reads: on the mobile web preview one sync result is capped at ~1 MB, so read anything unbounded with
   `readInChunks` (core `db/chunked.ts`).

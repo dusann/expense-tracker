@@ -1,6 +1,7 @@
 // F6 / §6 Excel export as a pure description of the workbook: three sheets of cells where every
 // total is a live formula over the Entries sheet (with a precomputed value, so previewers that
 // don't recalculate still show numbers). `xlsx.ts` turns this into a file.
+import { type Language, type MessageKey, translate, type TranslateParams } from '../i18n';
 import type { PeriodKey } from '../lib/dates';
 import { parseLocalIso } from '../lib/dates';
 
@@ -17,7 +18,8 @@ export type Cell = {
 };
 
 export type SheetSpec = {
-  name: 'Summary' | 'Monthly' | 'Entries';
+  /** In the workbook's language: 'Summary', 'Monthly', 'Entries' in English. */
+  name: string;
   rows: (Cell | null)[][];
   /** Column widths in characters. */
   widths: number[];
@@ -51,6 +53,8 @@ export type ExportGroup = {
 };
 
 export type ExportInput = {
+  /** Language of the workbook's own text (sheet names, labels, headers). Default English. */
+  language?: Language;
   periodLabel: string;
   exportedAt: Date;
   currency: string;
@@ -87,6 +91,10 @@ export function col(index: number): string {
 }
 
 const quote = (text: string) => `"${text.replace(/"/g, '""')}"`;
+
+/** A sheet name as formulas reference it: quoted unless it's a plain word ('Po mesecima'!A1). */
+const sheetRef = (name: string) =>
+  /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
 
 /** Excel serial date (days since 1899-12-30) for a local date-time, ignoring time zones. */
 export function excelDate(iso: string): number {
@@ -160,23 +168,38 @@ function summarize(input: ExportInput): GroupRow[] {
 }
 
 export function buildWorkbook(input: ExportInput): WorkbookSpec {
+  const language = input.language ?? 'en';
+  const tr = (key: MessageKey, params?: TranslateParams) => translate(language, key, params);
+  const names = {
+    summary: tr('exporting.sheet.summary'),
+    monthly: tr('exporting.sheet.monthly'),
+    entries: tr('exporting.sheet.entries'),
+  };
   const n = input.entries.length;
   const last = Math.max(2, n + 1); // last data row on Entries (row 2 even when empty)
-  const range = (c: string) => `Entries!$${c}$2:$${c}$${last}`;
+  const entriesRef = sheetRef(names.entries);
+  const range = (c: string) => `${entriesRef}!$${c}$2:$${c}$${last}`;
   const AMOUNT = range('C');
   const GROUP = range('D');
   const CATEGORY = range('E');
   const MONTH = range('G');
   const TRIP = range('H');
-  const amountHeader = `Amount (${input.currency})`;
+  const amountHeader = tr('exporting.wb.amount', { currency: input.currency });
   const totalMinor = input.entries.reduce((sum, e) => sum + e.amountMinor, 0);
   const groups = summarize(input);
 
   // ---------- Entries ----------
   const entryRows: (Cell | null)[][] = [
-    ['Date', 'Time', amountHeader, 'Category', 'Subcategory', 'Note', 'Month', 'Trip'].map((h) =>
-      text(h, 'header'),
-    ),
+    [
+      tr('exporting.wb.date'),
+      tr('exporting.wb.time'),
+      amountHeader,
+      tr('exporting.wb.category'),
+      tr('exporting.wb.subcategory'),
+      tr('exporting.wb.note'),
+      tr('exporting.wb.month'),
+      tr('exporting.wb.trip'),
+    ].map((h) => text(h, 'header')),
     ...input.entries.map((e) => {
       const serial = excelDate(e.spentAt);
       return [
@@ -195,7 +218,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
   entryRows.push([]);
   // SUBTOTAL(109, …) sums only visible rows, so the total follows the AutoFilter.
   entryRows.push([
-    text('Total', 'sum'),
+    text(tr('exporting.wb.total'), 'sum'),
     null,
     formula(`SUBTOTAL(109,C2:C${last})`, toUnits(totalMinor), FORMAT.amount, 'sum'),
   ]);
@@ -266,7 +289,12 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
     const header = sumRow + 2;
     return [
       [],
-      ['Trip', amountHeader, '% of total', 'Entries'].map((h) => text(h, 'header')),
+      [
+        tr('exporting.wb.trip'),
+        amountHeader,
+        tr('exporting.wb.percentOfTotal'),
+        tr('exporting.wb.entries'),
+      ].map((h) => text(h, 'header')),
       ...names.map((name, i) => {
         const r = header + 1 + i;
         const trip = input.entries.filter((e) => e.trip === name);
@@ -282,21 +310,21 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
   }
 
   const summaryRows: (Cell | null)[][] = [
-    [text('Expense summary', 'title')],
-    [text('Period', 'label'), text(input.periodLabel)],
+    [text(tr('exporting.wb.title'), 'title')],
+    [text(tr('exporting.wb.period'), 'label'), text(input.periodLabel)],
     [
-      text('Exported', 'label'),
+      text(tr('exporting.wb.exported'), 'label'),
       num(Math.floor(excelDate(toIsoDate(input.exportedAt))), FORMAT.date),
     ],
-    [text('Currency', 'label'), text(input.currency)],
+    [text(tr('exporting.wb.currency'), 'label'), text(input.currency)],
     [],
     [
-      text('Total spent', 'label'),
+      text(tr('exporting.wb.totalSpent'), 'label'),
       formula(`B${sumRow}`, toUnits(totalMinor), FORMAT.amount, 'bold'),
     ],
-    [text('Entries', 'label'), formula(`COUNT(${AMOUNT})`, n, FORMAT.count)],
+    [text(tr('exporting.wb.entries'), 'label'), formula(`COUNT(${AMOUNT})`, n, FORMAT.count)],
     [
-      text('Average per day', 'label'),
+      text(tr('exporting.wb.averagePerDay'), 'label'),
       formula(
         `B6/${Math.max(1, input.days)}`,
         toUnits(totalMinor) / Math.max(1, input.days),
@@ -304,7 +332,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
       ),
     ],
     [
-      text('Largest expense', 'label'),
+      text(tr('exporting.wb.largestExpense'), 'label'),
       formula(
         `MAX(${AMOUNT})`,
         toUnits(input.entries.reduce((max, e) => Math.max(max, e.amountMinor), 0)),
@@ -312,7 +340,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
       ),
     ],
     [
-      text('Top category', 'label'),
+      text(tr('exporting.wb.topCategory'), 'label'),
       top && top.totalMinor > 0
         ? formula(
             `INDEX(${groupRange('A')},MATCH(MAX(${groupRange('B')}),${groupRange('B')},0))`,
@@ -322,16 +350,16 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
     ],
     [],
     [
-      'Category',
+      tr('exporting.wb.category'),
       amountHeader,
-      '% of total',
-      'Entries',
-      `Planned (${input.currency})`,
-      'Difference',
+      tr('exporting.wb.percentOfTotal'),
+      tr('exporting.wb.entries'),
+      tr('exporting.wb.planned', { currency: input.currency }),
+      tr('exporting.wb.difference'),
     ].map((h) => text(h, 'header')),
     ...tableRows,
     [
-      text('Sum', 'sum'),
+      text(tr('exporting.wb.sum'), 'sum'),
       formula(`SUM(${AMOUNT})`, toUnits(totalMinor), FORMAT.amount, 'sum'),
       formula(
         `IF(B${sumRow}=0,0,B${sumRow}/B${sumRow})`,
@@ -350,9 +378,9 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
   const lastMonthRow = Math.max(2, m + 1);
   const monthlyRows: (Cell | null)[][] = [
     [
-      text('Month', 'header'),
+      text(tr('exporting.wb.month'), 'header'),
       ...groups.map((g) => text(g.name, 'header')),
-      text('Total', 'header'),
+      text(tr('exporting.wb.total'), 'header'),
     ],
     ...input.months.map((month, i) => {
       const r = i + 2;
@@ -376,7 +404,7 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
       ];
     }),
     [
-      text('Total', 'sum'),
+      text(tr('exporting.wb.total'), 'sum'),
       ...groups.map((g, gi) =>
         formula(
           `SUM(${col(gi + 1)}2:${col(gi + 1)}${lastMonthRow})`,
@@ -406,19 +434,19 @@ export function buildWorkbook(input: ExportInput): WorkbookSpec {
   return {
     sheets: [
       {
-        name: 'Summary',
+        name: names.summary,
         rows: summaryRows,
         widths: fitWidths(summaryRows, [18, 14, 11, 9, 14, 12]),
         freezeHeader: false,
       },
       {
-        name: 'Monthly',
+        name: names.monthly,
         rows: monthlyRows,
         widths: fitWidths(monthlyRows, [10]),
         freezeHeader: true,
       },
       {
-        name: 'Entries',
+        name: names.entries,
         rows: entryRows,
         widths: fitWidths(entryRows, [11, 7, 13, 12, 12, 16, 9, 12]),
         freezeHeader: true,

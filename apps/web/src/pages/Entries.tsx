@@ -14,6 +14,7 @@ import {
 } from '@expense-tracker/core/db/repository';
 import { groupByDay } from '@expense-tracker/core/domain/entries';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { ALL_TIME, formatDayHeader } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
@@ -32,6 +33,7 @@ const PAGE_SIZE = 100;
 
 export function EntriesPage() {
   const now = new Date();
+  const { t, locale } = useI18n();
   const [params, setParams] = useSearchParams();
   const groupId = params.get('group') || undefined;
   const open = useDialogs((s) => s.open);
@@ -61,28 +63,28 @@ export function EntriesPage() {
   const remove = (id: string) => {
     deleteExpense(getDb(), id);
     showToast({
-      message: 'Expense deleted',
-      actionLabel: 'Undo',
+      message: t('entries.deleted'),
+      actionLabel: t('common.undo'),
       onAction: () => restoreExpense(getDb(), id),
     });
   };
 
   const emptyText = groupName
-    ? `No ${groupName} expenses yet.`
-    : 'No expenses yet. Press N or Add expense to log one.';
+    ? t('entries.emptyGroup', { group: groupName })
+    : t('entries.emptyWeb');
 
   return (
     <div className="page">
-      <PageHeader title="Entries" />
+      <PageHeader title={t('entries.title')} />
 
-      <div className="chips" role="group" aria-label="Filter by category">
+      <div className="chips" role="group" aria-label={t('entries.filterByCategory')}>
         <button
           type="button"
           className="chip t-body"
           aria-pressed={!groupId}
           onClick={() => selectGroup(undefined)}
         >
-          All
+          {t('common.all')}
         </button>
         {groups.map((g) => (
           <button
@@ -105,7 +107,7 @@ export function EntriesPage() {
       ) : (
         <div className="entries-days">
           {sections.map((section) => {
-            const title = formatDayHeader(section.day, now);
+            const title = formatDayHeader(section.day, now, locale);
             const total = `${formatAmount(section.totalMinor)} ${data.currency}`;
             return (
               <section key={section.day} className="entries-day">
@@ -115,10 +117,10 @@ export function EntriesPage() {
                 </h2>
                 <ul className="list card entries-card">
                   {section.data.map((expense) => {
-                    const name = expense.categoryName ?? 'Uncategorized';
+                    const name = expense.categoryName ?? t('common.uncategorized');
                     const amount =
                       expense.status === 'needs_amount'
-                        ? 'needs an amount'
+                        ? t('common.needsAnAmount')
                         : `${formatAmount(expense.amountMinor)} ${expense.currency}`;
                     return (
                       <li key={expense.id} className="entries-item">
@@ -130,7 +132,7 @@ export function EntriesPage() {
                         />
                         <IconButton
                           icon={Trash2}
-                          label={`Delete ${name}, ${amount}`}
+                          label={t('entries.deleteLabel', { name, amount })}
                           className="entries-delete"
                           onClick={() => remove(expense.id)}
                         />
@@ -147,7 +149,7 @@ export function EntriesPage() {
               className="entries-more"
               onClick={() => setPaging({ scope, limit: limit + PAGE_SIZE })}
             >
-              Show more
+              {t('entries.showMore')}
             </Button>
           ) : null}
         </div>

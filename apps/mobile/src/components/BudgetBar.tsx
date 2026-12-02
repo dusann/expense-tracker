@@ -3,6 +3,7 @@
 import { Target } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { colors, opacity, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -15,17 +16,18 @@ type Props = {
 };
 
 export function BudgetBar({ totalMinor, budgetMinor, currency, onPress }: Props) {
+  const { t } = useI18n();
   if (budgetMinor === null) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Set a monthly budget"
+        accessibilityLabel={t('expense.setBudget')}
         onPress={onPress}
         hitSlop={space.md}
         style={({ pressed }) => [styles.setLink, pressed && { opacity: opacity.pressed }]}
       >
         <Target size={size.iconSmall} color={colors.primaryText} strokeWidth={2} />
-        <Text style={styles.link}>Set a monthly budget</Text>
+        <Text style={styles.link}>{t('expense.setBudget')}</Text>
       </Pressable>
     );
   }
@@ -33,16 +35,22 @@ export function BudgetBar({ totalMinor, budgetMinor, currency, onPress }: Props)
   const percent = Math.round((totalMinor * 100) / budgetMinor);
   const over = totalMinor > budgetMinor;
   const rest = Math.abs(budgetMinor - totalMinor);
-  const left = over ? 'Over budget' : `${percent}% of budget`;
-  const right = `${formatAmount(rest)} ${over ? 'over' : 'left'}`;
+  const left = over ? t('expense.overBudget') : t('expense.percentOfBudget', { percent });
+  const right = t(over ? 'expense.amountOver' : 'expense.amountLeft', {
+    amount: formatAmount(rest),
+  });
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${left}: ${formatAmount(totalMinor)} of ${formatAmount(
-        budgetMinor,
-      )} ${currency}, ${formatAmount(rest)} ${currency} ${over ? 'over' : 'left'}`}
-      accessibilityHint="Changes the monthly budget"
+      accessibilityLabel={t(over ? 'expense.budgetLabelOver' : 'expense.budgetLabelLeft', {
+        status: left,
+        spent: formatAmount(totalMinor),
+        budget: formatAmount(budgetMinor),
+        rest: formatAmount(rest),
+        currency,
+      })}
+      accessibilityHint={t('expense.changeBudgetHint')}
       onPress={onPress}
       style={({ pressed }) => [styles.meter, pressed && { opacity: opacity.pressed }]}
     >

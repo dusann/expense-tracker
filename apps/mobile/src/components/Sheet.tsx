@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEnterAnimation } from '@/hooks/useEnterAnimation';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, motion, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 import { IconButton } from './Button';
@@ -32,6 +33,7 @@ const ENTER_OFFSET = 48;
  * Closes on scrim tap, × or a downward swipe on the grabber strip.
  */
 export function Sheet({ title, onClose, headerActions, children }: Props) {
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const enter = useEnterAnimation();
   const [dragY] = useState(() => new Animated.Value(0));
@@ -63,7 +65,7 @@ export function Sheet({ title, onClose, headerActions, children }: Props) {
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: enter }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           onPress={onClose}
           style={styles.scrim}
         />
@@ -79,7 +81,7 @@ export function Sheet({ title, onClose, headerActions, children }: Props) {
         <View style={styles.header}>
           <View
             style={styles.grabberZone}
-            accessibilityLabel="Drag down to close"
+            accessibilityLabel={t('shell.dragToClose')}
             {...pan.panHandlers}
           >
             <View style={styles.grabber} />
@@ -92,7 +94,7 @@ export function Sheet({ title, onClose, headerActions, children }: Props) {
               {headerActions}
               <IconButton
                 icon={X}
-                accessibilityLabel="Close"
+                accessibilityLabel={t('common.close')}
                 onPress={onClose}
                 color={colors.textSecondary}
               />

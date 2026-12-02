@@ -26,6 +26,7 @@ import {
   listGroups,
 } from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatDayMonth,
   formatMonthName,
@@ -59,6 +60,7 @@ function defaultGroupId(): string | undefined {
 export default function EditRecurringScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const showToast = useUiStore((s) => s.showToast);
+  const { t, locale } = useI18n();
 
   // Read once when the sheet opens.
   const [initial] = useState(() => {
@@ -74,8 +76,8 @@ export default function EditRecurringScreen() {
       groupId: category ? (category.parentId ?? category.id) : defaultGroupId(),
       categoryId: item?.categoryId,
       currency: getCurrency(db),
-      currentName: formatMonthName(current),
-      nextStart: formatDayMonth(periodRange(shiftPeriod(current, 1), monthStartDay).start),
+      current,
+      nextStart: periodRange(shiftPeriod(current, 1), monthStartDay).start,
     };
   });
   const { item, currency } = initial;
@@ -116,11 +118,11 @@ export default function EditRecurringScreen() {
     if (item) {
       updateRecurring(db, item.id, { ...input, active: !paused });
       close();
-      showToast({ message: `Saved ${name.trim()}` });
+      showToast({ message: t('recurring.saved', { name: name.trim() }) });
     } else {
       addRecurring(db, input, { alsoCurrentPeriod: alsoNow });
       close();
-      showToast({ message: `Added ${name.trim()}` });
+      showToast({ message: t('recurring.added', { name: name.trim() }) });
     }
   };
 
@@ -129,21 +131,21 @@ export default function EditRecurringScreen() {
     const deleted = deleteRecurring(getDb(), item.id);
     close();
     showToast({
-      message: `Deleted ${item.name}`,
-      actionLabel: 'Undo',
+      message: t('recurring.deleted', { name: item.name }),
+      actionLabel: t('common.undo'),
       onAction: () => restoreRecurring(getDb(), deleted),
     });
   };
 
   return (
     <Sheet
-      title={item ? 'Edit recurring expense' : 'New recurring expense'}
+      title={item ? t('recurring.editTitle') : t('recurring.newTitle')}
       onClose={close}
       headerActions={
         item ? (
           <IconButton
             icon={Trash}
-            accessibilityLabel="Delete recurring expense"
+            accessibilityLabel={t('recurring.delete')}
             onPress={remove}
             color={colors.textSecondary}
           />
@@ -157,20 +159,20 @@ export default function EditRecurringScreen() {
         showsVerticalScrollIndicator={false}
       >
         <TextField
-          label="Name"
+          label={t('recurring.name')}
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Netflix"
+          placeholder={t('recurring.namePlaceholder')}
           autoFocus={!item}
           maxLength={60}
         />
 
         <View style={styles.block}>
-          <FieldLabel>Amount each month</FieldLabel>
+          <FieldLabel>{t('recurring.amountEachMonth')}</FieldLabel>
           <SegmentedControl
             options={[
-              { value: 'fixed', label: 'Fixed amount' },
-              { value: 'varies', label: 'Varies' },
+              { value: 'fixed', label: t('recurring.fixed') },
+              { value: 'varies', label: t('common.varies') },
             ]}
             value={kind}
             onChange={setKind}
@@ -180,16 +182,14 @@ export default function EditRecurringScreen() {
               value={amount}
               onChange={setAmount}
               currency={currency}
-              accessibilityLabel="Amount each month"
+              accessibilityLabel={t('recurring.amountEachMonth')}
             />
           ) : null}
-          <Text style={styles.hint}>
-            Choose Varies for bills like tax — you’ll be asked for the amount each month.
-          </Text>
+          <Text style={styles.hint}>{t('recurring.variesHint')}</Text>
         </View>
 
         <View style={styles.block}>
-          <FieldLabel>Category</FieldLabel>
+          <FieldLabel>{t('common.category')}</FieldLabel>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -211,7 +211,7 @@ export default function EditRecurringScreen() {
 
         {subcategories.length > 0 ? (
           <View style={styles.block}>
-            <FieldLabel>Subcategory</FieldLabel>
+            <FieldLabel>{t('common.subcategory')}</FieldLabel>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -233,21 +233,21 @@ export default function EditRecurringScreen() {
 
         {item ? (
           <CheckRow
-            title="Paused"
-            subtitle="Skipped each month until you turn this off"
+            title={t('common.paused')}
+            subtitle={t('recurring.pausedHint')}
             value={paused}
             onChange={setPaused}
           />
         ) : (
           <CheckRow
-            title={`Also add to ${initial.currentName}`}
-            subtitle={`Otherwise it starts on ${initial.nextStart}`}
+            title={t('recurring.alsoAdd', { month: formatMonthName(initial.current, locale) })}
+            subtitle={t('recurring.startsOn', { date: formatDayMonth(initial.nextStart, locale) })}
             value={alsoNow}
             onChange={setAlsoNow}
           />
         )}
 
-        <PrimaryButton label="Save" onPress={save} disabled={!canSave} />
+        <PrimaryButton label={t('common.save')} onPress={save} disabled={!canSave} />
       </ScrollView>
     </Sheet>
   );

@@ -12,6 +12,7 @@ import { getCurrency, getMonthStartDay } from '@expense-tracker/core/db/reposito
 import { formatMonthName, periodKeyFor } from '@expense-tracker/core/lib/dates';
 import { inputFromMinor } from '@expense-tracker/core/lib/keypad';
 import { formatAmount, parseAmountInput } from '@expense-tracker/core/lib/money';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { colors, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -22,6 +23,7 @@ function close() {
 
 export default function BudgetScreen() {
   const params = useLocalSearchParams<{ month?: string }>();
+  const { t, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const [initial] = useState(() => {
     const db = getDb();
@@ -32,7 +34,7 @@ export default function BudgetScreen() {
     initial.budget === null ? '' : inputFromMinor(initial.budget),
   );
   const amountMinor = parseAmountInput(amount);
-  const monthName = formatMonthName(initial.month);
+  const monthName = formatMonthName(initial.month, locale);
 
   const save = (value: number | null) => {
     setBudget(getDb(), initial.month, value);
@@ -40,33 +42,34 @@ export default function BudgetScreen() {
     showToast({
       message:
         value === null
-          ? `No budget from ${monthName}`
-          : `Budget ${formatAmount(value)} ${initial.currency} a month`,
+          ? t('expense.noBudgetFrom', { month: monthName })
+          : t('expense.budgetPerMonth', {
+              amount: formatAmount(value),
+              currency: initial.currency,
+            }),
     });
   };
 
   return (
-    <Sheet title="Monthly budget" onClose={close}>
+    <Sheet title={t('expense.monthlyBudget')} onClose={close}>
       <View style={styles.content}>
         <View style={styles.field}>
-          <FieldLabel>Budget each month</FieldLabel>
+          <FieldLabel>{t('expense.budgetEachMonth')}</FieldLabel>
           <AmountField
             value={amount}
             onChange={setAmount}
             currency={initial.currency}
-            accessibilityLabel="Budget each month"
+            accessibilityLabel={t('expense.budgetEachMonth')}
           />
         </View>
-        <Text style={styles.hint}>
-          From {monthName} on, until you change it. Home shows how much of it you’ve spent.
-        </Text>
+        <Text style={styles.hint}>{t('expense.budgetHintHome', { month: monthName })}</Text>
         <PrimaryButton
-          label="Save"
+          label={t('common.save')}
           onPress={() => save(amountMinor)}
           disabled={amountMinor === null || amountMinor <= 0}
         />
         {initial.budget !== null ? (
-          <SecondaryButton label="Remove budget" onPress={() => save(null)} />
+          <SecondaryButton label={t('expense.removeBudget')} onPress={() => save(null)} />
         ) : null}
       </View>
     </Sheet>

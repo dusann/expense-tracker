@@ -15,6 +15,7 @@ import {
 } from '@expense-tracker/core/domain/aggregates';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useSelectedPeriod } from '@expense-tracker/core/hooks/useSelectedPeriod';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatMonthLetter,
   formatPeriodLabel,
@@ -33,6 +34,7 @@ const LETTERED_BARS = 12;
 
 export function HistoryView() {
   const now = new Date();
+  const { t, locale } = useI18n();
   const { currentKey, monthStartDay, goTo } = useSelectedPeriod(now);
   const groupId = useUiStore((s) => s.historyGroupId);
   const setGroupId = useUiStore((s) => s.setHistoryGroupId);
@@ -64,9 +66,9 @@ export function HistoryView() {
   const rows = months
     .map((m, i) => ({ ...m, change: percentChange(m.totalMinor, data.months[i]!.totalMinor) }))
     .reverse();
-  const filterLabel = groups.find((g) => g.id === groupId)?.name ?? 'All categories';
+  const filterLabel = groups.find((g) => g.id === groupId)?.name ?? t('common.allCategories');
   const year = currentKey.slice(0, 4);
-  const rangeLabel = range === 'year' ? year : 'All time';
+  const rangeLabel = range === 'year' ? year : t('common.allTime');
   const lettered = months.length <= LETTERED_BARS;
   // A short all-time series keeps 12 slots (empty on the left) so bars don't stretch.
   const padding = Array.from(
@@ -84,8 +86,8 @@ export function HistoryView() {
       <View style={styles.filterRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Period: ${rangeLabel}`}
-          accessibilityHint="Changes the period"
+          accessibilityLabel={t('history.periodLabel', { range: rangeLabel })}
+          accessibilityHint={t('history.changesPeriod')}
           onPress={() => setRangeOpen(true)}
           hitSlop={{
             top: (size.touch - size.segment) / 2,
@@ -98,8 +100,8 @@ export function HistoryView() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Category: ${filterLabel}`}
-          accessibilityHint="Changes the category"
+          accessibilityLabel={t('history.categoryLabel', { name: filterLabel })}
+          accessibilityHint={t('history.changesCategory')}
           onPress={() => setPickerOpen(true)}
           hitSlop={{
             top: (size.touch - size.segment) / 2,
@@ -116,7 +118,7 @@ export function HistoryView() {
 
       <Card style={styles.chartCard}>
         <View style={styles.kpiBlock}>
-          <Text style={styles.meta}>Monthly average</Text>
+          <Text style={styles.meta}>{t('history.monthlyAverage')}</Text>
           <View style={styles.kpiRow}>
             <Text style={styles.kpi}>
               {average === null ? '–' : formatAmount(roundToWhole(average))}
@@ -138,11 +140,14 @@ export function HistoryView() {
             gap={lettered ? space.sm : space.xs / 2}
             radius={radius.input}
             average={average}
-            accessibilityLabel={`${rangeLabel}${
+            accessibilityLabel={
               average === null
-                ? ''
-                : `, average ${formatAmount(roundToWhole(average))} ${data.currency}`
-            }`}
+                ? rangeLabel
+                : t('history.chartLabel', {
+                    range: rangeLabel,
+                    amount: `${formatAmount(roundToWhole(average))} ${data.currency}`,
+                  })
+            }
           />
           {lettered ? (
             <View style={styles.letters}>
@@ -151,15 +156,15 @@ export function HistoryView() {
               ))}
               {months.map((m) => (
                 <Text key={m.key} style={styles.letter}>
-                  {formatMonthLetter(m.key)}
+                  {formatMonthLetter(m.key, locale)}
                 </Text>
               ))}
             </View>
           ) : (
             <View style={styles.ends}>
-              <Text style={styles.endLabel}>{formatShortPeriod(months[0]!.key)}</Text>
+              <Text style={styles.endLabel}>{formatShortPeriod(months[0]!.key, locale)}</Text>
               <Text style={styles.endLabel}>
-                {formatShortPeriod(months[months.length - 1]!.key)}
+                {formatShortPeriod(months[months.length - 1]!.key, locale)}
               </Text>
             </View>
           )}
@@ -170,18 +175,24 @@ export function HistoryView() {
         {rows.map((m, i) => {
           const soFar = m.key === currentKey;
           const Arrow = m.change !== null && m.change < 0 ? ArrowDownRight : ArrowUpRight;
+          const monthLabel = formatPeriodLabel(m.key, locale);
+          const label = t(soFar ? 'history.monthSoFarLabel' : 'history.monthLabel', {
+            month: monthLabel,
+            amount: `${formatAmount(m.totalMinor)} ${data.currency}`,
+          });
           return (
             <Pressable
               key={m.key}
               accessibilityRole="button"
-              accessibilityLabel={`${formatPeriodLabel(m.key)}${soFar ? ', so far' : ''}, ${formatAmount(
-                m.totalMinor,
-              )} ${data.currency}${
+              accessibilityLabel={
                 m.change !== null && m.change !== 0
-                  ? `, ${Math.abs(m.change)}% ${m.change < 0 ? 'less' : 'more'} than the month before`
-                  : ''
-              }`}
-              accessibilityHint="Opens this month"
+                  ? `${label}, ${t(
+                      m.change < 0 ? 'history.lessThanBefore' : 'history.moreThanBefore',
+                      { percent: Math.abs(m.change) },
+                    )}`
+                  : label
+              }
+              accessibilityHint={t('history.opensMonth')}
               onPress={() => openMonth(m.key)}
               style={({ pressed }) => [
                 styles.monthRow,
@@ -190,8 +201,8 @@ export function HistoryView() {
               ]}
             >
               <View style={styles.monthText}>
-                <Text style={styles.monthName}>{formatPeriodLabel(m.key)}</Text>
-                {soFar ? <Text style={styles.soFar}>So far</Text> : null}
+                <Text style={styles.monthName}>{monthLabel}</Text>
+                {soFar ? <Text style={styles.soFar}>{t('common.soFar')}</Text> : null}
               </View>
               {m.change !== null ? (
                 <View style={styles.change}>
@@ -211,10 +222,10 @@ export function HistoryView() {
 
       <OptionSheet<HistoryRange>
         visible={rangeOpen}
-        title="Period"
+        title={t('history.period')}
         options={[
-          { value: 'year', label: `This year (${year})` },
-          { value: 'all', label: 'All time' },
+          { value: 'year', label: t('history.thisYear', { year }) },
+          { value: 'all', label: t('common.allTime') },
         ]}
         value={range}
         onSelect={setRange}
@@ -222,9 +233,9 @@ export function HistoryView() {
       />
       <OptionSheet
         visible={pickerOpen}
-        title="Category"
+        title={t('common.category')}
         options={[
-          { value: null, label: 'All categories' },
+          { value: null, label: t('common.allCategories') },
           ...groups.map((g) => ({ value: g.id as string | null, label: g.name, color: g.color })),
         ]}
         value={groupId}

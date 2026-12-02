@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from '@expense-tracker/core/lib/money';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 import { Card } from './Card';
@@ -22,20 +23,24 @@ export function TripBanner({
   days: number;
   currency: string;
 }) {
-  const meta = `${formatAmount(totalMinor)} ${currency} so far · day ${days}`;
+  const { t } = useI18n();
+  const meta = t('overview.tripMeta', {
+    amount: `${formatAmount(totalMinor)} ${currency}`,
+    day: days,
+  });
   return (
     <Card>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`On a trip: ${name}, ${meta}`}
-        accessibilityHint="Opens the trip"
+        accessibilityLabel={t('overview.tripLabel', { name, meta })}
+        accessibilityHint={t('overview.opensTrip')}
         onPress={() => router.push({ pathname: '/trips/[id]', params: { id } })}
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.bg }]}
       >
         <IconTile icon="plane" tone="brand" tileSize={size.homeTile} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={1}>
-            On a trip: {name}
+            {t('overview.onTrip', { name })}
           </Text>
           <Text style={styles.meta}>{meta}</Text>
         </View>

@@ -3,6 +3,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { parseLocalIso, toLocalIso } from '@expense-tracker/core/lib/dates';
 import { colors, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -13,15 +14,17 @@ export function DateField({
   onChange,
   now,
   mode = 'datetime',
-  label = 'Date',
+  label: givenLabel,
 }: DateFieldProps) {
+  const { t } = useI18n();
+  const label = givenLabel ?? t('common.date');
   const [open, setOpen] = useState(false);
   return (
     <View style={dateFieldStyles.wrap}>
       <Text style={dateFieldStyles.label}>{label}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}, change`}
+        accessibilityLabel={t('shell.fieldChange', { label })}
         onPress={() => setOpen(true)}
       >
         <DateFieldFace value={value} now={now} mode={mode} />
@@ -31,7 +34,7 @@ export function DateField({
           style={styles.scrim}
           onPress={() => setOpen(false)}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
         >
           {/* Swallows taps so they don't reach the scrim; not a control itself. */}
           <Pressable style={styles.panel} accessible={false}>
@@ -51,7 +54,7 @@ export function DateField({
               onPress={() => setOpen(false)}
               style={styles.done}
             >
-              <Text style={styles.doneText}>Done</Text>
+              <Text style={styles.doneText}>{t('shell.done')}</Text>
             </Pressable>
           </Pressable>
         </Pressable>

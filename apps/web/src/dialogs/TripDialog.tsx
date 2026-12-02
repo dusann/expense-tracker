@@ -1,6 +1,7 @@
 // F9 start a trip (ends the active one), or rename one with an id. Same copy as the mobile sheet.
 import { getDb } from '@expense-tracker/core/db/client';
 import { getActiveTrip, getTrip, renameTrip, startTrip } from '@expense-tracker/core/db/trips';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { useState } from 'react';
 
@@ -11,6 +12,7 @@ import { TextField } from '@/components/Fields';
 const MAX_NAME = 40;
 
 export function TripDialog({ id, onClose }: { id?: string; onClose: () => void }) {
+  const { t } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   // Read once when the dialog opens.
   const [initial] = useState(() => {
@@ -25,16 +27,16 @@ export function TripDialog({ id, onClose }: { id?: string; onClose: () => void }
     if (initial.trip) {
       renameTrip(db, initial.trip.id, name);
       onClose();
-      showToast({ message: `Renamed to ${name.trim()}` });
+      showToast({ message: t('trips.renamed', { name: name.trim() }) });
     } else {
       const trip = startTrip(db, name);
       onClose();
-      showToast({ message: `${trip.name} started — new expenses are added to it` });
+      showToast({ message: t('trips.started', { name: trip.name }) });
     }
   };
 
   return (
-    <Dialog title={initial.trip ? 'Rename trip' : 'Start a trip'} onClose={onClose}>
+    <Dialog title={t(initial.trip ? 'trips.rename' : 'trips.startATrip')} onClose={onClose}>
       <form
         className="dialog-form"
         onSubmit={(event) => {
@@ -43,27 +45,25 @@ export function TripDialog({ id, onClose }: { id?: string; onClose: () => void }
         }}
       >
         <TextField
-          label="Name"
+          label={t('trips.name')}
           value={name}
           onChange={setName}
-          placeholder="e.g. Greece 2026"
+          placeholder={t('trips.namePlaceholder')}
           maxLength={MAX_NAME}
           autoComplete="off"
           autoFocus
         />
         {!initial.trip ? (
           <p className="t-meta muted">
-            {initial.active ? `This ends ${initial.active.name}. ` : ''}
-            While the trip is on, new expenses are tagged with it. They still count in the month as
-            usual, and the trip gets its own summary.
+            {initial.active ? t('trips.hintEnds', { name: initial.active.name }) : t('trips.hint')}
           </p>
         ) : null}
         <div className="dialog-actions">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={!valid}>
-            {initial.trip ? 'Save' : 'Start trip'}
+            {t(initial.trip ? 'common.save' : 'trips.start')}
           </Button>
         </div>
       </form>

@@ -8,6 +8,7 @@ import { Sheet } from '@/components/Sheet';
 import { generatedSummary } from '@expense-tracker/core/db/recurring';
 import { getMonthStartDay } from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { periodKeyFor } from '@expense-tracker/core/lib/dates';
 import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -17,24 +18,25 @@ function close() {
 }
 
 export default function PendingRecurringScreen() {
+  const { t } = useI18n();
   const pending = useDbQuery((db) => {
     const key = periodKeyFor(new Date(), getMonthStartDay(db));
     return generatedSummary(db, key).needsAmount;
   });
 
   return (
-    <Sheet title="Needs an amount" onClose={close}>
+    <Sheet title={t('expense.needsAmountTitle')} onClose={close}>
       <View>
         {pending.length === 0 ? (
-          <Text style={styles.done}>All recurring expenses have an amount.</Text>
+          <Text style={styles.done}>{t('expense.allHaveAmount')}</Text>
         ) : (
           pending.map((entry, i) => {
-            const name = entry.note ?? entry.categoryName ?? 'Recurring expense';
+            const name = entry.note ?? entry.categoryName ?? t('expense.recurringExpense');
             return (
               <Pressable
                 key={entry.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${name}, add amount`}
+                accessibilityLabel={t('expense.addAmountFor', { name })}
                 // Swap this sheet for the expense sheet; saving there returns to Home.
                 onPress={() => router.replace({ pathname: '/add', params: { id: entry.id } })}
                 style={({ pressed }) => [
@@ -50,7 +52,7 @@ export default function PendingRecurringScreen() {
                     <Text style={styles.meta}>{entry.categoryName}</Text>
                   ) : null}
                 </View>
-                <Text style={styles.action}>Add amount</Text>
+                <Text style={styles.action}>{t('common.addAmount')}</Text>
               </Pressable>
             );
           })
@@ -60,7 +62,7 @@ export default function PendingRecurringScreen() {
           onPress={() => router.replace('/recurring')}
           style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.bg }]}
         >
-          <Text style={styles.linkText}>All recurring expenses</Text>
+          <Text style={styles.linkText}>{t('expense.allRecurring')}</Text>
           <ChevronRight size={size.iconSmall} color={colors.primaryText} strokeWidth={1.75} />
         </Pressable>
       </View>

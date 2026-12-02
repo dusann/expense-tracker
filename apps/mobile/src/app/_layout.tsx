@@ -14,6 +14,7 @@ import { describeOpenError } from '@/db/openError';
 import { canTakeOver, listenForTakeover, requestTakeover } from '@/db/tabHandover';
 import { useDatabaseReady } from '@/db/useDatabaseReady';
 import { useRecurringOnForeground } from '@/hooks/useRecurringOnForeground';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { fontAssets } from '@/theme/fonts';
 import { colors, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -41,10 +42,12 @@ export default function RootLayout() {
 
 /** The database didn't open. When another tab has it (web), "Use here" moves it to this tab. */
 function OpenError({ error }: { error: Error }) {
+  const { t, language } = useI18n();
   const [moving, setMoving] = useState(false);
   const text = describeOpenError(
     error,
     (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated,
+    language,
   );
   return (
     <View style={styles.error}>
@@ -53,7 +56,7 @@ function OpenError({ error }: { error: Error }) {
       {text.otherTab && canTakeOver ? (
         <View style={styles.errorAction}>
           <PrimaryButton
-            label={moving ? 'Moving here…' : 'Use here'}
+            label={moving ? t('shell.movingHere') : t('shell.useHere')}
             disabled={moving}
             onPress={() => {
               setMoving(true);

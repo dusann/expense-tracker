@@ -14,17 +14,19 @@ import { getMonthStartDay } from '@expense-tracker/core/db/repository';
 import { exportWorkbook } from '@/export/exportWorkbook';
 import { type ExportPeriod, resolveExport } from '@expense-tracker/core/export/period';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { type MessageKey, useI18n } from '@expense-tracker/core/i18n';
 import { periodKeyFor, periodRange, toLocalIso } from '@expense-tracker/core/lib/dates';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { colors, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 type Kind = ExportPeriod['kind'];
 
-const INCLUDES = [
-  ['Summary', 'Totals and share by category'],
-  ['Monthly', 'Months × categories, with totals'],
-  ['Entries', 'Every expense, ready to filter'],
-] as const;
+/** Sheet names are the workbook's own, so they read the same as in the file. */
+const INCLUDES: [MessageKey, MessageKey][] = [
+  ['exporting.sheet.summary', 'exporting.includesSummary'],
+  ['exporting.sheet.monthly', 'exporting.includesMonthly'],
+  ['exporting.sheet.entries', 'exporting.includesEntries'],
+];
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -32,6 +34,7 @@ function close() {
 }
 
 export default function ExportScreen() {
+  const { t, language, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
   const [now] = useState(() => new Date());
   const data = useDbQuery((db) => ({
@@ -48,20 +51,24 @@ export default function ExportScreen() {
   const [busy, setBusy] = useState(false);
 
   const period: ExportPeriod = kind === 'range' ? { kind, from, to } : { kind };
-  const month = resolveExport({ kind: 'month' }, data.monthStartDay, now, data.firstDay);
-  const selected = resolveExport(period, data.monthStartDay, now, data.firstDay);
+  const month = resolveExport({ kind: 'month' }, data.monthStartDay, now, data.firstDay, locale);
+  const selected = resolveExport(period, data.monthStartDay, now, data.firstDay, locale);
 
   const run = async () => {
     setBusy(true);
     try {
-      const fileName = await exportWorkbook(period, now);
+      const fileName = await exportWorkbook(period, now, language);
       close();
       showToast({
-        message: Platform.OS === 'web' ? `Downloaded ${fileName}` : `Exported ${fileName}`,
+        message: t(Platform.OS === 'web' ? 'exporting.downloaded' : 'exporting.exported', {
+          fileName,
+        }),
       });
     } catch (error) {
       showToast({
-        message: `Export failed: ${error instanceof Error ? error.message : String(error)}`,
+        message: t('exporting.failed', {
+          error: error instanceof Error ? error.message : String(error),
+        }),
       });
     } finally {
       setBusy(false);
@@ -69,29 +76,29 @@ export default function ExportScreen() {
   };
 
   return (
-    <Sheet title="Export to Excel" onClose={close}>
+    <Sheet title={t('exporting.title')} onClose={close}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.periods} accessibilityRole="radiogroup">
-          <Text style={styles.sectionLabel}>Period</Text>
+          <Text style={styles.sectionLabel}>{t('exporting.period')}</Text>
           <RadioCard
-            title="This month"
+            title={t('common.thisMonth')}
             subtitle={month.label}
             selected={kind === 'month'}
             onPress={() => setKind('month')}
           />
           <RadioCard
-            title="Custom range"
-            subtitle="Pick a start and end date"
+            title={t('exporting.customRange')}
+            subtitle={t('exporting.customRangeHint')}
             selected={kind === 'range'}
             onPress={() => setKind('range')}
           >
             <View style={styles.dateField}>
               <DateField
-                label="From"
+                label={t('exporting.from')}
                 mode="date"
                 value={`${from}T00:00:00`}
                 onChange={(v) => setFrom(v.slice(0, 10))}
@@ -100,7 +107,7 @@ export default function ExportScreen() {
             </View>
             <View style={styles.dateField}>
               <DateField
-                label="To"
+                label={t('exporting.to')}
                 mode="date"
                 value={`${to}T00:00:00`}
                 onChange={(v) => setTo(v.slice(0, 10))}
@@ -109,19 +116,19 @@ export default function ExportScreen() {
             </View>
           </RadioCard>
           <RadioCard
-            title="All time"
-            subtitle="Every entry you have saved"
+            title={t('common.allTime')}
+            subtitle={t('exporting.allTimeHint')}
             selected={kind === 'all'}
             onPress={() => setKind('all')}
           />
         </View>
 
         <View style={styles.includes}>
-          <Text style={styles.sectionLabel}>The workbook includes</Text>
+          <Text style={styles.sectionLabel}>{t('exporting.includes')}</Text>
           {INCLUDES.map(([name, description]) => (
             <View key={name} style={styles.includeRow}>
-              <Text style={styles.includeName}>{name}</Text>
-              <Text style={styles.includeText}>{description}</Text>
+              <Text style={styles.includeName}>{t(name)}</Text>
+              <Text style={styles.includeText}>{t(description)}</Text>
             </View>
           ))}
         </View>
@@ -129,16 +136,20 @@ export default function ExportScreen() {
         <View
           style={styles.fileRow}
           accessible
-          accessibilityLabel={`File name ${selected.fileName}`}
+          accessibilityLabel={t('exporting.fileNameLabel', { fileName: selected.fileName })}
         >
           <FileText size={size.iconSmall} color={colors.textSecondary} strokeWidth={1.5} />
           <Text style={styles.fileName}>{selected.fileName}</Text>
         </View>
 
         <PrimaryButton
-          label={
-            busy ? 'Exporting…' : Platform.OS === 'web' ? 'Export and download' : 'Export and share'
-          }
+          label={t(
+            busy
+              ? 'exporting.exporting'
+              : Platform.OS === 'web'
+                ? 'exporting.exportAndDownload'
+                : 'exporting.exportAndShare',
+          )}
           icon={Upload}
           onPress={run}
           disabled={busy}

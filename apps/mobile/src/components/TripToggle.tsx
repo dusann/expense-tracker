@@ -1,6 +1,7 @@
 import { Check, Plane } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, fonts, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 /** F9: tags the expense with a trip. On by default while the trip is active. */
@@ -13,11 +14,12 @@ export function TripToggle({
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const { t } = useI18n();
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
-      accessibilityLabel={`Trip: ${name}`}
+      accessibilityLabel={t('expense.trip', { name })}
       onPress={() => onChange(!value)}
       hitSlop={{ top: 4, bottom: 4 }}
       style={[styles.pill, value && styles.on]}
@@ -28,7 +30,7 @@ export function TripToggle({
         strokeWidth={1.5}
       />
       <Text style={[styles.label, value && styles.labelOn]} numberOfLines={1}>
-        {value ? name : `Add to ${name}`}
+        {value ? name : t('expense.addToTrip', { name })}
       </Text>
       {value ? <Check size={size.iconSmall} color={colors.primaryPressed} strokeWidth={2} /> : null}
     </Pressable>

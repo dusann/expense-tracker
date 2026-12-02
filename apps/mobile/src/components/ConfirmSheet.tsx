@@ -1,5 +1,6 @@
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { colors, space, type } from '@expense-tracker/core/theme/tokens';
 
 import { PrimaryButton, SecondaryButton } from './Button';
@@ -23,13 +24,14 @@ export function ConfirmSheet({
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useI18n();
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
       <Sheet title={title} onClose={onCancel}>
         <View style={styles.body}>
           <Text style={styles.message}>{message}</Text>
           <PrimaryButton label={confirmLabel} onPress={onConfirm} />
-          <SecondaryButton label="Cancel" onPress={onCancel} />
+          <SecondaryButton label={t('common.cancel')} onPress={onCancel} />
         </View>
       </Sheet>
     </Modal>

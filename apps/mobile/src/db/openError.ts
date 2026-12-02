@@ -1,4 +1,5 @@
 // What to show when the database can't open. On web the usual causes have clear fixes.
+import { currentLanguage, type Language, translate } from '@expense-tracker/core/i18n';
 
 export type OpenErrorText = {
   title: string;
@@ -26,31 +27,23 @@ export function describeOpenError(
   error: Error,
   /** `globalThis.crossOriginIsolated` on web; undefined on native. */
   crossOriginIsolated?: boolean,
+  /** Screens pass the language on screen, so a switch re-renders the text. */
+  language: Language = currentLanguage(),
 ): OpenErrorText {
+  const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   if (crossOriginIsolated === false) {
     // SQLite on web needs SharedArrayBuffer, which needs these headers (public/_headers on Cloudflare).
     return {
-      title: 'This site can’t store data yet',
-      message:
-        'The web server must send the Cross-Origin-Opener-Policy: same-origin and ' +
-        'Cross-Origin-Embedder-Policy: require-corp headers.',
+      title: t('shell.notIsolatedTitle'),
+      message: t('shell.notIsolatedMessage'),
       otherTab: false,
     };
   }
   if (error instanceof TabReleasedError) {
-    return {
-      title: 'Open in another tab',
-      message: 'Expense Tracker moved to another tab. It works in one tab at a time.',
-      otherTab: true,
-    };
+    return { title: t('shell.openElsewhere'), message: t('shell.movedMessage'), otherTab: true };
   }
   if (isLockedByAnotherTab(error)) {
-    return {
-      title: 'Already open in another tab',
-      message:
-        'Expense Tracker works in one tab at a time. Use it here, and the other tab lets it go.',
-      otherTab: true,
-    };
+    return { title: t('shell.alreadyOpen'), message: t('shell.lockedMessage'), otherTab: true };
   }
-  return { title: 'Could not open the database', message: error.message, otherTab: false };
+  return { title: t('shell.couldNotOpenDatabase'), message: error.message, otherTab: false };
 }

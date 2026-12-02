@@ -2,6 +2,7 @@
 import type { ChangeEvent, MouseEvent } from 'react';
 import { Text, View } from 'react-native';
 
+import { useI18n } from '@expense-tracker/core/i18n';
 import { toLocalIso } from '@expense-tracker/core/lib/dates';
 
 import { DateFieldFace, type DateFieldProps, dateFieldStyles } from './DateField.shared';
@@ -22,8 +23,10 @@ export function DateField({
   onChange,
   now,
   mode = 'datetime',
-  label = 'Date',
+  label: givenLabel,
 }: DateFieldProps) {
+  const { t } = useI18n();
+  const label = givenLabel ?? t('common.date');
   const dateOnly = mode === 'date';
   const width = dateOnly ? 10 : 16;
   return (
@@ -33,7 +36,7 @@ export function DateField({
         <DateFieldFace value={value} now={now} mode={mode} />
         <input
           type={dateOnly ? 'date' : 'datetime-local'}
-          aria-label={`${label}, change`}
+          aria-label={t('shell.fieldChange', { label })}
           value={value.slice(0, width)}
           max={toLocalIso(now).slice(0, width)}
           onClick={(e: MouseEvent<HTMLInputElement>) => e.currentTarget.showPicker?.()}

@@ -93,6 +93,12 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - A budget set for a month applies to that month and every later month until another month changes it, so it's entered once. Earlier months keep theirs; removing it means "no budget from this month on".
 - Compared with the month's total (confirmed expenses, recurring included). Backups include budgets (format 3; formats 1 and 2 still restore).
 
+### F11 — Language (added 2 Dec 2026)
+- Settings → Preferences → Language: **English** (default) or **Srpski** (Serbian, Latin script). Both apps; the screen switches at once.
+- Everything the app writes follows the language: screens, toasts, accessibility labels, dates and month names (`sr-Latn-RS`), and the Excel export (sheet names, titles, headers).
+- Not translated: category, subcategory and trip names and notes (the user's own data, seeded categories included), currency codes. Amounts keep the sr-RS format (130.200) in both languages.
+- Stored as the `language` setting, so backups carry it; restoring a backup without it means English.
+
 ## 3. Default data (see `design/seed-data.json`)
 
 | Group | Colour | Subcategories |
@@ -177,7 +183,7 @@ CREATE TABLE budgets (                       -- F10
 );
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
--- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at
+-- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at, language
 ```
 
 **Totals:** `SUM(amount_minor)` over expenses with `deleted_at IS NULL AND status = 'confirmed'` in the period.
@@ -228,7 +234,8 @@ Out of scope v1: native Excel charts (tables are laid out so a chart can be adde
 | Offline | Works fully without network; no backend, no account |
 | Data safety | Soft delete + Undo; JSON backup/restore; remind to back up if none in 30 days |
 | Privacy | Data stays on the device; no analytics or tracking SDKs |
-| Formatting | sr-RS number format (130.200, 1.250,50); currency configurable |
+| Formatting | sr-RS number format (130.200, 1.250,50) in every language; currency configurable |
+| Language | English (default) or Serbian (Latin script), F11 |
 | UI | Light mode as designed; dark mode derived from tokens later; tap targets ≥ 44 pt |
 | Platforms | Android app (sideloaded APK) and a desktop web app (data kept in that browser); iOS optional |
 

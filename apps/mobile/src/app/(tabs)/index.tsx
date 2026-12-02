@@ -33,6 +33,7 @@ import {
 } from '@expense-tracker/core/domain/aggregates';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useSelectedPeriod } from '@expense-tracker/core/hooks/useSelectedPeriod';
+import { useI18n } from '@expense-tracker/core/i18n';
 import {
   formatMonthName,
   formatPeriodLabel,
@@ -49,6 +50,7 @@ const AVERAGE_MONTHS = 12;
 
 export default function HomeScreen() {
   const now = new Date();
+  const { t, locale } = useI18n();
   const { key, isCurrent, monthStartDay, goTo } = useSelectedPeriod(now);
   const setDashboardView = useUiStore((s) => s.setDashboardView);
   const showToast = useUiStore((s) => s.showToast);
@@ -83,35 +85,57 @@ export default function HomeScreen() {
     };
   });
 
-  const previousName = formatMonthName(data.compare.previousKey);
-  const totalLabel = isCurrent ? 'Spent this month' : `Spent in ${formatMonthName(key)}`;
-  const suffix = data.compare.partial ? ' so far' : '';
+  const previousName = formatMonthName(data.compare.previousKey, locale);
+  const monthName = formatMonthName(key, locale);
+  const totalLabel = isCurrent
+    ? t('overview.spentThisMonth')
+    : t('overview.spentIn', { month: monthName });
+  const partial = data.compare.partial;
   const previousText =
     data.change === null
       ? null
       : data.change === 0
-        ? `Same as ${previousName}${suffix}`
-        : `${Math.abs(data.change)}% ${data.change < 0 ? 'less' : 'more'} than ${previousName}${suffix}`;
+        ? t(partial ? 'overview.sameAsSoFar' : 'overview.sameAs', { month: previousName })
+        : t(
+            data.change < 0
+              ? partial
+                ? 'overview.lessThanSoFar'
+                : 'overview.lessThan'
+              : partial
+                ? 'overview.moreThanSoFar'
+                : 'overview.moreThan',
+            { percent: Math.abs(data.change), month: previousName },
+          );
   const vsAverage = data.average ? percentChange(data.total, data.average) : null;
   const averageText =
     vsAverage === null
       ? null
       : vsAverage === 0
-        ? 'Same as average'
-        : `${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'} average`;
+        ? t('overview.sameAsAverage')
+        : t(vsAverage < 0 ? 'overview.belowAverage' : 'overview.aboveAverage', {
+            percent: Math.abs(vsAverage),
+          });
   // The whole story, in the pill's tooltip (and for screen readers).
   const averageTip =
     vsAverage === null || data.average === null
       ? null
-      : `Average of the 12 months before: ${formatAmount(roundToWhole(data.average))} ${
-          data.currency
-        } a month. ${isCurrent ? 'This month so far' : formatMonthName(key)}: ${formatAmount(
-          data.total,
-        )} ${data.currency}${
-          vsAverage === 0
-            ? ', the same.'
-            : `, ${Math.abs(vsAverage)}% ${vsAverage < 0 ? 'below' : 'above'}.`
-        }`;
+      : t('overview.averageTip', {
+          average: `${formatAmount(roundToWhole(data.average))} ${data.currency}`,
+          comparison: t(
+            vsAverage === 0
+              ? 'overview.tipSame'
+              : vsAverage < 0
+                ? 'overview.tipBelow'
+                : 'overview.tipAbove',
+            {
+              period: isCurrent
+                ? t('overview.tipThisMonth')
+                : t('overview.tipMonth', { month: monthName }),
+              total: `${formatAmount(data.total)} ${data.currency}`,
+              percent: Math.abs(vsAverage),
+            },
+          ),
+        });
 
   return (
     <Screen compactTop>
@@ -120,22 +144,22 @@ export default function HomeScreen() {
         <View style={styles.icons}>
           <CircleIconButton
             icon={Heart}
-            accessibilityLabel="Support the app"
-            onPress={() => showToast({ message: 'Donations are coming later' })}
+            accessibilityLabel={t('overview.support')}
+            onPress={() => showToast({ message: t('overview.supportLater') })}
             color={colors.support}
             backgroundColor={colors.surface}
             bordered
           />
           <CircleIconButton
             icon={User}
-            accessibilityLabel="Account"
-            onPress={() => showToast({ message: 'Accounts are coming later' })}
+            accessibilityLabel={t('overview.account')}
+            onPress={() => showToast({ message: t('overview.accountLater') })}
             color={colors.primaryText}
             backgroundColor={colors.selectedTint}
           />
         </View>
         <MonthSwitcher
-          label={formatPeriodLabel(key)}
+          label={formatPeriodLabel(key, locale)}
           onPrevious={() => goTo(shiftPeriod(key, -1))}
           onNext={() => goTo(shiftPeriod(key, 1))}
           nextDisabled={isCurrent}
@@ -153,7 +177,7 @@ export default function HomeScreen() {
           ]
             .filter(Boolean)
             .join(', ')}
-          accessibilityHint="Opens the dashboard"
+          accessibilityHint={t('overview.opensDashboard')}
           onPress={() => {
             setDashboardView('month');
             router.navigate('/dashboard');
@@ -207,8 +231,9 @@ export default function HomeScreen() {
           }
           onPress={() =>
             runBackup().then(
-              (fileName) => showToast({ message: `Backed up to ${fileName}` }),
-              (error: unknown) => showToast({ message: `Backup failed: ${String(error)}` }),
+              (fileName) => showToast({ message: t('overview.backedUp', { file: fileName }) }),
+              (error: unknown) =>
+                showToast({ message: t('overview.backupFailed', { error: String(error) }) }),
             )
           }
         />
@@ -216,20 +241,20 @@ export default function HomeScreen() {
 
       <Card>
         <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>Recent</Text>
+          <Text style={styles.cardTitle}>{t('overview.recent')}</Text>
           <Pressable
             accessibilityRole="link"
             onPress={() => router.navigate('/entries')}
             hitSlop={space.md}
           >
-            <Text style={styles.link}>See all</Text>
+            <Text style={styles.link}>{t('overview.seeAll')}</Text>
           </Pressable>
         </View>
         {data.recent.length === 0 ? (
           <Text style={styles.empty}>
             {isCurrent
-              ? 'No expenses yet. Tap + to log one.'
-              : `No expenses in ${formatMonthName(key)}.`}
+              ? t('overview.emptyThisMonth')
+              : t('overview.emptyMonth', { month: monthName })}
           </Text>
         ) : (
           data.recent.map((expense, index) => (

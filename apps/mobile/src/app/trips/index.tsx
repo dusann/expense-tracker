@@ -10,33 +10,44 @@ import { Screen } from '@/components/Screen';
 import { getCurrency } from '@expense-tracker/core/db/repository';
 import { listTrips } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { useI18n } from '@expense-tracker/core/i18n';
 import { formatSpan, toLocalIso } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { colors, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 export default function TripsScreen() {
+  const { t, locale } = useI18n();
   const now = new Date();
   const data = useDbQuery((db) => ({ trips: listTrips(db), currency: getCurrency(db) }));
 
   return (
-    <Screen pushed header={<BackLink label="Settings" fallback="/settings" />} title="Trips">
-      <Text style={styles.intro}>
-        On a trip, new expenses are tagged with it and keep their usual category, so the month stays
-        complete and each trip gets its own summary.
-      </Text>
-      <PrimaryButton label="Start a trip" icon={Plus} onPress={() => router.push('/trips/edit')} />
+    <Screen
+      pushed
+      header={<BackLink label={t('settings.title')} fallback="/settings" />}
+      title={t('trips.title')}
+    >
+      <Text style={styles.intro}>{t('trips.intro')}</Text>
+      <PrimaryButton
+        label={t('trips.startATrip')}
+        icon={Plus}
+        onPress={() => router.push('/trips/edit')}
+      />
       {data.trips.length > 0 ? (
         <Card>
           {data.trips.map((trip, i) => {
             const active = trip.endedAt === null;
-            const span = formatSpan(trip.startedAt, trip.endedAt ?? toLocalIso(now));
+            const span = formatSpan(trip.startedAt, trip.endedAt ?? toLocalIso(now), locale);
+            const entries = t('common.entries', { count: trip.count });
+            const label = {
+              name: trip.name,
+              span,
+              amount: `${formatAmount(trip.totalMinor)} ${data.currency}`,
+            };
             return (
               <Pressable
                 key={trip.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${trip.name}${active ? ', active' : ''}, ${span}, ${formatAmount(
-                  trip.totalMinor,
-                )} ${data.currency}`}
+                accessibilityLabel={t(active ? 'trips.rowLabelActive' : 'trips.rowLabel', label)}
                 onPress={() => router.push({ pathname: '/trips/[id]', params: { id: trip.id } })}
                 style={({ pressed }) => [
                   styles.row,
@@ -52,8 +63,9 @@ export default function TripsScreen() {
                 <View style={styles.text}>
                   <Text style={styles.name}>{trip.name}</Text>
                   <Text style={styles.meta}>
-                    {active ? `On now · since ${span.split(' – ')[0]}` : span} · {trip.count}{' '}
-                    {trip.count === 1 ? 'entry' : 'entries'}
+                    {active
+                      ? t('trips.rowMetaActive', { start: span.split(' – ')[0]!, entries })
+                      : t('trips.rowMeta', { span, entries })}
                   </Text>
                 </View>
                 <Text style={styles.amount}>{formatAmount(trip.totalMinor)}</Text>

@@ -2,6 +2,7 @@
 // data in one transaction, so a failed restore leaves the app as it was.
 import { asc, isNull, sql } from 'drizzle-orm';
 
+import { type Language, type MessageKey, translate } from '../i18n';
 import { toLocalIso } from '../lib/dates';
 
 import { notifyDataChanged } from './changes';
@@ -36,7 +37,54 @@ export type Backup = {
   expenses: Expense[];
 };
 
-export class InvalidBackupError extends Error {}
+/** Which part of a backup is missing or damaged. */
+export type BackupPart = 'categories' | 'recurringExpenses' | 'trips' | 'budgets' | 'expenses';
+
+export type InvalidBackupReason =
+  | { code: 'notJson' }
+  | { code: 'notBackup' }
+  | { code: 'unsupportedFormat'; format: string }
+  | { code: 'damaged' }
+  | { code: 'missingPart'; part: BackupPart }
+  | { code: 'damagedRow'; part: BackupPart; row: number }
+  | { code: 'missingParent' };
+
+/** Why a file can't be restored. `message` is English; show `backupErrorText` to the user. */
+export class InvalidBackupError extends Error {
+  readonly reason: InvalidBackupReason;
+  constructor(reason: InvalidBackupReason) {
+    super(backupErrorText(reason, 'en'));
+    this.name = 'InvalidBackupError';
+    this.reason = reason;
+  }
+  get code(): InvalidBackupReason['code'] {
+    return this.reason.code;
+  }
+}
+
+/** The reason in a language, for the "Can't restore" toast. */
+export function backupErrorText(
+  error: InvalidBackupError | InvalidBackupReason,
+  language: Language,
+): string {
+  const reason = error instanceof InvalidBackupError ? error.reason : error;
+  const part = (p: BackupPart) => translate(language, `settings.backupPart.${p}`);
+  switch (reason.code) {
+    case 'unsupportedFormat':
+      return translate(language, 'settings.backupError.unsupportedFormat', {
+        format: reason.format,
+      });
+    case 'missingPart':
+      return translate(language, 'settings.backupError.missingPart', { part: part(reason.part) });
+    case 'damagedRow':
+      return translate(language, 'settings.backupError.damagedRow', {
+        part: part(reason.part),
+        row: reason.row,
+      });
+    default:
+      return translate(language, `settings.backupError.${reason.code}` satisfies MessageKey);
+  }
+}
 
 /** Everything except soft-deleted expenses (they would be purged anyway). */
 export function createBackup(db: Db, now = new Date()): Backup {
@@ -84,12 +132,13 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
 function check<T>(
   rows: unknown,
-  name: string,
+  part: BackupPart,
   valid: (row: Record<string, unknown>) => boolean,
 ): T[] {
-  if (!Array.isArray(rows)) throw new InvalidBackupError(`Missing ${name}`);
+  if (!Array.isArray(rows)) throw new InvalidBackupError({ code: 'missingPart', part });
   rows.forEach((row, i) => {
-    if (!isObject(row) || !valid(row)) throw new InvalidBackupError(`Damaged ${name} row ${i + 1}`);
+    if (!isObject(row) || !valid(row))
+      throw new InvalidBackupError({ code: 'damagedRow', part, row: i + 1 });
   });
   return rows as T[];
 }
@@ -100,16 +149,16 @@ export function parseBackup(text: string): Backup {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new InvalidBackupError('Not a backup file (not JSON)');
+    throw new InvalidBackupError({ code: 'notJson' });
   }
   if (!isObject(data) || data.app !== BACKUP_APP) {
-    throw new InvalidBackupError('Not an Expense Tracker backup');
+    throw new InvalidBackupError({ code: 'notBackup' });
   }
   if (data.format !== 1 && data.format !== 2 && data.format !== BACKUP_FORMAT) {
-    throw new InvalidBackupError(`Backup format ${String(data.format)} isn't supported`);
+    throw new InvalidBackupError({ code: 'unsupportedFormat', format: String(data.format) });
   }
   if (!str(data.createdAt) || !isObject(data.settings))
-    throw new InvalidBackupError('Damaged backup');
+    throw new InvalidBackupError({ code: 'damaged' });
 
   const cats = check<Category>(
     data.categories,
@@ -125,11 +174,11 @@ export function parseBackup(text: string): Backup {
   );
   const ids = new Set(cats.map((c) => c.id));
   if (cats.some((c) => c.parentId !== null && !ids.has(c.parentId))) {
-    throw new InvalidBackupError('Damaged categories (missing parent)');
+    throw new InvalidBackupError({ code: 'missingParent' });
   }
   const recurring = check<RecurringExpense>(
     data.recurringExpenses,
-    'recurring expenses',
+    'recurringExpenses',
     (r) =>
       str(r.id) &&
       str(r.name) &&

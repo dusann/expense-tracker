@@ -6,6 +6,7 @@ import {
   CircleDollarSign,
   Download,
   FileSpreadsheet,
+  Languages,
   Plane,
   Repeat,
   Tag,
@@ -19,9 +20,10 @@ import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { OptionSheet } from '@/components/OptionSheet';
 import { Screen } from '@/components/Screen';
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow';
-import { type Backup, InvalidBackupError } from '@expense-tracker/core/db/backup';
+import { type Backup, backupErrorText, InvalidBackupError } from '@expense-tracker/core/db/backup';
 import { categoryTree } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
+import { setLanguage } from '@expense-tracker/core/db/language';
 import { recurringOverview } from '@expense-tracker/core/db/recurring';
 import {
   getCurrency,
@@ -31,25 +33,29 @@ import {
 } from '@expense-tracker/core/db/repository';
 import { getActiveTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
+import { currentLocale, LANGUAGES, t as tNow, useI18n } from '@expense-tracker/core/i18n';
 import { CURRENCIES } from '@expense-tracker/core/lib/currencies';
 import { formatDayMonth, ordinal } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { useUiStore } from '@expense-tracker/core/store/ui';
 import { colors, space, type } from '@expense-tracker/core/theme/tokens';
 
-const DAYS = Array.from({ length: 28 }, (_, i) => ({ value: i + 1, label: `Day ${i + 1}` }));
+const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export default function SettingsScreen() {
+  const { t, language, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
-  const [picker, setPicker] = useState<'currency' | 'monthStart' | null>(null);
+  const [picker, setPicker] = useState<'currency' | 'monthStart' | 'language' | null>(null);
   const [pendingRestore, setPendingRestore] = useState<Backup | null>(null);
 
   const backUp = async () => {
     try {
       const fileName = await runBackup();
-      showToast({ message: `Backed up to ${fileName}` });
+      showToast({ message: t('settings.backedUp', { fileName }) });
     } catch (error) {
-      showToast({ message: `Backup failed: ${error instanceof Error ? error.message : error}` });
+      showToast({ message: t('settings.backupFailed', { error: errorText(error) }) });
     }
   };
 
@@ -61,8 +67,8 @@ export default function SettingsScreen() {
       showToast({
         message:
           error instanceof InvalidBackupError
-            ? `Can’t restore: ${error.message}`
-            : `Couldn’t read the file: ${error instanceof Error ? error.message : error}`,
+            ? t('settings.cantRestore', { reason: backupErrorText(error, language) })
+            : t('settings.cantReadFile', { error: errorText(error) }),
       });
     }
   };
@@ -71,7 +77,12 @@ export default function SettingsScreen() {
     if (!pendingRestore) return;
     applyBackup(pendingRestore);
     setPendingRestore(null);
-    showToast({ message: `Restored the backup from ${formatDayMonth(pendingRestore.createdAt)}` });
+    // The backup may have switched the language, so translate after restoring.
+    showToast({
+      message: tNow('settings.restored', {
+        date: formatDayMonth(pendingRestore.createdAt, currentLocale()),
+      }),
+    });
   };
   const data = useDbQuery((db) => ({
     groups: categoryTree(db).filter((g) => !g.archived).length,
@@ -81,93 +92,114 @@ export default function SettingsScreen() {
     activeTrip: getActiveTrip(db)?.name,
   }));
   const version = Constants.expoConfig?.version ?? '1.0';
+  const languageName = LANGUAGES.find((l) => l.value === language)?.label ?? language;
 
   return (
-    <Screen title="Settings" gap={space.xxl}>
-      <SettingsSection label="Categories">
+    <Screen title={t('settings.title')} gap={space.xxl}>
+      <SettingsSection label={t('settings.categories')}>
         <SettingsRow
           icon={Tag}
-          label="Manage categories"
-          value={`${data.groups} ${data.groups === 1 ? 'category' : 'categories'}`}
+          label={t('settings.manageCategories')}
+          value={t('settings.categoryCount', { count: data.groups })}
           onPress={() => router.push('/categories')}
         />
         <SettingsRow
           icon={Repeat}
-          label="Recurring expenses"
-          value={`${formatAmount(data.recurring)} / mo`}
+          label={t('settings.recurring')}
+          value={t('settings.perMonthShort', { amount: formatAmount(data.recurring) })}
           onPress={() => router.push('/recurring')}
           divider
         />
         <SettingsRow
           icon={Plane}
-          label="Trips"
-          value={data.activeTrip ?? 'None active'}
+          label={t('settings.trips')}
+          value={data.activeTrip ?? t('settings.noActiveTrip')}
           onPress={() => router.push('/trips')}
           divider
         />
       </SettingsSection>
 
-      <SettingsSection label="Preferences">
+      <SettingsSection label={t('settings.preferences')}>
         <SettingsRow
           icon={CircleDollarSign}
-          label="Currency"
+          label={t('settings.currency')}
           value={data.currency}
           onPress={() => setPicker('currency')}
         />
         <SettingsRow
           icon={Calendar}
-          label="Month starts on"
-          value={`Day ${data.monthStartDay}`}
+          label={t('settings.monthStartsOn')}
+          value={t('settings.day', { day: data.monthStartDay })}
           onPress={() => setPicker('monthStart')}
+          divider
+        />
+        <SettingsRow
+          icon={Languages}
+          label={t('settings.language')}
+          value={languageName}
+          onPress={() => setPicker('language')}
           divider
         />
       </SettingsSection>
 
-      <SettingsSection label="Data">
+      <SettingsSection label={t('settings.data')}>
         <SettingsRow
           icon={FileSpreadsheet}
-          label="Export to Excel"
+          label={t('settings.exportToExcel')}
           onPress={() => router.push('/export')}
         />
-        <SettingsRow icon={Upload} label="Back up to file" onPress={backUp} divider />
-        <SettingsRow icon={Download} label="Restore from backup" onPress={chooseBackup} divider />
+        <SettingsRow icon={Upload} label={t('settings.backUp')} onPress={backUp} divider />
+        <SettingsRow icon={Download} label={t('settings.restore')} onPress={chooseBackup} divider />
       </SettingsSection>
 
-      <Text style={styles.version}>Version {version} · Data stays on this phone</Text>
+      <Text style={styles.version}>{t('settings.footerPhone', { version })}</Text>
 
       <OptionSheet
         visible={picker === 'currency'}
-        title="Currency"
-        options={CURRENCIES}
+        title={t('settings.currency')}
+        options={CURRENCIES.map((c) => ({
+          value: c.value,
+          label: c.label,
+          description: t(c.description),
+        }))}
         value={data.currency}
         onSelect={(currency) => {
           setSetting(getDb(), 'currency', currency);
-          showToast({ message: `Currency set to ${currency}. Amounts aren’t converted.` });
+          showToast({ message: t('settings.currencySet', { currency }) });
         }}
         onClose={() => setPicker(null)}
       />
       <OptionSheet
         visible={picker === 'monthStart'}
-        title="Month starts on"
-        options={DAYS}
+        title={t('settings.monthStartsOn')}
+        options={DAYS.map((day) => ({ value: day, label: t('settings.day', { day }) }))}
         value={data.monthStartDay}
         onSelect={(day) => {
           setMonthStartDay(getDb(), day);
-          showToast({ message: `Months now start on the ${ordinal(day)}` });
+          showToast({ message: t('settings.monthStartSet', { ordinal: ordinal(day, locale) }) });
         }}
+        onClose={() => setPicker(null)}
+      />
+      <OptionSheet
+        visible={picker === 'language'}
+        title={t('settings.language')}
+        options={LANGUAGES}
+        value={language}
+        onSelect={(value) => setLanguage(getDb(), value)}
         onClose={() => setPicker(null)}
       />
       <ConfirmSheet
         visible={pendingRestore !== null}
-        title="Restore from backup?"
+        title={t('settings.restoreTitle')}
         message={
           pendingRestore
-            ? `Everything in the app is replaced by the backup from ${formatDayMonth(
-                pendingRestore.createdAt,
-              )} (${pendingRestore.expenses.length} expenses). This can’t be undone.`
+            ? t('settings.restoreMessage', {
+                date: formatDayMonth(pendingRestore.createdAt, locale),
+                count: pendingRestore.expenses.length,
+              })
             : ''
         }
-        confirmLabel="Replace all data"
+        confirmLabel={t('settings.replaceAllData')}
         onConfirm={restore}
         onCancel={() => setPendingRestore(null)}
       />

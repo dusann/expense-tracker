@@ -1,5 +1,6 @@
 // Modal dialog on the native <dialog> element: focus moves in and is trapped, Escape and the
 // backdrop close it, focus returns to the opener. The web counterpart of the mobile sheets.
+import { useI18n } from '@expense-tracker/core/i18n';
 import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function Dialog({ title, onClose, children, headerActions, wide }: Props) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function Dialog({ title, onClose, children, headerActions, wide }: Props)
         <h2 className="t-sheet-title">{title}</h2>
         <div className="dialog-head-actions">
           {headerActions}
-          <IconButton icon={X} label="Close" onClick={onClose} />
+          <IconButton icon={X} label={t('common.close')} onClick={onClose} />
         </div>
       </div>
       <div className="dialog-body">{children}</div>

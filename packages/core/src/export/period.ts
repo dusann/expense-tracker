@@ -1,4 +1,5 @@
 // Which dates an export covers, its label and its file name (§6).
+import { currentLocale, languageOf, translate } from '../i18n';
 import {
   type PeriodKey,
   type PeriodRange,
@@ -50,20 +51,21 @@ function monthsBetween(from: PeriodKey, to: PeriodKey): PeriodKey[] {
 }
 
 /** '1 Jan 2026 – 30 Nov 2026' */
-export function formatDayRange(from: string, to: string, locale?: string): string {
+export function formatDayRange(from: string, to: string, locale: string = currentLocale()): string {
   const f = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   return `${f.format(parseLocalIso(`${from}T00:00:00`))} – ${f.format(parseLocalIso(`${to}T00:00:00`))}`;
 }
 
 /**
  * @param firstExpenseDay the oldest expense's day, for All time (today when there are none).
+ * @param locale for the label (its language too); default: the current language.
  */
 export function resolveExport(
   period: ExportPeriod,
   monthStartDay: number,
   now: Date,
   firstExpenseDay: string | null,
-  locale?: string,
+  locale: string = currentLocale(),
 ): ResolvedExport {
   const today = day(toLocalIso(now));
   if (period.kind === 'month') {
@@ -85,7 +87,9 @@ export function resolveExport(
     range: { start: `${from}T00:00:00`, end: nextDay(to) },
     label:
       period.kind === 'all'
-        ? `All time · ${formatDayRange(from, to, locale)}`
+        ? translate(languageOf(locale), 'exporting.allTimeLabel', {
+            range: formatDayRange(from, to, locale),
+          })
         : formatDayRange(from, to, locale),
     fileName: `expenses_${from}_${to}.xlsx`,
     days: Math.max(1, daysBetween(from, last)),
