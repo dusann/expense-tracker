@@ -92,7 +92,9 @@ After every task: run typecheck, lint and tests; all must pass before ticking a 
   Known seams: SQLite on web runs as WASM in a worker and needs cross-origin isolation — the COOP/COEP
   headers (`require-corp`, so Safari isolates too) are set in `app.json` (expo-router plugin) and
   `metro.config.js`, and for Cloudflare in `public/_headers` (copied into `dist/`). The database file opens
-  in one browser tab at a time; a second tab shows "Already open in another tab" (`src/db/openError.ts`). The database opens asynchronously at startup; after that use `getDb()` (sync) from
+  in one browser tab at a time; a second tab shows "Already open in another tab" (`src/db/openError.ts`)
+  with a "Use here" button that moves it (`src/db/tabHandover.web.ts`: BroadcastChannel; the old tab
+  reloads into a released state, which frees the file lock). The database opens asynchronously at startup; after that use `getDb()` (sync) from
   `src/db/client.ts`. Never open it at import time.
   file export (share sheet on native, browser download on web), haptics (no-op on web).
 - Accessibility: real buttons, `accessibilityLabel` on icon-only buttons, tap targets ≥ 44 pt, text contrast ≥ 4.5:1.

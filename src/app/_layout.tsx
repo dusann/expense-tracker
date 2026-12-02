@@ -3,17 +3,19 @@ import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppFrame } from '@/components/AppFrame';
+import { PrimaryButton } from '@/components/Button';
 import { ToastHost } from '@/components/ToastHost';
+import { describeOpenError } from '@/db/openError';
+import { canTakeOver, listenForTakeover, requestTakeover } from '@/db/tabHandover';
 import { useDatabaseReady } from '@/db/useDatabaseReady';
 import { useRecurringOnForeground } from '@/hooks/useRecurringOnForeground';
 import { fontAssets } from '@/theme/fonts';
 import { colors, space, type } from '@/theme/tokens';
-import { describeOpenError } from '@/db/openError';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,23 +34,42 @@ export default function RootLayout() {
       <Head>
         <title>Expense Tracker</title>
       </Head>
-      {!ready ? null : database.error ? (
-        <View style={styles.error}>
-          <Text style={styles.errorTitle}>{errorText(database.error).title}</Text>
-          <Text style={styles.errorText}>{errorText(database.error).message}</Text>
-        </View>
-      ) : (
-        <App />
-      )}
+      {!ready ? null : database.error ? <OpenError error={database.error} /> : <App />}
     </>
   );
 }
 
-const errorText = (error: Error) =>
-  describeOpenError(error, (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated);
+/** The database didn't open. When another tab has it (web), "Use here" moves it to this tab. */
+function OpenError({ error }: { error: Error }) {
+  const [moving, setMoving] = useState(false);
+  const text = describeOpenError(
+    error,
+    (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated,
+  );
+  return (
+    <View style={styles.error}>
+      <Text style={styles.errorTitle}>{text.title}</Text>
+      <Text style={styles.errorText}>{text.message}</Text>
+      {text.otherTab && canTakeOver ? (
+        <View style={styles.errorAction}>
+          <PrimaryButton
+            label={moving ? 'Moving here…' : 'Use here'}
+            disabled={moving}
+            onPress={() => {
+              setMoving(true);
+              requestTakeover();
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 function App() {
   useRecurringOnForeground();
+  // Another tab may ask for the database ("Use here"); this tab then lets it go.
+  useEffect(() => listenForTakeover(), []);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
@@ -130,4 +151,5 @@ const styles = StyleSheet.create({
   error: { flex: 1, justifyContent: 'center', padding: space.screenX, backgroundColor: colors.bg },
   errorTitle: { ...type.sheetTitle, color: colors.text },
   errorText: { ...type.meta, color: colors.textSecondary, marginTop: space.sm },
+  errorAction: { marginTop: space.xl },
 });
