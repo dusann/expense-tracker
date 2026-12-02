@@ -51,7 +51,8 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
   Gesture Handler are not installed (they broke Jest and added native weight to the APK). Don't add them back.
 - Sheets are **modal routes** (`presentation: 'transparentModal'`) rendering `src/components/Sheet.tsx`.
 - Animations use React Native's `Animated` (`src/hooks/useEnterAnimation.ts`).
-- @react-native-community/datetimepicker; file export via expo-file-system + expo-sharing.
+- @react-native-community/datetimepicker; file export via expo-file-system + expo-sharing; receipt QR
+  scanning (F12) via expo-camera (`src/app/scan.tsx`).
 - `npm run web -w @expense-tracker/mobile` still runs the mobile UI in a browser (expo-sqlite WASM, needs the
   COOP/COEP headers in `app.json`/`metro.config.js`). It is a **dev preview of the phone UI only**; the real
   web app is `apps/web`. `metro.config.js` stubs xlsx-js-style's 470 KB codepage table.
@@ -72,6 +73,7 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
   `--s-*` space, `--r-*` radius, `--z-*` sizes, `--d-*` desktop sizes) and `.t-*` text classes. Shared
   styles in `src/styles/app.css`, page styles in `src/styles/<page>.css`. lucide-react icons, @fontsource fonts.
 - Files: `src/lib/files.ts` (download, pick a file); export and backup reuse core and only download.
+- Receipt QR (F12): `src/lib/readQr.ts` (BarcodeDetector, else jsqr loaded on demand), `ScanReceiptDialog`.
 - Tests: Vitest + Testing Library (jsdom). `src/test/renderApp.tsx`: `setupDb()` and `renderApp(path)`.
 - Hosting: Cloudflare Workers static assets (`apps/web/wrangler.jsonc`, SPA fallback). Data lives in that browser only.
 
@@ -146,21 +148,22 @@ Only route files live in `apps/mobile/src/app/`. Import within an app with `@/â€
 ```
 packages/core/src/
   db/        schema, client (setDb/getDb), startup, repository, recurring, categories, budgets, trips,
-             backup, export, seed (+ seed-data.json), changes, chunked, test-db
+             receipts, backup, export, seed (+ seed-data.json), changes, chunked, test-db
   domain/    recurring (monthly generation), aggregates, entries
   export/    workbook (pure builder, tested with a formula evaluator), xlsx, period
+  receipts/  fiscalQr (offline decoder of Serbian fiscal receipt QR codes), testReceipt (test encoder)
   lib/       money, dates, keypad, currencies, id
   hooks/     useDbQuery, useSelectedPeriod
   store/     ui (Zustand)
   theme/     tokens (incl. `desktop` sizes for the web)
   dev/       devHandle (`__expenseTracker` in the browser console, dev builds)
 apps/mobile/src/
-  app/       (tabs)/{index,dashboard,entries,settings}, add, export, budget, trips/*, recurring/*, categories/*
+  app/       (tabs)/{index,dashboard,entries,settings}, add, scan, export, budget, trips/*, recurring/*, categories/*
   components/, hooks/, db/ (open, useDatabaseReady, tabHandover.web), backup/, export/, lib/ (shareFile, pickTextFile), theme/fonts
 apps/web/src/
   main.tsx, Boot.tsx (tab lock + open), App.tsx (sidebar + routes)
   pages/     Overview, History, Entries, Trips, Trip, Recurring, Categories, Settings
-  dialogs/   Expense, Budget, NeedsAmount, Recurring, Category, Trip, Export (+ DialogHost)
+  dialogs/   Expense, Budget, NeedsAmount, Recurring, Category, Trip, Export, ScanReceipt (+ DialogHost)
   components/, db/ (open, fileStore, tabLock), lib/ (files, backup, exportWorkbook), store/dialogs,
   styles/ (app.css + one file per page), theme/tokens.css.ts, test/
 ```

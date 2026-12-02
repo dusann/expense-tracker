@@ -199,6 +199,18 @@ export follows the language; category names stay as the user named them.
   Po mesecima, Unosi); translated backup and category errors
 - [ ] **(you)** Read through the Serbian wording on the phone and the web, and say what sounds off
 
+## M11 · Add an expense by scanning a receipt (F12, your request 2 Dec)
+Decided: a floating camera button bottom-right (Android); read the QR's total and date only for now;
+remember each shop's category; web reads a photo or the webcam.
+- [x] Core: decode the fiscal receipt QR offline (`receipts/fiscalQr.ts`, MD5 check), with tests
+- [x] Core data: `expenses.receipt_ref`, `receipt_shops` (migration 0003), duplicate check, backup format 4
+- [x] Android: camera button, scan screen (expo-camera), add sheet filled in, duplicate banner
+- [x] Web: Scan receipt dialog (photo, drop or webcam; BarcodeDetector, else jsQR loaded on demand)
+- [ ] **(you)** Send 3–5 receipt photos (sharp QR, different shops) to confirm the total, date and shop
+  fields against real receipts (kept out of git)
+- [ ] **(you)** Try it on the phone: a new APK is needed for the camera (`npx eas-cli build -p android
+  --profile preview`); Expo Go already includes it
+
 ## Polish backlog (found in M2–M4)
 - ~~Category chips "Recurring" vs "Recurring Expenses"~~: rename the group in Manage categories if you prefer the short name
 - ~~Entries opened from the Dashboard: selected chip off-screen~~: scrolls into view

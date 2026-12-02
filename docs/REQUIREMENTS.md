@@ -99,6 +99,22 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Not translated: category, subcategory and trip names and notes (the user's own data, seeded categories included), currency codes. Amounts keep the sr-RS format (130.200) in both languages.
 - Stored as the `language` setting, so backups carry it; restoring a backup without it means English.
 
+### F12 — Add an expense by scanning a receipt (added 2 Dec 2026)
+- Every Serbian fiscal receipt has a QR code with a verification link (`https://suf.purs.gov.rs/v/?vl=…`).
+  Its payload holds the exact **total** and the **date and time** of the purchase, so the app reads it
+  **offline, on the device**; the link is never opened.
+- Android: a smaller round **camera button** floats bottom-right above the tab bar (the + stays). It opens a
+  full-screen camera with a torch toggle, "Enter manually", and a camera-permission screen. Web: a
+  "Scan receipt" button under "Add expense": choose or drop a photo, or use the webcam.
+- A good receipt opens the add sheet (dialog on the web) with the amount and date filled in and the line
+  "From receipt · {date}"; the user picks a category and saves. The category chosen for a shop is
+  remembered and pre-selected for that shop's next receipt.
+- Scanning a receipt that is already added (not deleted) shows "This receipt is already added" with Open
+  (edit that expense) instead of Save.
+- Refunds, proformas, training receipts and copies are refused with a reason; so is any other QR code.
+- Backups include the receipt reference and the remembered shops (format 4; formats 1–3 still restore).
+- Later: read the shop name and items from the receipt into the note.
+
 ## 3. Default data (see `design/seed-data.json`)
 
 | Group | Colour | Subcategories |
@@ -158,6 +174,7 @@ CREATE TABLE expenses (
   recurring_month  TEXT,                                        -- 'YYYY-MM' period key
   status           TEXT NOT NULL DEFAULT 'confirmed'
                    CHECK (status IN ('confirmed', 'needs_amount')),
+  receipt_ref      TEXT,                                        -- F12: 'requestedBy-signedBy-totalCounter'
   created_at       TEXT NOT NULL,
   updated_at       TEXT NOT NULL,
   deleted_at       TEXT                                         -- soft delete
@@ -166,6 +183,7 @@ CREATE UNIQUE INDEX ux_expenses_recurring ON expenses(recurring_id, recurring_mo
   WHERE recurring_id IS NOT NULL;
 CREATE INDEX ix_expenses_spent_at ON expenses(spent_at);
 CREATE INDEX ix_expenses_category ON expenses(category_id, spent_at);
+CREATE INDEX ix_expenses_receipt ON expenses(receipt_ref);
 
 CREATE TABLE trips (
   id          TEXT PRIMARY KEY,
@@ -180,6 +198,12 @@ CREATE TABLE budgets (                       -- F10
   month         TEXT PRIMARY KEY,            -- 'YYYY-MM'; applies from this month until a later row
   amount_minor  INTEGER CHECK (amount_minor IS NULL OR amount_minor > 0),  -- NULL = no budget
   updated_at    TEXT NOT NULL
+);
+
+CREATE TABLE receipt_shops (                 -- F12: last category chosen for a shop's receipts
+  shop_id      TEXT PRIMARY KEY,             -- the receipt's requestedBy (shop's fiscal device)
+  category_id  TEXT REFERENCES categories(id),  -- NULL = Uncategorized
+  updated_at   TEXT NOT NULL
 );
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);

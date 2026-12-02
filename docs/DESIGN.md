@@ -82,6 +82,7 @@ Recurring Expenses `#7C5CD6` · Going Out `#F08C3A` · Food/Home `#2F9E5B` · St
 - **Keypad** — 3 × 4 grid, gap 8, keys height 56, radius 12, `bg` fill, DM Sans 26/500; keys 1–9, decimal comma, 0, backspace icon.
 - **Tab bar** — white, top border, 4 items (Home, Dashboard, Entries, Settings), icon 22 stroke 1.5 + label; active `primaryText`.
 - **Tags** — height 24–26, pill, 12/600: "Varies" (`recurringTint` / `recurringTagText`), "Paused" (`neutralTint` / `textSecondary`).
+- **Scan button** (F12, no mockup) — 52 round, `surface` fill, 1 px `border`, `floating` shadow, camera icon in `primaryText`; floats bottom-right (`screenX` from the edge, `md` above the tab bar) on every tab. Screens add its height to their bottom padding so the last row stays reachable.
 - **Icons** — Lucide-style outline, stroke 1.5, `currentColor`. Never emoji. (lucide-react-native is a good fit.)
 
 ## Screens
@@ -97,6 +98,8 @@ Recurring Expenses `#7C5CD6` · Going Out `#F08C3A` · Food/Home `#2F9E5B` · St
 | 7 | Export to Excel | `07-export-excel.png` | Sheet; Period radio cards; "The workbook includes" box; file name; Export and share |
 | 8 | Recurring expenses | `08-recurring-expenses.png` | Back to Settings; monthly total card; one card grouped by category (icon tile, name, subtotal; items indented); Varies/Paused tags; Add recurring expense |
 | 9 | New recurring expense | `09-add-recurring.png` | Name; Fixed amount / Varies segmented + amount; Group chips; Category chips; "Also add to November" switch; Save |
+
+| – | Scan receipt (F12, no mockup) | – | Full-screen camera; `cameraScrim` around a 240 frame with 3 px white corners; close (×) and torch top; hint or error under the frame in white; "Enter manually" at the bottom. Without permission: title, one line, Allow camera / Open settings. A good QR opens the Add sheet with amount and date filled in and a "From receipt · {date}" line above Save (red "already added" + Open for a duplicate) |
 
 Sample amounts in the mockups are illustrative; the Dashboard Sum (130.200) equals the Home total.
 
