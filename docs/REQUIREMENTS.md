@@ -230,7 +230,7 @@ Out of scope v1: native Excel charts (tables are laid out so a chart can be adde
 | Privacy | Data stays on the device; no analytics or tracking SDKs |
 | Formatting | sr-RS number format (130.200, 1.250,50); currency configurable |
 | UI | Light mode as designed; dark mode derived from tokens later; tap targets ≥ 44 pt |
-| Platforms | Android first (sideloaded APK); iOS optional |
+| Platforms | Android app (sideloaded APK) and a desktop web app (data kept in that browser); iOS optional |
 
 ## 8. Later (not v1)
 Home-screen widget / quick action for one-tap add · budgets per group · subcategory

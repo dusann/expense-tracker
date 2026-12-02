@@ -22,6 +22,7 @@ and M5–M8 expanded with what M0–M4 taught us. Remaining estimate: about 8 fo
 | M7 Settings | Done | Web, Jest incl. backup round trip |
 | M7b Trips | Done | Web, Jest |
 | M8 Polish | Done except phone checks + APK (you) | Web at 10,000 entries, Jest |
+| M9 Monorepo + desktop web | Done except deploy (you) | Web at 1440 and 760 px, `wrangler dev`, Vitest, Jest |
 
 - 140 tests, including router-level tests per screen, compiled with the React Compiler like the app.
   iOS and Android JavaScript bundles build. **Nothing has run on a real device yet**, and the primary
@@ -166,10 +167,27 @@ shows the total and breakdown; ending the trip stops the default.
 - [ ] **(you)** Cold start < 2 s and smooth scrolling on the phone
 - [x] Work through the polish backlog below
 - [ ] Release APK via EAS (moved from M0) — **(you)** needs your Expo account (`npx eas-cli login`); install on the phone. `eas.json` is ready: `npx eas-cli build -p android --profile preview` gives an installable APK; later builds install over it and keep the data (same signing key, migrations run on start)
-- [x] Web on Cloudflare Workers (Q4, decided 1 Dec): `wrangler.jsonc` serves `dist/` as static assets, `public/_headers` sends COOP/COEP, unknown paths fall back to the app; checked with `wrangler dev` (DB opens, data survives reload). Web data lives in that browser only
+- [x] Web on Cloudflare Workers (Q4, decided 1 Dec): `wrangler.jsonc` serves `dist/` as static assets, unknown paths fall back to the app. Web data lives in that browser only. (Since M9 this serves `apps/web`, not the Expo web build.)
 - [ ] **(you)** `npx wrangler login`, then `npm run deploy:web` (or connect the repo in Cloudflare Workers Builds)
 
 **Done when:** the APK is installed and used for a full day without issues.
+
+## M9 · Monorepo + desktop web app (your request 2 Dec)
+Like a multi-module build: `packages/core` (logic), `apps/mobile` (Expo, Android), `apps/web` (Vite + React).
+Only the UI is written twice. Decided: npm workspaces; web stores its SQLite file (sql.js) in IndexedDB;
+the Expo web build stays as a dev preview of the phone UI only.
+- [x] Phase 1: move logic, schema, migrations, tests, tokens and store into `packages/core`; the Expo app into
+  `apps/mobile` (database handed to core with `setDb`); EAS workflow runs the root checks
+- [x] Web foundation: sql.js + IndexedDB with debounced saves, one tab at a time (Web Locks + "Use here"),
+  tokens as CSS variables, sidebar layout, dialogs, toast, Overview page, quick add (N, Enter), Vitest
+- [x] Web pages: History, Entries, Trips + trip detail, Recurring, Categories, Settings (export, backup/restore).
+  Desktop stand-ins: a delete button per row instead of swipe, up/down buttons, "Show more" paging.
+  The Excel writer loads on first export (startup download 176 KB gzipped)
+- [x] Production build checked with `wrangler dev` (deep links, WASM, data survives reload)
+- [ ] **(you)** deploy (`npm run deploy:web`). Data from the old Expo web build does not
+  move over by itself: back it up there first, then Restore in the new app
+
+**Done when:** every mobile feature works on the desktop web app, with tests, and all workspaces pass checks.
 
 ## Polish backlog (found in M2–M4)
 - ~~Category chips "Recurring" vs "Recurring Expenses"~~: rename the group in Manage categories if you prefer the short name

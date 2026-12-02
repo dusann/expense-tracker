@@ -1,10 +1,15 @@
 # Expense Tracker
 
-Personal, offline expense tracker — React Native (Expo SDK 58, TypeScript, Expo Router) for Android, iOS and web.
+Personal, offline expense tracker. A monorepo (npm workspaces):
+
+- `packages/core`: business logic shared by both apps (SQLite schema and repository, calculations, Excel export, backup)
+- `apps/mobile`: Android app (Expo SDK 58, React Native, Expo Router)
+- `apps/web`: desktop web app (Vite + React), hosted on Cloudflare Workers
 
 ```bash
 npm install
-npm start          # then press a (Android), i (iOS) or w (web)
+npm run web        # web app at http://localhost:5173
+npm run mobile     # Expo dev server; press a for Android
 npm test && npm run typecheck && npm run lint
 ```
 
