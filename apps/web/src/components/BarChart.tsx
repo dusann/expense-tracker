@@ -8,6 +8,8 @@ export type Bar = {
   empty?: boolean;
   /** Hover text (e.g. "3 Dec: 2.400 RSD"). */
   title?: string;
+  /** Mouse shortcut only (the chart is one image to assistive tech): pages that use it also
+   *  offer the same action as a real button, e.g. History's month list. */
   onClick?: () => void;
 };
 

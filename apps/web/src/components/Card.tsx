@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 type Props = {
   title?: string;
@@ -11,11 +11,17 @@ type Props = {
 };
 
 export function Card({ title, action, children, className, padded }: Props) {
+  const titleId = useId();
   return (
-    <section className={['card', className].filter(Boolean).join(' ')}>
+    <section
+      className={['card', className].filter(Boolean).join(' ')}
+      aria-labelledby={title ? titleId : undefined}
+    >
       {title ? (
         <header className="card-header">
-          <h2 className="t-row-title-strong">{title}</h2>
+          <h2 id={titleId} className="t-row-title-strong">
+            {title}
+          </h2>
           {action}
         </header>
       ) : null}

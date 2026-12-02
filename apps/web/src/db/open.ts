@@ -2,7 +2,8 @@
 // IndexedDB, migrated and prepared by core, then handed to core with setDb(). Every write
 // (notifyDataChanged) schedules a save of the whole file back to IndexedDB.
 import { subscribeDataChanges } from '@expense-tracker/core/db/changes';
-import { setDb } from '@expense-tracker/core/db/client';
+import { getDb, setDb } from '@expense-tracker/core/db/client';
+import { generateRecurring } from '@expense-tracker/core/db/recurring';
 import * as schema from '@expense-tracker/core/db/schema';
 import { prepareDatabase } from '@expense-tracker/core/db/startup';
 import type { Db } from '@expense-tracker/core/db/types';
@@ -47,8 +48,10 @@ function onLeave() {
   if (saveTimer !== undefined) void flushDatabase();
 }
 
-function onHidden() {
+/** Hidden: save now. Visible again: a new month may have started (same as mobile's foreground). */
+function onVisibilityChange() {
   if (document.visibilityState === 'hidden') onLeave();
+  else generateRecurring(getDb());
 }
 
 export async function openDatabase(): Promise<Db> {
@@ -61,8 +64,9 @@ export async function openDatabase(): Promise<Db> {
   await prepareDatabase(db);
   await flushDatabase(); // migrations, first-launch seed or recurring may have changed it
   unsubscribe = subscribeDataChanges(scheduleSave);
-  document.addEventListener('visibilitychange', onHidden);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('pagehide', onLeave);
+  if (import.meta.env.DEV) (await import('@expense-tracker/core/dev/devHandle')).installDevHandle();
   return db;
 }
 
@@ -70,7 +74,7 @@ export async function openDatabase(): Promise<Db> {
 export async function closeDatabase(): Promise<void> {
   await flushDatabase();
   unsubscribe?.();
-  document.removeEventListener('visibilitychange', onHidden);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
   window.removeEventListener('pagehide', onLeave);
   setDb(undefined);
   sqlite?.close();

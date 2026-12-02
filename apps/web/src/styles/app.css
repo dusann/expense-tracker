@@ -303,7 +303,7 @@ a {
   cursor: pointer;
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--c-neutral-tint);
   color: var(--c-text);
 }

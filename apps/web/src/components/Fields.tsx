@@ -20,7 +20,11 @@ export function Field({
         {label}
       </label>
       {children(id)}
-      {error ? <span className="field-error t-meta">{error}</span> : null}
+      {error ? (
+        <span className="field-error t-meta" role="alert">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }
