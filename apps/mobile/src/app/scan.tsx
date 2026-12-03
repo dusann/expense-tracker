@@ -10,6 +10,7 @@ import {
   BackHandler,
   Linking,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -18,10 +19,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/Button';
+import { CategoryChip } from '@/components/CategoryChip';
 import { getCategory } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
 import { addScannedReceipt, type ScanResult } from '@expense-tracker/core/db/receipts';
-import { deleteExpense } from '@expense-tracker/core/db/repository';
+import { deleteExpense, listGroups, updateExpense } from '@expense-tracker/core/db/repository';
+import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useI18n } from '@expense-tracker/core/i18n';
 import { formatWhen } from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
@@ -53,6 +56,8 @@ export default function ScanScreen() {
   const [torch, setTorch] = useState(false);
   const [error, setError] = useState<ReceiptReadError | null>(null);
   const [saved, setSaved] = useState<ScanResult | null>(null);
+  // Stable order (not last-used first), so chips don't jump while the user picks one.
+  const groups = useDbQuery(listGroups);
   // The camera reports the same code many times a second: act on the first good one only.
   const done = useRef(false);
 
@@ -87,12 +92,23 @@ export default function ScanScreen() {
     const expense = 'added' in saved ? saved.added : saved.duplicate;
     const when = formatWhen(expense.spentAt, new Date(), { withTime: 'always', locale });
     const edit = () => router.replace({ pathname: '/add', params: { id: expense.id } });
+    const category = expense.categoryId ? getCategory(getDb(), expense.categoryId) : undefined;
+    const groupId = category ? (category.parentId ?? category.id) : null;
+    // Like the Add sheet: tap a group to file the receipt there, tap it again for Uncategorized.
+    // Changing it also teaches the shop (updateExpense), so its next receipt lands there.
+    const pickGroup = (id: string) => {
+      const categoryId = id === groupId ? null : id;
+      setSaved({ added: updateExpense(getDb(), expense.id, { categoryId }) });
+    };
     return (
       <View style={[styles.root, styles.panel]}>
         <View style={[styles.topBar, { paddingTop: insets.top + space.sm }]}>
           <IconButton icon={X} accessibilityLabel={t('common.close')} onPress={finish} />
         </View>
-        <View style={styles.savedBody}>
+        <ScrollView
+          style={styles.savedScroll}
+          contentContainerStyle={[styles.savedBody, { paddingTop: insets.top + space.safeTop }]}
+        >
           {'added' in saved ? (
             <>
               <View style={styles.badge}>
@@ -104,21 +120,28 @@ export default function ScanScreen() {
                   currency: expense.currency,
                 })}
               </Text>
-              <Text style={styles.savedMeta}>
-                {t('receipts.savedIn', {
-                  category: expense.categoryId
-                    ? (getCategory(getDb(), expense.categoryId)?.name ?? t('common.uncategorized'))
-                    : t('common.uncategorized'),
-                  date: when,
-                })}
-              </Text>
+              <Text style={styles.savedMeta}>{when}</Text>
+              <View style={styles.categories}>
+                <Text style={styles.sectionLabel}>{t('common.category')}</Text>
+                <View style={styles.chips}>
+                  {groups.map((group) => (
+                    <CategoryChip
+                      key={group.id}
+                      label={group.name}
+                      color={group.color}
+                      selected={group.id === groupId}
+                      onPress={() => pickGroup(group.id)}
+                    />
+                  ))}
+                </View>
+              </View>
             </>
           ) : (
             <Text style={[styles.savedMeta, styles.duplicate]} accessibilityRole="alert">
               {t('receipts.alreadyAdded', { date: when })}
             </Text>
           )}
-        </View>
+        </ScrollView>
         <View style={[styles.actions, { paddingBottom: insets.bottom + space.xxl }]}>
           <PrimaryButton label={t('receipts.done')} onPress={finish} />
           {'added' in saved ? (
@@ -250,8 +273,10 @@ const styles = StyleSheet.create({
     paddingTop: space.xxl,
   },
   panel: { backgroundColor: colors.surface },
+  savedScroll: { flex: 1 },
   savedBody: {
-    flex: 1,
+    flexGrow: 1,
+    paddingBottom: space.xl,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.md,
@@ -269,6 +294,9 @@ const styles = StyleSheet.create({
   savedTitle: { ...type.title, color: colors.text, textAlign: 'center' },
   savedMeta: { ...type.body, color: colors.textSecondary, textAlign: 'center' },
   duplicate: { color: colors.error },
+  categories: { alignSelf: 'stretch', gap: space.md, marginTop: space.xl },
+  sectionLabel: { ...type.label, color: colors.textSecondary, textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   actions: { gap: space.md, paddingHorizontal: space.screenX },
   actionRow: { flexDirection: 'row', gap: space.md },
   action: { flex: 1 },

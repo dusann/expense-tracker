@@ -174,7 +174,8 @@ describe('quick scan from the home-screen widget (F14)', () => {
     await quickScan(receipt);
 
     expect(await screen.findByText('Saved 1.234,56 RSD')).toBeOnTheScreen();
-    expect(screen.getByText(/^Other · Today, 0?9:15/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Today, 0?9:15/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Other', selected: true })).toBeOnTheScreen();
     const other = listCategories(mockDb!).find((c) => c.name === 'Other')!;
     expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
       { amountMinor: 123456, categoryId: other.id },
@@ -190,7 +191,25 @@ describe('quick scan from the home-screen widget (F14)', () => {
     const food = listCategories(mockDb!).find((c) => c.name === 'Food')!;
     rememberShop(food.id);
     await quickScan(receipt);
-    expect(await screen.findByText(/^Food · Today/)).toBeOnTheScreen();
+    await screen.findByText('Saved 1.234,56 RSD');
+    expect(screen.getByRole('button', { name: 'Food', selected: true })).toBeOnTheScreen();
+  });
+
+  it('changes the category with a chip, and remembers it for the shop', async () => {
+    await quickScan(receipt);
+    await screen.findByText('Saved 1.234,56 RSD');
+    const byName = (name: string) => listCategories(mockDb!).find((c) => c.name === name)!;
+
+    await press('Home');
+    expect(screen.getByRole('button', { name: 'Home', selected: true })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Other', selected: false })).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)[0]!.categoryId).toBe(byName('Home').id);
+    expect(shopCategory(mockDb!, 'ABCD1234')).toBe(byName('Home').id);
+
+    // Tapping the selected chip again: Uncategorized.
+    await press('Home');
+    expect(listExpenses(mockDb!, ALL_TIME)[0]!.categoryId).toBeNull();
+    expect(screen.queryByRole('button', { selected: true })).toBeNull();
   });
 
   it('Edit opens the saved expense', async () => {

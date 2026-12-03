@@ -135,7 +135,9 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
     (`expensetracker://scan?quick=1`).
 - Quick mode needs two touches: the widget, then Done. The first good receipt is **saved at once**, with
   no sheet: its amount and date, the shop's category (else the receipt category, F12) and the active
-  trip. A Saved panel shows the amount, category and date:
+  trip. A Saved panel shows the amount and date, and every group as a chip with the receipt's selected:
+  - Tapping another chip moves it there at once (and teaches the shop, F12); tapping the selected one
+    makes it Uncategorized.
   - **Done** closes the app (back to the home screen).
   - **Edit** opens the expense; changing its category teaches the shop (F12).
   - **Undo** removes it and scans again.
