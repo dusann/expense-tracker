@@ -20,6 +20,10 @@ import { colors, space, type } from '@expense-tracker/core/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
+// A deep link (F14 widgets: /add, /scan?quick=1) that cold-starts the app opens over the tabs, so
+// closing the sheet or the camera lands on Home instead of an empty screen.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const database = useDatabaseReady();
