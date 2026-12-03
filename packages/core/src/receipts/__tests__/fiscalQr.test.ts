@@ -1,5 +1,5 @@
 import { md5 } from '../../lib/md5';
-import { readFiscalReceipt } from '../fiscalQr';
+import { readFiscalReceipt, shopIdOfReceiptRef } from '../fiscalQr';
 import { receiptUrl } from '../testReceipt';
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -75,5 +75,18 @@ describe('readFiscalReceipt', () => {
       ok: false,
       error: 'notFiscalQr',
     });
+  });
+});
+
+describe('shopIdOfReceiptRef', () => {
+  it('is the requestedBy part of the reference', () => {
+    expect(shopIdOfReceiptRef('ABCD1234-EFGH5678-4711')).toBe('ABCD1234');
+    expect(shopIdOfReceiptRef('AB-CD1234-EFGH5678-4711')).toBe('AB-CD1234');
+  });
+
+  it('matches the shopId of a decoded receipt', () => {
+    const result = readFiscalReceipt(receiptUrl({ total: 1000000, issued: new Date(2026, 0, 1) }));
+    if (!result.ok) throw new Error(result.error);
+    expect(shopIdOfReceiptRef(result.receipt.receiptRef)).toBe(result.receipt.shopId);
   });
 });

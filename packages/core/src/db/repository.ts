@@ -6,6 +6,8 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { assertMonthStartDay, type PeriodRange, toLocalIso } from '../lib/dates';
 import { newId } from '../lib/id';
 
+import { shopIdOfReceiptRef } from '../receipts/fiscalQr';
+
 import { notifyDataChanged } from './changes';
 import { rememberShopCategory } from './receipts';
 import { categories, type Category, type Expense, expenses, settings, trips } from './schema';
@@ -19,7 +21,9 @@ export type SettingKey =
   | 'last_category_id'
   | 'last_generated_month'
   | 'last_backup_at'
-  | 'language';
+  | 'language'
+  /** F12: default category for scanned receipts; '' = Uncategorized, unset = the Other group. */
+  | 'receipt_category_id';
 
 export const DEFAULT_CURRENCY = 'RSD';
 export const DEFAULT_MONTH_START_DAY = 1;
@@ -146,9 +150,18 @@ export type ExpensePatch = Partial<
 /**
  * Edits an expense. Filling in the amount of a `needs_amount` entry confirms it (§5 rule 4).
  * Generated entries are edited like any other; the recurring template is never touched.
+ * Changing a scanned receipt's category remembers it for the shop's next receipts (F12).
  */
 export function updateExpense(db: Db, id: string, patch: ExpensePatch, now = new Date()): Expense {
   if (patch.amountMinor !== undefined) assertAmount(patch.amountMinor);
+  const before =
+    patch.categoryId !== undefined
+      ? db
+          .select({ categoryId: expenses.categoryId, receiptRef: expenses.receiptRef })
+          .from(expenses)
+          .where(eq(expenses.id, id))
+          .get()
+      : undefined;
   const row = db
     .update(expenses)
     .set({
@@ -166,6 +179,9 @@ export function updateExpense(db: Db, id: string, patch: ExpensePatch, now = new
     .returning()
     .get();
   if (!row) throw new Error(`Expense ${id} not found`);
+  if (before?.receiptRef && before.categoryId !== row.categoryId) {
+    rememberShopCategory(db, shopIdOfReceiptRef(before.receiptRef), row.categoryId, now);
+  }
   notifyDataChanged();
   return row;
 }

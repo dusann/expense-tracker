@@ -124,6 +124,22 @@ describe('Preferences', () => {
     expect(getMonthStartDay(mockDb!)).toBe(25);
     expect(screen.getByRole('button', { name: 'Month starts on, Day 25' })).toBeOnTheScreen();
   });
+
+  it('picks the category scanned receipts start in', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await press('Receipt category, Other');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Food' }));
+    const food = categoryTree(mockDb!).find((g) => g.name === 'Food')!;
+    expect(getSetting(mockDb!, 'receipt_category_id')).toBe(food.id);
+    expect(screen.getByRole('button', { name: 'Receipt category, Food' })).toBeOnTheScreen();
+
+    await press('Receipt category, Food');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Uncategorized' }));
+    expect(getSetting(mockDb!, 'receipt_category_id')).toBe('');
+    expect(
+      screen.getByRole('button', { name: 'Receipt category, Uncategorized' }),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Backup and restore', () => {

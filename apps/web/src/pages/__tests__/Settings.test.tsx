@@ -1,3 +1,4 @@
+import { categoryTree } from '@expense-tracker/core/db/categories';
 import { generateRecurring } from '@expense-tracker/core/db/recurring';
 import {
   addExpense,
@@ -67,6 +68,20 @@ describe('Preferences', () => {
     expect(getMonthStartDay(db)).toBe(25);
     expect(screen.getByLabelText('Month starts on')).toHaveValue('25');
     expect(toast()).toHaveTextContent('Months now start on the 25th');
+  });
+
+  it('picks the category scanned receipts start in', async () => {
+    const { user } = renderApp('/settings');
+    const select = screen.getByLabelText('Receipt category');
+    expect(select).toHaveDisplayValue('Other');
+
+    await user.selectOptions(select, 'Food');
+    const food = categoryTree(db).find((g) => g.name === 'Food')!;
+    expect(getSetting(db, 'receipt_category_id')).toBe(food.id);
+    expect(select).toHaveDisplayValue('Food');
+
+    await user.selectOptions(select, 'Uncategorized');
+    expect(getSetting(db, 'receipt_category_id')).toBe('');
   });
 });
 

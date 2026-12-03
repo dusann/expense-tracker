@@ -1,7 +1,7 @@
 // F12 on the web: Scan receipt → a photo → the expense dialog filled in → Save remembers the shop's
 // category; the same receipt again is caught. The QR reading itself (canvas, jsQR) is mocked here.
 import { setLanguage } from '@expense-tracker/core/db/language';
-import { shopCategory } from '@expense-tracker/core/db/receipts';
+import { setReceiptDefaultCategory, shopCategory } from '@expense-tracker/core/db/receipts';
 import { listCategories, listExpenses } from '@expense-tracker/core/db/repository';
 import type { Db } from '@expense-tracker/core/db/types';
 import { ALL_TIME } from '@expense-tracker/core/lib/dates';
@@ -39,6 +39,11 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   const dialog = await screen.findByRole('dialog', { name: 'New expense' });
   expect(within(dialog).getByLabelText('Amount')).toHaveValue('1234,56');
   expect(within(dialog).getByText(/^From receipt · Today, 0?9:15/)).toBeInTheDocument();
+  // An unknown shop starts in Other, the default receipt category.
+  expect(within(dialog).getByRole('button', { name: 'Other' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await user.click(within(dialog).getByRole('button', { name: 'Food' }));
   await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
@@ -53,6 +58,17 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   const next = await screen.findByRole('dialog', { name: 'New expense' });
   expect(within(next).getByLabelText('Amount')).toHaveValue('500');
   expect(within(next).getByRole('button', { name: 'Food' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+it('starts an unknown shop in the receipt category chosen in Settings', async () => {
+  setReceiptDefaultCategory(db, listCategories(db).find((c) => c.name === 'Home')!.id);
+  const { user } = renderApp('/');
+  await scanPhoto(user, receipt);
+  const dialog = await screen.findByRole('dialog', { name: 'New expense' });
+  expect(within(dialog).getByRole('button', { name: 'Home' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

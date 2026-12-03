@@ -1,7 +1,14 @@
 import { addGroup, addSubcategory, updateCategory } from '../categories';
 import { subscribeDataChanges } from '../changes';
-import { findReceiptExpense, rememberShopCategory, shopCategory } from '../receipts';
-import { addExpense, deleteExpense, getSetting } from '../repository';
+import {
+  findReceiptExpense,
+  receiptCategory,
+  receiptDefaultCategory,
+  rememberShopCategory,
+  setReceiptDefaultCategory,
+  shopCategory,
+} from '../receipts';
+import { addExpense, deleteExpense, getSetting, updateExpense } from '../repository';
 import { createTestDb } from '../test-db';
 import type { Db } from '../types';
 
@@ -83,5 +90,81 @@ describe('addExpense from a receipt', () => {
     rememberShopCategory(db, 'SHOP1', food.id, NOW);
     addExpense(db, { amountMinor: 100, receiptRef: REF, shopId: 'SHOP1' }, NOW);
     expect(shopCategory(db, 'SHOP1')).toBeNull();
+  });
+});
+
+describe('default receipt category', () => {
+  it('is the Other group until one is chosen', () => {
+    expect(receiptDefaultCategory(db)).toBeNull();
+    addGroup(db, 'Food');
+    const other = addGroup(db, 'Other');
+    expect(receiptDefaultCategory(db)).toBe(other.id);
+    // Only the group: a subcategory called Other doesn't count.
+    updateCategory(db, other.id, { name: 'Misc' });
+    addSubcategory(db, other.id, 'Other');
+    expect(receiptDefaultCategory(db)).toBeNull();
+  });
+
+  it('skips an archived Other group', () => {
+    const other = addGroup(db, 'Other');
+    updateCategory(db, other.id, { archived: true });
+    expect(receiptDefaultCategory(db)).toBeNull();
+  });
+
+  it('follows the Settings choice, including Uncategorized', () => {
+    addGroup(db, 'Other');
+    const food = addGroup(db, 'Food');
+    setReceiptDefaultCategory(db, food.id);
+    expect(receiptDefaultCategory(db)).toBe(food.id);
+    setReceiptDefaultCategory(db, null);
+    expect(getSetting(db, 'receipt_category_id')).toBe('');
+    expect(receiptDefaultCategory(db)).toBeNull();
+  });
+
+  it('falls back to Uncategorized when the chosen group is archived', () => {
+    addGroup(db, 'Other');
+    const food = addGroup(db, 'Food');
+    setReceiptDefaultCategory(db, food.id);
+    updateCategory(db, food.id, { archived: true });
+    expect(receiptDefaultCategory(db)).toBeNull();
+  });
+
+  it('a remembered shop beats the default', () => {
+    const other = addGroup(db, 'Other');
+    const food = addGroup(db, 'Food');
+    rememberShopCategory(db, 'SHOP1', food.id, NOW);
+    expect(receiptCategory(db, 'SHOP1')).toBe(food.id);
+    expect(receiptCategory(db, 'SHOP2')).toBe(other.id);
+    // A shop remembered as Uncategorized follows the default too.
+    rememberShopCategory(db, 'SHOP1', null, NOW);
+    expect(receiptCategory(db, 'SHOP1')).toBe(other.id);
+  });
+});
+
+describe('editing a scanned receipt', () => {
+  it('remembers a changed category for the shop', () => {
+    const other = addGroup(db, 'Other');
+    const food = addGroup(db, 'Food');
+    const added = addExpense(db, { amountMinor: 100, categoryId: other.id, receiptRef: REF }, NOW);
+    expect(shopCategory(db, 'ABCD1234')).toBeNull();
+
+    updateExpense(db, added.id, { categoryId: food.id }, NOW);
+    expect(shopCategory(db, 'ABCD1234')).toBe(food.id);
+  });
+
+  it('leaves the shop alone when the category is unchanged or the expense has no receipt', () => {
+    const other = addGroup(db, 'Other');
+    const food = addGroup(db, 'Food');
+    const scanned = addExpense(
+      db,
+      { amountMinor: 100, categoryId: other.id, receiptRef: REF },
+      NOW,
+    );
+    updateExpense(db, scanned.id, { categoryId: other.id, amountMinor: 200 }, NOW);
+    expect(shopCategory(db, 'ABCD1234')).toBeNull();
+
+    const byHand = addExpense(db, { amountMinor: 100 }, NOW);
+    updateExpense(db, byHand.id, { categoryId: food.id }, NOW);
+    expect(shopCategory(db, 'ABCD1234')).toBeNull();
   });
 });

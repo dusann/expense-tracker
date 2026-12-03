@@ -1,12 +1,14 @@
 // F12: expenses added by scanning a fiscal receipt's QR. The receipt reference catches a second scan
-// of the same receipt; the category chosen for a shop is remembered and pre-selected next time.
+// of the same receipt. A scan's category is the one last chosen for its shop, else the default
+// receipt category from Settings (Other unless the user picked another).
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { toLocalIso } from '../lib/dates';
 
 import { notifyDataChanged } from './changes';
 import { getCategory } from './categories';
-import { type Expense, expenses, receiptShops } from './schema';
+import { getSetting, setSetting } from './repository';
+import { categories, type Expense, expenses, receiptShops } from './schema';
 import type { Db } from './types';
 
 /** The (not deleted) expense already added from this receipt, if any. */
@@ -27,11 +29,50 @@ export function findReceiptExpense(db: Db, receiptRef: string): Expense | null {
  */
 export function shopCategory(db: Db, shopId: string): string | null {
   const row = db.select().from(receiptShops).where(eq(receiptShops.shopId, shopId)).get();
-  if (!row?.categoryId) return null;
-  const category = getCategory(db, row.categoryId);
+  return activeCategoryId(db, row?.categoryId ?? null);
+}
+
+/** The id if that category exists and neither it nor its group is archived, else null. */
+function activeCategoryId(db: Db, id: string | null): string | null {
+  if (!id) return null;
+  const category = getCategory(db, id);
   if (!category || category.archived) return null;
   if (category.parentId !== null && getCategory(db, category.parentId)?.archived) return null;
   return category.id;
+}
+
+/** The fallback when no receipt category was chosen: the seed's "Other" group. */
+const DEFAULT_RECEIPT_GROUP = 'Other';
+
+/**
+ * The category a scan from an unknown shop gets: the one chosen in Settings ('' = Uncategorized),
+ * or, until one is chosen, the active "Other" group. An archived or removed choice = Uncategorized.
+ */
+export function receiptDefaultCategory(db: Db): string | null {
+  const chosen = getSetting(db, 'receipt_category_id');
+  if (chosen !== null) return activeCategoryId(db, chosen);
+  const other = db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(
+      and(
+        isNull(categories.parentId),
+        eq(categories.name, DEFAULT_RECEIPT_GROUP),
+        eq(categories.archived, false),
+      ),
+    )
+    .get();
+  return other?.id ?? null;
+}
+
+/** Settings: the default category for scanned receipts (null = Uncategorized). */
+export function setReceiptDefaultCategory(db: Db, categoryId: string | null): void {
+  setSetting(db, 'receipt_category_id', categoryId ?? '');
+}
+
+/** The category a scanned receipt from this shop starts with: the shop's, else the default. */
+export function receiptCategory(db: Db, shopId: string): string | null {
+  return shopCategory(db, shopId) ?? receiptDefaultCategory(db);
 }
 
 /** Remembers the category (null = Uncategorized) chosen for a shop's receipts. */

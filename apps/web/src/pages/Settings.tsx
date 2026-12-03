@@ -7,10 +7,15 @@ import { type Backup, backupErrorText, InvalidBackupError } from '@expense-track
 import { categoryTree } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
 import { setLanguage } from '@expense-tracker/core/db/language';
+import {
+  receiptDefaultCategory,
+  setReceiptDefaultCategory,
+} from '@expense-tracker/core/db/receipts';
 import { recurringOverview } from '@expense-tracker/core/db/recurring';
 import {
   getCurrency,
   getMonthStartDay,
+  listGroups,
   setMonthStartDay,
   setSetting,
 } from '@expense-tracker/core/db/repository';
@@ -36,6 +41,7 @@ import {
   Languages,
   type LucideIcon,
   Plane,
+  ReceiptText,
   Repeat,
   Tag,
   Upload,
@@ -152,6 +158,8 @@ export function SettingsPage() {
     currency: getCurrency(db),
     monthStartDay: getMonthStartDay(db),
     activeTrip: getActiveTrip(db)?.name,
+    receiptCategory: receiptDefaultCategory(db) ?? '',
+    chipGroups: listGroups(db),
   }));
 
   const backUp = () => {
@@ -274,6 +282,26 @@ export function SettingsPage() {
                   {LANGUAGES.map((l) => (
                     <option key={l.value} value={l.value} lang={l.value}>
                       {l.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </SelectRow>
+            <SelectRow icon={ReceiptText} label={t('settings.receiptCategory')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className="select settings-select"
+                  value={data.receiptCategory}
+                  onChange={(event) =>
+                    setReceiptDefaultCategory(getDb(), event.target.value || null)
+                  }
+                >
+                  {/* '' = Uncategorized. Groups only, like the expense dialog's chips. */}
+                  <option value="">{t('common.uncategorized')}</option>
+                  {data.chipGroups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
                     </option>
                   ))}
                 </select>

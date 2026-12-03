@@ -24,7 +24,7 @@ import {
   restoreExpenseSnapshot,
   updateExpense,
 } from '@expense-tracker/core/db/repository';
-import { findReceiptExpense, shopCategory } from '@expense-tracker/core/db/receipts';
+import { findReceiptExpense, receiptCategory } from '@expense-tracker/core/db/receipts';
 import { getActiveTrip, getTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useHardwareKeys } from '@/hooks/useHardwareKeys';
@@ -73,7 +73,7 @@ export default function AddExpenseScreen() {
           }
         : undefined;
     const categoryId =
-      existing?.categoryId ?? (receipt?.shopId ? shopCategory(db, receipt.shopId) : null);
+      existing?.categoryId ?? (receipt?.shopId ? receiptCategory(db, receipt.shopId) : null);
     const category = categoryId
       ? listCategories(db, { includeArchived: true }).find((c) => c.id === categoryId)
       : undefined;

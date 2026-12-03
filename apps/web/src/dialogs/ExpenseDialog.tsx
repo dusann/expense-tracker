@@ -13,7 +13,7 @@ import {
   restoreExpenseSnapshot,
   updateExpense,
 } from '@expense-tracker/core/db/repository';
-import { findReceiptExpense, shopCategory } from '@expense-tracker/core/db/receipts';
+import { findReceiptExpense, receiptCategory } from '@expense-tracker/core/db/receipts';
 import { getActiveTrip, getTrip } from '@expense-tracker/core/db/trips';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useI18n } from '@expense-tracker/core/i18n';
@@ -42,7 +42,8 @@ export function ExpenseDialog({ id, receipt: scanned, onClose }: Props) {
     const db = getDb();
     const existing = id ? getExpense(db, id) : undefined;
     const receipt = existing ? undefined : scanned;
-    const categoryId = existing?.categoryId ?? (receipt ? shopCategory(db, receipt.shopId) : null);
+    const categoryId =
+      existing?.categoryId ?? (receipt ? receiptCategory(db, receipt.shopId) : null);
     const category = categoryId
       ? listCategories(db, { includeArchived: true }).find((c) => c.id === categoryId)
       : undefined;

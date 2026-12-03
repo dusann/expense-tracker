@@ -73,6 +73,13 @@ export function readFiscalReceipt(text: string): ReceiptReadResult {
   };
 }
 
+/** The shop (`requestedBy`) of a `receiptRef`: what is left after `-signedBy-totalCounter`. */
+export function shopIdOfReceiptRef(receiptRef: string): string {
+  const counterDash = receiptRef.lastIndexOf('-');
+  const signedByDash = receiptRef.lastIndexOf('-', counterDash - 1);
+  return signedByDash < 0 ? receiptRef : receiptRef.slice(0, signedByDash);
+}
+
 /** The `vl` value of a verification URL, or null for anything else. */
 function verificationParam(text: string): string | null {
   const query = HOST.exec(text)?.[1];

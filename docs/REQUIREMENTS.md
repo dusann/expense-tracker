@@ -109,6 +109,12 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - A good receipt opens the add sheet (dialog on the web) with the amount and date filled in and the line
   "From receipt · {date}"; the user picks a category and saves. The category chosen for a shop is
   remembered and pre-selected for that shop's next receipt.
+- A receipt from a shop with no remembered category starts in the **receipt category**: **Other** by
+  default, changeable in Settings → Preferences → Receipt category (any active group, or
+  Uncategorized). It is stored as the `receipt_category_id` setting (`''` = Uncategorized). Until one
+  is chosen, it is the active group named "Other", if there is one. A chosen group that is later
+  archived means Uncategorized. (Added 3 Dec 2026.)
+- Changing the category of a scanned expense later (editing it) also remembers it for that shop.
 - Scanning a receipt that is already added (not deleted) shows "This receipt is already added" with Open
   (edit that expense) instead of Save.
 - Refunds, proformas, training receipts and copies are refused with a reason; so is any other QR code.
@@ -210,7 +216,8 @@ CREATE TABLE receipt_shops (                 -- F12: last category chosen for a 
 );
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
--- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at, language
+-- keys: currency, month_start_day, last_category_id, last_generated_month, schema_version, last_backup_at, language,
+--       receipt_category_id (F12)
 ```
 
 **Totals:** `SUM(amount_minor)` over expenses with `deleted_at IS NULL AND status = 'confirmed'` in the period.

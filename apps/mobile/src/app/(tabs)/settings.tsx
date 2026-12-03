@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Languages,
   Plane,
+  ReceiptText,
   Repeat,
   Tag,
   Upload,
@@ -24,10 +25,15 @@ import { type Backup, backupErrorText, InvalidBackupError } from '@expense-track
 import { categoryTree } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
 import { setLanguage } from '@expense-tracker/core/db/language';
+import {
+  receiptDefaultCategory,
+  setReceiptDefaultCategory,
+} from '@expense-tracker/core/db/receipts';
 import { recurringOverview } from '@expense-tracker/core/db/recurring';
 import {
   getCurrency,
   getMonthStartDay,
+  listGroups,
   setMonthStartDay,
   setSetting,
 } from '@expense-tracker/core/db/repository';
@@ -47,7 +53,9 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 export default function SettingsScreen() {
   const { t, language, locale } = useI18n();
   const showToast = useUiStore((s) => s.showToast);
-  const [picker, setPicker] = useState<'currency' | 'monthStart' | 'language' | null>(null);
+  const [picker, setPicker] = useState<
+    'currency' | 'monthStart' | 'language' | 'receiptCategory' | null
+  >(null);
   const [pendingRestore, setPendingRestore] = useState<Backup | null>(null);
 
   const backUp = async () => {
@@ -90,9 +98,19 @@ export default function SettingsScreen() {
     currency: getCurrency(db),
     monthStartDay: getMonthStartDay(db),
     activeTrip: getActiveTrip(db)?.name,
+    receiptCategory: receiptDefaultCategory(db) ?? '',
+    chipGroups: listGroups(db),
   }));
   const version = Constants.expoConfig?.version ?? '1.0';
   const languageName = LANGUAGES.find((l) => l.value === language)?.label ?? language;
+  // '' = Uncategorized. Groups only, like the Add sheet's chips.
+  const receiptOptions = [
+    { value: '', label: t('common.uncategorized'), color: null },
+    ...data.chipGroups.map((g) => ({ value: g.id, label: g.name, color: g.color })),
+  ];
+  const receiptCategoryName =
+    receiptOptions.find((o) => o.value === data.receiptCategory)?.label ??
+    t('common.uncategorized');
 
   return (
     <Screen title={t('settings.title')} gap={space.xxl}>
@@ -138,6 +156,13 @@ export default function SettingsScreen() {
           label={t('settings.language')}
           value={languageName}
           onPress={() => setPicker('language')}
+          divider
+        />
+        <SettingsRow
+          icon={ReceiptText}
+          label={t('settings.receiptCategory')}
+          value={receiptCategoryName}
+          onPress={() => setPicker('receiptCategory')}
           divider
         />
       </SettingsSection>
@@ -186,6 +211,14 @@ export default function SettingsScreen() {
         options={LANGUAGES}
         value={language}
         onSelect={(value) => setLanguage(getDb(), value)}
+        onClose={() => setPicker(null)}
+      />
+      <OptionSheet
+        visible={picker === 'receiptCategory'}
+        title={t('settings.receiptCategory')}
+        options={receiptOptions}
+        value={data.receiptCategory}
+        onSelect={(id) => setReceiptDefaultCategory(getDb(), id || null)}
         onClose={() => setPicker(null)}
       />
       <ConfirmSheet

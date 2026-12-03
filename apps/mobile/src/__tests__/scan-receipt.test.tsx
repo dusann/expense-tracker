@@ -9,7 +9,7 @@ import AddExpenseScreen from '@/app/add';
 import ScanScreen from '@/app/scan';
 import { ToastHost } from '@/components/ToastHost';
 import { setLanguage } from '@expense-tracker/core/db/language';
-import { shopCategory } from '@expense-tracker/core/db/receipts';
+import { setReceiptDefaultCategory, shopCategory } from '@expense-tracker/core/db/receipts';
 import { listCategories, listExpenses } from '@expense-tracker/core/db/repository';
 import { seedWithSamples } from '@expense-tracker/core/db/test-seed';
 import { createTestDb } from '@expense-tracker/core/db/test-db';
@@ -74,6 +74,8 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   expect(await screen.findByRole('header', { name: 'New expense' })).toBeOnTheScreen();
   expect(screen.getByLabelText('Amount 1.234,56 RSD')).toBeOnTheScreen();
   expect(screen.getByText(/^From receipt · Today, 0?9:15/)).toBeOnTheScreen();
+  // An unknown shop starts in Other, the default receipt category.
+  expect(screen.getByRole('button', { name: 'Other', selected: true })).toBeOnTheScreen();
   await press('Food');
   await press('Save');
 
@@ -88,6 +90,14 @@ it('adds a scanned receipt and pre-selects the shop category next time', async (
   await scan(receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }));
   expect(await screen.findByLabelText('Amount 500 RSD')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Food', selected: true })).toBeOnTheScreen();
+});
+
+it('starts an unknown shop in the receipt category chosen in Settings', async () => {
+  const home = listCategories(mockDb!).find((c) => c.name === 'Home')!;
+  setReceiptDefaultCategory(mockDb!, home.id);
+  await renderRouter(routes, { initialUrl: '/' });
+  await scan(receipt);
+  expect(await screen.findByRole('button', { name: 'Home', selected: true })).toBeOnTheScreen();
 });
 
 it('catches a receipt that was already added and opens it instead', async () => {
