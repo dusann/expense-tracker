@@ -128,6 +128,24 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - The QR image is the author's own (`support-qr.png` in each app); its text is in core `support/ips.ts`
   (`SUPPORT_IPS`), from which the account and amount lines are read. Both are public in the repo and apps.
 
+### F14 — Home-screen widgets (Android, added 3 Dec 2026)
+- Two 1×1 widgets in the launcher's widget list (Android only; the web has none):
+  - **Quick add** (a green round +): opens the new-expense sheet (`expensetracker://add`).
+  - **Scan receipt** (a white round camera): opens the camera in **quick mode**
+    (`expensetracker://scan?quick=1`).
+- Quick mode needs two touches: the widget, then Done. The first good receipt is **saved at once**, with
+  no sheet: its amount and date, the shop's category (else the receipt category, F12) and the active
+  trip. A Saved panel shows the amount, category and date:
+  - **Done** closes the app (back to the home screen).
+  - **Edit** opens the expense; changing its category teaches the shop (F12).
+  - **Undo** removes it and scans again.
+  - A receipt that is already added saves nothing and offers Open and Done.
+- Only the widget saves automatically. The camera button in the app keeps the F12 flow (the filled-in Add
+  sheet, then Save).
+- Opened from a widget, the sheet or camera sits over Home, so closing it shows Home.
+- Widget names follow the phone's language (English, or Serbian Latin), since the launcher can't read
+  the app's language setting.
+
 ## 3. Default data (see `design/seed-data.json`)
 
 | Group | Colour | Subcategories |

@@ -56,6 +56,11 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
   scanning (F12) via expo-camera (`src/app/scan.tsx`). expo-camera is patched (`patches/`, applied by the
   root `postinstall`, also on EAS) to read QR codes from ~720p frames instead of full resolution, which was
   slow; check the patch still applies when upgrading expo-camera.
+- Home-screen widgets (F14) are native Android code in a local Expo module, `modules/home-widgets`
+  (Kotlin `AppWidgetProvider` + `RemoteViews`, its own manifest; autolinked at prebuild). Never put widget
+  code in `android/`. They open deep links: `expensetracker://add` and `expensetracker://scan?quick=1`
+  (quick scan saves at once with core `addScannedReceipt`). The root layout's `unstable_settings.anchor`
+  keeps a cold-started link over the tabs. Widget colours are copied from the tokens; a test compares them.
 - `npm run web -w @expense-tracker/mobile` still runs the mobile UI in a browser (expo-sqlite WASM, needs the
   COOP/COEP headers in `app.json`/`metro.config.js`). It is a **dev preview of the phone UI only**; the real
   web app is `apps/web`. `metro.config.js` stubs xlsx-js-style's 470 KB codepage table.

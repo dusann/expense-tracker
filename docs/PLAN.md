@@ -211,6 +211,18 @@ remember each shop's category; web reads a photo or the webcam.
 - [ ] **(you)** Try it on the phone: a new APK is needed for the camera (`npx eas-cli build -p android
   --profile preview`); Expo Go already includes it
 
+## M12 · Home-screen widgets and receipt category (F14, F12; your request 3 Dec)
+Decided: only the widget saves automatically; a scan from an unknown shop starts in Other, changeable in
+Settings; native widget code lives in a local Expo module (no edits in `android/`).
+- [x] Core: receipt category setting (`receipt_category_id`, Other until chosen), editing a scanned
+  expense's category teaches its shop, `addScannedReceipt`, with tests
+- [x] Both apps: Settings → Receipt category; scans pre-select it
+- [x] Android: quick scan (`/scan?quick=1`) saves at once, Saved panel (Done / Edit / Undo), duplicate caught
+- [x] Android: deep links open over the tabs (`unstable_settings.anchor`)
+- [ ] Android: widgets module `apps/mobile/modules/home-widgets` (Quick add, Scan receipt)
+- [ ] **(you)** New APK (`npx eas-cli build -p android --profile preview`): add both widgets, tap +, scan a
+  receipt → Saved → Done, scan it again → "already added", then edit it in Entries
+
 ## Polish backlog (found in M2–M4)
 - ~~Category chips "Recurring" vs "Recurring Expenses"~~: rename the group in Manage categories if you prefer the short name
 - ~~Entries opened from the Dashboard: selected chip off-screen~~: scrolls into view

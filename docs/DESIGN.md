@@ -94,12 +94,14 @@ Recurring Expenses `#7C5CD6` · Going Out `#F08C3A` · Food/Home `#2F9E5B` · St
 | 3 | Dashboard · Month | `03-dashboard-month.png` | Segmented control; month switcher; donut (200, stroke 22, 3 pt gaps) with total; group list + Sum row (1.5 px top rule); daily bars card (scrolls) |
 | 4 | Dashboard · History | `04-dashboard-history.png` | period pill ("2026" / "All time", replaced "LAST 12 MONTHS" at the user's request) + category filter pill; average KPI; 12 bars, current month dark, dashed average line labelled "avg"; month list with change |
 | 5 | Entries | `05-entries.png` | Title; filter chips; day sections ("TODAY · 3.940 RSD"); one row shown mid-swipe with the Delete action |
-| 6 | Settings | `06-settings.png` | Sections: Categories (Manage categories, Recurring expenses), Preferences (Currency, Month starts on), Data (Export, Back up, Restore); rows 56 high with icon, label, value, chevron |
+| 6 | Settings | `06-settings.png` | Sections: Categories (Manage categories, Recurring expenses), Preferences (Currency, Month starts on, Language, Receipt category), Data (Export, Back up, Restore); rows 56 high with icon, label, value, chevron |
 | 7 | Export to Excel | `07-export-excel.png` | Sheet; Period radio cards; "The workbook includes" box; file name; Export and share |
 | 8 | Recurring expenses | `08-recurring-expenses.png` | Back to Settings; monthly total card; one card grouped by category (icon tile, name, subtotal; items indented); Varies/Paused tags; Add recurring expense |
 | 9 | New recurring expense | `09-add-recurring.png` | Name; Fixed amount / Varies segmented + amount; Group chips; Category chips; "Also add to November" switch; Save |
 
 | – | Scan receipt (F12, no mockup) | – | Full-screen camera; `cameraScrim` around a 240 frame with 3 px white corners; close (×) and torch top; hint or error under the frame in white; "Enter manually" at the bottom. Without permission: title, one line, Allow camera / Open settings. A good QR opens the Add sheet with amount and date filled in and a "From receipt · {date}" line above Save (red "already added" + Open for a duplicate) |
+| – | Quick scan, Saved panel (F14, no mockup) | – | After a widget scan the camera gives way to a white panel: a 72 round `primary` badge with a white check, "Saved 1.234,56 RSD" (title), "{category} · {date}" (body, secondary), then at the bottom a full-width Done (primary) and Edit / Undo side by side (secondary). Duplicate: the red "already added" line, Done and Open |
+| – | Home-screen widgets (F14, Android, no mockup) | – | 1×1 round tiles that match the in-app buttons: Quick add = `primary` circle with a white +; Scan receipt = white circle with a `border` ring and a `primaryText` camera |
 
 Sample amounts in the mockups are illustrative; the Dashboard Sum (130.200) equals the Home total.
 
