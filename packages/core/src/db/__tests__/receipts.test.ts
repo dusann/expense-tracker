@@ -1,6 +1,7 @@
 import { addGroup, addSubcategory, updateCategory } from '../categories';
 import { subscribeDataChanges } from '../changes';
 import {
+  addScannedReceipt,
   findReceiptExpense,
   receiptCategory,
   receiptDefaultCategory,
@@ -10,6 +11,8 @@ import {
 } from '../receipts';
 import { addExpense, deleteExpense, getSetting, updateExpense } from '../repository';
 import { createTestDb } from '../test-db';
+import { startTrip } from '../trips';
+import { expenses as expensesTable } from '../schema';
 import type { Db } from '../types';
 
 const NOW = new Date(2026, 11, 2, 12, 0);
@@ -166,5 +169,47 @@ describe('editing a scanned receipt', () => {
     const byHand = addExpense(db, { amountMinor: 100 }, NOW);
     updateExpense(db, byHand.id, { categoryId: food.id }, NOW);
     expect(shopCategory(db, 'ABCD1234')).toBeNull();
+  });
+});
+
+describe('addScannedReceipt', () => {
+  const receipt = {
+    amountMinor: 123456,
+    spentAt: '2026-12-01T09:15:00',
+    receiptRef: REF,
+    shopId: 'ABCD1234',
+  };
+
+  it('saves an unknown shop in the default category without remembering the shop', () => {
+    const other = addGroup(db, 'Other');
+    const result = addScannedReceipt(db, receipt, NOW);
+    expect('added' in result && result.added).toMatchObject({
+      amountMinor: 123456,
+      spentAt: '2026-12-01T09:15:00',
+      categoryId: other.id,
+      receiptRef: REF,
+      tripId: null,
+      status: 'confirmed',
+    });
+    expect(shopCategory(db, 'ABCD1234')).toBeNull();
+  });
+
+  it('uses the shop category and the active trip', () => {
+    addGroup(db, 'Other');
+    const food = addGroup(db, 'Food');
+    rememberShopCategory(db, 'ABCD1234', food.id, NOW);
+    const trip = startTrip(db, 'Greece', NOW);
+    const result = addScannedReceipt(db, receipt, NOW);
+    expect('added' in result && result.added).toMatchObject({
+      categoryId: food.id,
+      tripId: trip.id,
+    });
+  });
+
+  it('returns a receipt already added and saves nothing', () => {
+    const first = addScannedReceipt(db, receipt, NOW);
+    const again = addScannedReceipt(db, receipt, NOW);
+    expect('duplicate' in again && again.duplicate.id).toBe('added' in first && first.added.id);
+    expect(db.select().from(expensesTable).all()).toHaveLength(1);
   });
 });

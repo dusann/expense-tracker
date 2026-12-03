@@ -4,11 +4,13 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { toLocalIso } from '../lib/dates';
+import type { FiscalReceipt } from '../receipts/fiscalQr';
 
 import { notifyDataChanged } from './changes';
 import { getCategory } from './categories';
-import { getSetting, setSetting } from './repository';
+import { addExpense, getSetting, setSetting } from './repository';
 import { categories, type Expense, expenses, receiptShops } from './schema';
+import { getActiveTrip } from './trips';
 import type { Db } from './types';
 
 /** The (not deleted) expense already added from this receipt, if any. */
@@ -88,4 +90,28 @@ export function rememberShopCategory(
     .onConflictDoUpdate({ target: receiptShops.shopId, set: { categoryId, updatedAt } })
     .run();
   notifyDataChanged();
+}
+
+export type ScanResult = { added: Expense } | { duplicate: Expense };
+
+/**
+ * F14 widget scan: saves a receipt at once, with no sheet. It gets the shop's category (else the
+ * default receipt category) and the active trip, like the Add sheet would. The shop is not
+ * remembered: nobody chose that category. A receipt already added is returned, not saved again.
+ */
+export function addScannedReceipt(db: Db, receipt: FiscalReceipt, now = new Date()): ScanResult {
+  const duplicate = findReceiptExpense(db, receipt.receiptRef);
+  if (duplicate) return { duplicate };
+  const added = addExpense(
+    db,
+    {
+      amountMinor: receipt.amountMinor,
+      spentAt: receipt.spentAt,
+      categoryId: receiptCategory(db, receipt.shopId),
+      tripId: getActiveTrip(db)?.id ?? null,
+      receiptRef: receipt.receiptRef,
+    },
+    now,
+  );
+  return { added };
 }
