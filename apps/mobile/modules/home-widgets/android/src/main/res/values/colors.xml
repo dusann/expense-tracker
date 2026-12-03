@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copied from packages/core/src/theme/tokens.ts (colors): widget_<token> = colors.<token>.
+  apps/mobile/src/__tests__/home-widgets-colors.test.ts fails if they drift.
+-->
+<resources>
+  <color name="widget_primary">#166534</color>
+  <color name="widget_primaryPressed">#0F3D22</color>
+  <color name="widget_onPrimary">#FFFFFF</color>
+  <color name="widget_surface">#FFFFFF</color>
+  <color name="widget_selectedTint">#EAF4EE</color>
+  <color name="widget_border">#E5E8E6</color>
+</resources>

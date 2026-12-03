@@ -1,0 +1,28 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- The label is the widget's name in the launcher's widget picker. -->
+    <receiver
+      android:name="expo.modules.homewidgets.QuickAddWidget"
+      android:exported="false"
+      android:label="@string/widget_quick_add_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/widget_quick_add_info" />
+    </receiver>
+
+    <receiver
+      android:name="expo.modules.homewidgets.ScanWidget"
+      android:exported="false"
+      android:label="@string/widget_scan_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/widget_scan_info" />
+    </receiver>
+  </application>
+</manifest>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="widget_quick_add_label">Brzo dodaj</string>
+  <string name="widget_quick_add_description">Dodaj trošak jednim dodirom</string>
+  <string name="widget_scan_label">Skeniraj račun</string>
+  <string name="widget_scan_description">Skeniraj račun i sačuvaj trošak</string>
+</resources>

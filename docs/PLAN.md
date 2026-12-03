@@ -219,7 +219,7 @@ Settings; native widget code lives in a local Expo module (no edits in `android/
 - [x] Both apps: Settings → Receipt category; scans pre-select it
 - [x] Android: quick scan (`/scan?quick=1`) saves at once, Saved panel (Done / Edit / Undo), duplicate caught
 - [x] Android: deep links open over the tabs (`unstable_settings.anchor`)
-- [ ] Android: widgets module `apps/mobile/modules/home-widgets` (Quick add, Scan receipt)
+- [x] Android: widgets module `apps/mobile/modules/home-widgets` (Quick add, Scan receipt)
 - [ ] **(you)** New APK (`npx eas-cli build -p android --profile preview`): add both widgets, tap +, scan a
   receipt → Saved → Done, scan it again → "already added", then edit it in Entries
 

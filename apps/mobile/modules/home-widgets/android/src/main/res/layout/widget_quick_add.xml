@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tab bar's round + (TabBar.tsx AddButton): green circle, white plus. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:contentDescription="@string/widget_quick_add_label">
+
+  <ImageView
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:layout_gravity="center"
+    android:background="@drawable/widget_quick_add_bg"
+    android:importantForAccessibility="no"
+    android:scaleType="center"
+    android:src="@drawable/widget_icon_plus" />
+</FrameLayout>
