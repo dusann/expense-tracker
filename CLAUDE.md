@@ -53,7 +53,9 @@ Do not add features that are not in `docs/REQUIREMENTS.md` without asking.
 - Sheets are **modal routes** (`presentation: 'transparentModal'`) rendering `src/components/Sheet.tsx`.
 - Animations use React Native's `Animated` (`src/hooks/useEnterAnimation.ts`).
 - @react-native-community/datetimepicker; file export via expo-file-system + expo-sharing; receipt QR
-  scanning (F12) via expo-camera (`src/app/scan.tsx`).
+  scanning (F12) via expo-camera (`src/app/scan.tsx`). expo-camera is patched (`patches/`, applied by the
+  root `postinstall`, also on EAS) to read QR codes from ~720p frames instead of full resolution, which was
+  slow; check the patch still applies when upgrading expo-camera.
 - `npm run web -w @expense-tracker/mobile` still runs the mobile UI in a browser (expo-sqlite WASM, needs the
   COOP/COEP headers in `app.json`/`metro.config.js`). It is a **dev preview of the phone UI only**; the real
   web app is `apps/web`. `metro.config.js` stubs xlsx-js-style's 470 KB codepage table.

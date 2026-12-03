@@ -1,0 +1,21 @@
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+index a676d64..f5ad2ff 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+@@ -561,11 +561,15 @@ class ExpoCameraView(
+     this.cameraProvider = cameraProvider
+   }
+ 
++  // expense-tracker patch: ML Kit reads QR codes from ~720p frames in a few tens of ms; the highest
++  // available size (often 12 MP) made each frame take hundreds, so scanning took seconds.
+   private fun createImageAnalyzer(): ImageAnalysis =
+     ImageAnalysis.Builder()
+       .setResolutionSelector(
+         ResolutionSelector.Builder()
+-          .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
++          .setResolutionStrategy(
++            ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
++          )
+           .build()
+       )
+       .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)

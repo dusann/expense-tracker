@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "patch-package",
     "mobile": "npm run start -w @expense-tracker/mobile",
     "android": "npm run android -w @expense-tracker/mobile",
     "web": "npm run dev -w @expense-tracker/web",
@@ -24,6 +25,7 @@
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
+    "patch-package": "^8.0.1",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.1"
