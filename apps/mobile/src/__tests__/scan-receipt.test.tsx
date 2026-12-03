@@ -2,7 +2,7 @@
 // Save remembers the shop's category; scanning the same receipt again is caught.
 import { Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { BackHandler, Platform } from 'react-native';
+import { BackHandler, Dimensions, Platform, StyleSheet } from 'react-native';
 
 import { unstable_settings } from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -110,6 +110,17 @@ it('starts an unknown shop in the receipt category chosen in Settings', async ()
   await renderRouter(routes, { initialUrl: '/' });
   await scan(receipt);
   expect(await screen.findByRole('button', { name: 'Home', selected: true })).toBeOnTheScreen();
+});
+
+it('draws the scan frame almost as wide as the screen', async () => {
+  // A 412 × 915 pt phone: the width less 16 pt a side.
+  const dimensions = jest
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width: 412, height: 915, scale: 2, fontScale: 1 });
+  await renderRouter(routes, { initialUrl: '/scan' });
+  const frame = StyleSheet.flatten(screen.getByTestId('scan-frame').props.style);
+  expect(frame).toMatchObject({ width: 380, height: 380 });
+  dimensions.mockRestore();
 });
 
 it('catches a receipt that was already added and opens it instead', async () => {

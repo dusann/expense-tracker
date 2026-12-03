@@ -220,7 +220,9 @@ export const size = {
   /** F13 support QR (the image has its own white quiet zone). */
   supportQr: 220,
   /** Square guide drawn over the camera where the QR code should be. */
-  scanFrame: 240,
+  /** Scan receipt: the frame fills the width less this margin a side, at most this share of the height. */
+  scanFrameMargin: 16,
+  scanFrameMaxHeight: 0.6,
   scanFrameBorder: 3,
   /** F14 quick scan: the round check on the Saved panel, and its icon. */
   savedBadge: 72,

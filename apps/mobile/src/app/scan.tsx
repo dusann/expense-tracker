@@ -6,7 +6,15 @@ import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'ex
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Flashlight, FlashlightOff, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { BackHandler, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  BackHandler,
+  Linking,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/Button';
@@ -34,6 +42,12 @@ function finish() {
 export default function ScanScreen() {
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  // Almost the whole screen width, so a receipt's QR code is easy to line up.
+  const frameSide = Math.min(
+    window.width - 2 * size.scanFrameMargin,
+    window.height * size.scanFrameMaxHeight,
+  );
   const { quick } = useLocalSearchParams<{ quick?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -179,7 +193,7 @@ export default function ScanScreen() {
       />
       {topBar(colors.onCamera)}
       <View style={styles.middle} pointerEvents="none">
-        <View style={styles.frame} />
+        <View testID="scan-frame" style={[styles.frame, { width: frameSide, height: frameSide }]} />
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {error ? t(`receipts.error.${error}`) : t('receipts.aimHint')}
         </Text>
@@ -208,8 +222,6 @@ const styles = StyleSheet.create({
   },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl },
   frame: {
-    width: size.scanFrame,
-    height: size.scanFrame,
     borderRadius: radius.card,
     borderWidth: size.scanFrameBorder,
     borderColor: colors.onCamera,
