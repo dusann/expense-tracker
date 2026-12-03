@@ -1,14 +1,22 @@
 // F12: scan the QR code on a fiscal receipt. The first valid receipt opens the Add sheet with the
 // total and date filled in; anything else shows why and keeps scanning. Decoding is offline (core).
+// F14: the home-screen widget opens `/scan?quick=1`, which saves the receipt at once and shows a
+// Saved panel: Done closes the app, so a scan takes two touches (the widget, then Done).
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
-import { Flashlight, FlashlightOff, X } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Check, Flashlight, FlashlightOff, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/Button';
+import { getCategory } from '@expense-tracker/core/db/categories';
+import { getDb } from '@expense-tracker/core/db/client';
+import { addScannedReceipt, type ScanResult } from '@expense-tracker/core/db/receipts';
+import { deleteExpense } from '@expense-tracker/core/db/repository';
 import { useI18n } from '@expense-tracker/core/i18n';
+import { formatWhen } from '@expense-tracker/core/lib/dates';
+import { formatAmount } from '@expense-tracker/core/lib/money';
 import { readFiscalReceipt, type ReceiptReadError } from '@expense-tracker/core/receipts/fiscalQr';
 import { colors, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
@@ -17,12 +25,20 @@ function close() {
   else router.replace('/');
 }
 
+/** Quick scan's Done: leave the app on Android (back to the home screen), else go Home. */
+function finish() {
+  if (Platform.OS === 'android') BackHandler.exitApp();
+  else router.replace('/');
+}
+
 export default function ScanScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
+  const { quick } = useLocalSearchParams<{ quick?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [error, setError] = useState<ReceiptReadError | null>(null);
+  const [saved, setSaved] = useState<ScanResult | null>(null);
   // The camera reports the same code many times a second: act on the first good one only.
   const done = useRef(false);
 
@@ -34,12 +50,79 @@ export default function ScanScreen() {
       return;
     }
     done.current = true;
+    if (quick === '1') {
+      setSaved(addScannedReceipt(getDb(), result.receipt));
+      return;
+    }
     const { amountMinor, spentAt, receiptRef, shopId } = result.receipt;
     router.replace({
       pathname: '/add',
       params: { amount: String(amountMinor), spentAt, receiptRef, shopId },
     });
   };
+
+  /** Undo the quick save and scan again. */
+  const undo = () => {
+    if (saved && 'added' in saved) deleteExpense(getDb(), saved.added.id);
+    setSaved(null);
+    setError(null);
+    done.current = false;
+  };
+
+  if (saved) {
+    const expense = 'added' in saved ? saved.added : saved.duplicate;
+    const when = formatWhen(expense.spentAt, new Date(), { withTime: 'always', locale });
+    const edit = () => router.replace({ pathname: '/add', params: { id: expense.id } });
+    return (
+      <View style={[styles.root, styles.panel]}>
+        <View style={[styles.topBar, { paddingTop: insets.top + space.sm }]}>
+          <IconButton icon={X} accessibilityLabel={t('common.close')} onPress={finish} />
+        </View>
+        <View style={styles.savedBody}>
+          {'added' in saved ? (
+            <>
+              <View style={styles.badge}>
+                <Check size={size.savedBadgeIcon} color={colors.onPrimary} strokeWidth={2.5} />
+              </View>
+              <Text style={styles.savedTitle} accessibilityRole="alert">
+                {t('expense.saved', {
+                  amount: formatAmount(expense.amountMinor),
+                  currency: expense.currency,
+                })}
+              </Text>
+              <Text style={styles.savedMeta}>
+                {t('receipts.savedIn', {
+                  category: expense.categoryId
+                    ? (getCategory(getDb(), expense.categoryId)?.name ?? t('common.uncategorized'))
+                    : t('common.uncategorized'),
+                  date: when,
+                })}
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.savedMeta, styles.duplicate]} accessibilityRole="alert">
+              {t('receipts.alreadyAdded', { date: when })}
+            </Text>
+          )}
+        </View>
+        <View style={[styles.actions, { paddingBottom: insets.bottom + space.xxl }]}>
+          <PrimaryButton label={t('receipts.done')} onPress={finish} />
+          {'added' in saved ? (
+            <View style={styles.actionRow}>
+              <View style={styles.action}>
+                <SecondaryButton label={t('common.edit')} onPress={edit} />
+              </View>
+              <View style={styles.action}>
+                <SecondaryButton label={t('common.undo')} onPress={undo} />
+              </View>
+            </View>
+          ) : (
+            <SecondaryButton label={t('receipts.openExisting')} onPress={edit} />
+          )}
+        </View>
+      </View>
+    );
+  }
 
   // White on the camera picture, dark on the permission screen.
   const topBar = (color: string) => (
@@ -154,6 +237,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingTop: space.xxl,
   },
+  panel: { backgroundColor: colors.surface },
+  savedBody: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    paddingHorizontal: space.screenX,
+  },
+  badge: {
+    width: size.savedBadge,
+    height: size.savedBadge,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.sm,
+  },
+  savedTitle: { ...type.title, color: colors.text, textAlign: 'center' },
+  savedMeta: { ...type.body, color: colors.textSecondary, textAlign: 'center' },
+  duplicate: { color: colors.error },
+  actions: { gap: space.md, paddingHorizontal: space.screenX },
+  actionRow: { flexDirection: 'row', gap: space.md },
+  action: { flex: 1 },
   permissionTitle: { ...type.title, color: colors.text },
   permissionBody: { ...type.body, color: colors.textSecondary, marginBottom: space.lg },
 });

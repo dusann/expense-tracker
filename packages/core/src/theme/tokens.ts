@@ -222,6 +222,9 @@ export const size = {
   /** Square guide drawn over the camera where the QR code should be. */
   scanFrame: 240,
   scanFrameBorder: 3,
+  /** F14 quick scan: the round check on the Saved panel, and its icon. */
+  savedBadge: 72,
+  savedBadgeIcon: 36,
 } as const;
 
 export const opacity = {
