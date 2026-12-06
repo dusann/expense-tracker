@@ -169,13 +169,19 @@ describe('quick scan from the home-screen widget (F14)', () => {
     await act(async () => mockScan!({ data: text }));
   }
 
-  it('saves the receipt at once, and Done leaves the app on Android', async () => {
+  const radio = (name: string, checked?: boolean) =>
+    screen.getByRole('radio', checked === undefined ? { name } : { name, checked });
+  const added = () => screen.findByText('Receipt added');
+
+  it('saves the receipt at once, and Close leaves the app on Android', async () => {
     Platform.OS = 'android';
     await quickScan(receipt);
 
-    expect(await screen.findByText('Saved 1.234,56 RSD')).toBeOnTheScreen();
+    expect(await added()).toBeOnTheScreen();
+    expect(screen.getByLabelText('1.234,56 RSD')).toBeOnTheScreen();
     expect(screen.getByText(/^Today, 0?9:15/)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Other', selected: true })).toBeOnTheScreen();
+    expect(radio('Other', true)).toBeOnTheScreen();
+    expect(screen.getByText('Other this month: 1.234,56 RSD')).toBeOnTheScreen();
     const other = listCategories(mockDb!).find((c) => c.name === 'Other')!;
     expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
       { amountMinor: 123456, categoryId: other.id },
@@ -183,7 +189,7 @@ describe('quick scan from the home-screen widget (F14)', () => {
     // The default isn't remembered for the shop: nobody chose it.
     expect(shopCategory(mockDb!, 'ABCD1234')).toBeNull();
 
-    await press('Done');
+    await press('Close');
     expect(exitApp).toHaveBeenCalledTimes(1);
   });
 
@@ -191,30 +197,47 @@ describe('quick scan from the home-screen widget (F14)', () => {
     const food = listCategories(mockDb!).find((c) => c.name === 'Food')!;
     rememberShop(food.id);
     await quickScan(receipt);
-    await screen.findByText('Saved 1.234,56 RSD');
-    expect(screen.getByRole('button', { name: 'Food', selected: true })).toBeOnTheScreen();
+    await added();
+    expect(radio('Food', true)).toBeOnTheScreen();
   });
 
-  it('changes the category with a chip, and remembers it for the shop', async () => {
+  it('changes the category with a tap, and remembers it for the shop', async () => {
     await quickScan(receipt);
-    await screen.findByText('Saved 1.234,56 RSD');
+    await added();
     const byName = (name: string) => listCategories(mockDb!).find((c) => c.name === name)!;
 
-    await press('Home');
-    expect(screen.getByRole('button', { name: 'Home', selected: true })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Other', selected: false })).toBeOnTheScreen();
+    await fireEvent.press(radio('Home'));
+    expect(radio('Home', true)).toBeOnTheScreen();
+    expect(radio('Other', false)).toBeOnTheScreen();
+    expect(screen.getByText('Home this month: 1.234,56 RSD')).toBeOnTheScreen();
     expect(listExpenses(mockDb!, ALL_TIME)[0]!.categoryId).toBe(byName('Home').id);
     expect(shopCategory(mockDb!, 'ABCD1234')).toBe(byName('Home').id);
 
-    // Tapping the selected chip again: Uncategorized.
-    await press('Home');
+    // Tapping the selected one again: Uncategorized, and no month line.
+    await fireEvent.press(radio('Home'));
     expect(listExpenses(mockDb!, ALL_TIME)[0]!.categoryId).toBeNull();
-    expect(screen.queryByRole('button', { selected: true })).toBeNull();
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+    expect(screen.queryByText(/this month/)).toBeNull();
+  });
+
+  it('Scan another receipt keeps this one and opens the camera again', async () => {
+    await quickScan(receipt);
+    await added();
+    await press('Scan another receipt');
+    expect(screen.getByText('Point the camera at the QR code on the receipt')).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
+
+    await act(async () =>
+      mockScan!({ data: receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }) }),
+    );
+    expect(await screen.findByLabelText('500 RSD')).toBeOnTheScreen();
+    expect(screen.getByText('Other this month: 1.734,56 RSD')).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(2);
   });
 
   it('Edit opens the saved expense', async () => {
     await quickScan(receipt);
-    await screen.findByText('Saved 1.234,56 RSD');
+    await added();
     await press('Edit');
     expect(await screen.findByRole('header', { name: 'Edit expense' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Amount 1.234,56 RSD')).toBeOnTheScreen();
@@ -222,25 +245,21 @@ describe('quick scan from the home-screen widget (F14)', () => {
 
   it('Undo removes it and scans again', async () => {
     await quickScan(receipt);
-    await screen.findByText('Saved 1.234,56 RSD');
+    await added();
     await press('Undo');
     expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(0);
     expect(findReceiptExpense(mockDb!, 'ABCD1234-WXYZ9876-4711')).toBeNull();
     expect(screen.getByText('Point the camera at the QR code on the receipt')).toBeOnTheScreen();
 
     await act(async () => mockScan!({ data: receipt }));
-    expect(await screen.findByText('Saved 1.234,56 RSD')).toBeOnTheScreen();
+    expect(await added()).toBeOnTheScreen();
     expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
   });
 
   it('catches a receipt that was already added and saves nothing', async () => {
     await quickScan(receipt);
-    await screen.findByText('Saved 1.234,56 RSD');
-    await press('Done'); // not Android in Jest: back to Home
-
-    await act(async () => {
-      await renderRouter(anchoredRoutes, { initialUrl: '/scan?quick=1' });
-    });
+    await added();
+    await press('Scan another receipt');
     await act(async () => mockScan!({ data: receipt }));
     expect(
       await screen.findByText(/^This receipt is already added \(Today, 0?9:15/),

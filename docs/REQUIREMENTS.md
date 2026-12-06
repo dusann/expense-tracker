@@ -133,15 +133,19 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
   - **Quick add** (a green round +): opens the new-expense sheet (`expensetracker://add`).
   - **Scan receipt** (a white round camera): opens the camera in **quick mode**
     (`expensetracker://scan?quick=1`).
-- Quick mode needs two touches: the widget, then Done. The first good receipt is **saved at once**, with
-  no sheet: its amount and date, the shop's category (else the receipt category, F12) and the active
-  trip. A Saved panel shows the amount and date, and every group as a chip with the receipt's selected:
-  - Tapping another chip moves it there at once (and teaches the shop, F12); tapping the selected one
-    makes it Uncategorized.
-  - **Done** closes the app (back to the home screen).
-  - **Edit** opens the expense; changing its category teaches the shop (F12).
-  - **Undo** removes it and scans again.
-  - A receipt that is already added saves nothing and offers Open and Done.
+- Quick mode needs two touches: the widget, then × (close). The first good receipt is **saved at once**,
+  with no sheet: its amount and date, the shop's category (else the receipt category, F12) and the active
+  trip. The success screen ("Receipt added" / "Račun je dodat") shows:
+  - the amount and the receipt's date and time
+  - every group in a two-column grid, with the receipt's selected. Tapping another moves it there at once
+    (and teaches the shop, F12); tapping the selected one makes it Uncategorized.
+  - that group's total for the receipt's month ("Food this month: 21.610 RSD"; another month:
+    "Food, November: …"), which follows the selection
+  - **Scan another receipt** (main button): the camera again; the receipt on screen stays saved.
+    No list of the receipts scanned so far (decided 6 Dec).
+  - **Edit** opens the expense; **Undo** removes it and opens the camera again.
+  - **×** (top-right corner) closes the app, back to the home screen. Android Back does the same.
+  - A receipt that is already added saves nothing: the "already added" line, Scan another receipt and Open.
 - Only the widget saves automatically. The camera button in the app keeps the F12 flow (the filled-in Add
   sheet, then Save).
 - Opened from a widget, the sheet or camera sits over Home, so closing it shows Home.

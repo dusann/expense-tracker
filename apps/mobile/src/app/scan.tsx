@@ -4,12 +4,13 @@
 // Saved panel: Done closes the app, so a scan takes two touches (the widget, then Done).
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, Flashlight, FlashlightOff, X } from 'lucide-react-native';
+import { Check, Flashlight, FlashlightOff, ScanLine, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import {
   BackHandler,
   Linking,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,17 +20,30 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, PrimaryButton, SecondaryButton } from '@/components/Button';
-import { CategoryChip } from '@/components/CategoryChip';
+import { GroupDot } from '@/components/GroupDot';
 import { getCategory } from '@expense-tracker/core/db/categories';
 import { getDb } from '@expense-tracker/core/db/client';
 import { addScannedReceipt, type ScanResult } from '@expense-tracker/core/db/receipts';
-import { deleteExpense, listGroups, updateExpense } from '@expense-tracker/core/db/repository';
+import {
+  deleteExpense,
+  getExpense,
+  getMonthStartDay,
+  listGroups,
+  periodTotal,
+  updateExpense,
+} from '@expense-tracker/core/db/repository';
 import { useDbQuery } from '@expense-tracker/core/hooks/useDbQuery';
 import { useI18n } from '@expense-tracker/core/i18n';
-import { formatWhen } from '@expense-tracker/core/lib/dates';
+import {
+  formatMonthName,
+  formatWhen,
+  parseLocalIso,
+  periodKeyFor,
+  periodRange,
+} from '@expense-tracker/core/lib/dates';
 import { formatAmount } from '@expense-tracker/core/lib/money';
 import { readFiscalReceipt, type ReceiptReadError } from '@expense-tracker/core/receipts/fiscalQr';
-import { colors, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
+import { colors, opacity, radius, size, space, type } from '@expense-tracker/core/theme/tokens';
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -40,6 +54,19 @@ function close() {
 function finish() {
   if (Platform.OS === 'android') BackHandler.exitApp();
   else router.replace('/');
+}
+
+/** A quiet text button (Edit, Undo) under the main action; 44 pt tall like every tap target. */
+function TextAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.textAction, pressed && styles.cellPressed]}
+    >
+      <Text style={styles.textActionLabel}>{label}</Text>
+    </Pressable>
+  );
 }
 
 export default function ScanScreen() {
@@ -56,8 +83,28 @@ export default function ScanScreen() {
   const [torch, setTorch] = useState(false);
   const [error, setError] = useState<ReceiptReadError | null>(null);
   const [saved, setSaved] = useState<ScanResult | null>(null);
-  // Stable order (not last-used first), so chips don't jump while the user picks one.
+  // Stable order (not last-used first), so the grid doesn't reshuffle while the user picks one.
   const groups = useDbQuery(listGroups);
+  const savedId = saved && 'added' in saved ? saved.added.id : null;
+  // The saved receipt's group and that group's total for the receipt's month (live, so it moves as
+  // the user picks another category).
+  const summary = useDbQuery((db) => {
+    const expense = savedId ? getExpense(db, savedId) : undefined;
+    if (!expense) return null;
+    const category = expense.categoryId ? getCategory(db, expense.categoryId) : undefined;
+    const groupId = category ? (category.parentId ?? category.id) : null;
+    const group = groupId ? getCategory(db, groupId) : undefined;
+    const monthStartDay = getMonthStartDay(db);
+    const key = periodKeyFor(parseLocalIso(expense.spentAt), monthStartDay);
+    return {
+      expense,
+      groupId,
+      groupName: group?.name ?? null,
+      monthKey: key,
+      isThisMonth: key === periodKeyFor(new Date(), monthStartDay),
+      monthTotal: groupId ? periodTotal(db, periodRange(key, monthStartDay), groupId) : 0,
+    };
+  });
   // The camera reports the same code many times a second: act on the first good one only.
   const done = useRef(false);
 
@@ -80,61 +127,91 @@ export default function ScanScreen() {
     });
   };
 
-  /** Undo the quick save and scan again. */
-  const undo = () => {
-    if (saved && 'added' in saved) deleteExpense(getDb(), saved.added.id);
+  /** Back to the camera for the next receipt; the one on screen stays saved. */
+  const scanAgain = () => {
     setSaved(null);
     setError(null);
     done.current = false;
   };
 
+  /** Undo the quick save and scan again. */
+  const undo = () => {
+    if (saved && 'added' in saved) deleteExpense(getDb(), saved.added.id);
+    scanAgain();
+  };
+
   if (saved) {
-    const expense = 'added' in saved ? saved.added : saved.duplicate;
+    const expense = summary?.expense ?? ('added' in saved ? saved.added : saved.duplicate);
     const when = formatWhen(expense.spentAt, new Date(), { withTime: 'always', locale });
     const edit = () => router.replace({ pathname: '/add', params: { id: expense.id } });
-    const category = expense.categoryId ? getCategory(getDb(), expense.categoryId) : undefined;
-    const groupId = category ? (category.parentId ?? category.id) : null;
+    const groupId = summary?.groupId ?? null;
     // Like the Add sheet: tap a group to file the receipt there, tap it again for Uncategorized.
     // Changing it also teaches the shop (updateExpense), so its next receipt lands there.
     const pickGroup = (id: string) => {
-      const categoryId = id === groupId ? null : id;
-      setSaved({ added: updateExpense(getDb(), expense.id, { categoryId }) });
+      updateExpense(getDb(), expense.id, { categoryId: id === groupId ? null : id });
     };
+    const monthLine =
+      summary?.groupName != null
+        ? t(summary.isThisMonth ? 'receipts.groupThisMonth' : 'receipts.groupInMonth', {
+            category: summary.groupName,
+            month: formatMonthName(summary.monthKey, locale),
+            amount: formatAmount(summary.monthTotal),
+            currency: expense.currency,
+          })
+        : null;
     return (
       <View style={[styles.root, styles.panel]}>
-        <View style={[styles.topBar, { paddingTop: insets.top + space.sm }]}>
+        <View style={[styles.closeBar, { paddingTop: insets.top + space.sm }]}>
           <IconButton icon={X} accessibilityLabel={t('common.close')} onPress={finish} />
         </View>
-        <ScrollView
-          style={styles.savedScroll}
-          contentContainerStyle={[styles.savedBody, { paddingTop: insets.top + space.safeTop }]}
-        >
+        <ScrollView style={styles.savedScroll} contentContainerStyle={styles.savedBody}>
           {'added' in saved ? (
             <>
-              <View style={styles.badge}>
-                <Check size={size.savedBadgeIcon} color={colors.onPrimary} strokeWidth={2.5} />
-              </View>
-              <Text style={styles.savedTitle} accessibilityRole="alert">
-                {t('expense.saved', {
-                  amount: formatAmount(expense.amountMinor),
-                  currency: expense.currency,
-                })}
-              </Text>
-              <Text style={styles.savedMeta}>{when}</Text>
-              <View style={styles.categories}>
-                <Text style={styles.sectionLabel}>{t('common.category')}</Text>
-                <View style={styles.chips}>
-                  {groups.map((group) => (
-                    <CategoryChip
-                      key={group.id}
-                      label={group.name}
-                      color={group.color}
-                      selected={group.id === groupId}
-                      onPress={() => pickGroup(group.id)}
-                    />
-                  ))}
+              <View style={styles.header}>
+                <View style={styles.badge}>
+                  <Check size={size.savedBadgeIcon} color={colors.onPrimary} strokeWidth={2.5} />
                 </View>
+                <Text style={styles.savedLabel} accessibilityRole="alert">
+                  {t('receipts.added')}
+                </Text>
+                <Text
+                  style={styles.savedAmount}
+                  accessibilityLabel={`${formatAmount(expense.amountMinor)} ${expense.currency}`}
+                >
+                  {formatAmount(expense.amountMinor)}
+                  <Text style={styles.savedCurrency}> {expense.currency}</Text>
+                </Text>
+                <Text style={styles.savedMeta}>{when}</Text>
               </View>
+              <Text style={styles.sectionTitle}>{t('common.category')}</Text>
+              <View style={styles.grid} accessibilityRole="radiogroup">
+                {groups.map((group) => {
+                  const selected = group.id === groupId;
+                  return (
+                    <Pressable
+                      key={group.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      accessibilityLabel={group.name}
+                      onPress={() => pickGroup(group.id)}
+                      style={({ pressed }) => [
+                        styles.cell,
+                        selected && styles.cellSelected,
+                        pressed && styles.cellPressed,
+                      ]}
+                    >
+                      <GroupDot color={group.color} />
+                      <Text
+                        style={[styles.cellLabel, selected && styles.cellLabelSelected]}
+                        numberOfLines={1}
+                      >
+                        {group.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {monthLine ? <Text style={styles.monthLine}>{monthLine}</Text> : null}
             </>
           ) : (
             <Text style={[styles.savedMeta, styles.duplicate]} accessibilityRole="alert">
@@ -142,20 +219,15 @@ export default function ScanScreen() {
             </Text>
           )}
         </ScrollView>
-        <View style={[styles.actions, { paddingBottom: insets.bottom + space.xxl }]}>
-          <PrimaryButton label={t('receipts.done')} onPress={finish} />
-          {'added' in saved ? (
-            <View style={styles.actionRow}>
-              <View style={styles.action}>
-                <SecondaryButton label={t('common.edit')} onPress={edit} />
-              </View>
-              <View style={styles.action}>
-                <SecondaryButton label={t('common.undo')} onPress={undo} />
-              </View>
-            </View>
-          ) : (
-            <SecondaryButton label={t('receipts.openExisting')} onPress={edit} />
-          )}
+        <View style={[styles.actions, { paddingBottom: insets.bottom + space.lg }]}>
+          <PrimaryButton icon={ScanLine} label={t('receipts.scanAnother')} onPress={scanAgain} />
+          <View style={styles.links}>
+            <TextAction
+              label={'added' in saved ? t('common.edit') : t('receipts.openExisting')}
+              onPress={edit}
+            />
+            {'added' in saved ? <TextAction label={t('common.undo')} onPress={undo} /> : null}
+          </View>
         </View>
       </View>
     );
@@ -273,15 +345,15 @@ const styles = StyleSheet.create({
     paddingTop: space.xxl,
   },
   panel: { backgroundColor: colors.surface },
+  closeBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.lg },
   savedScroll: { flex: 1 },
   savedBody: {
     flexGrow: 1,
-    paddingBottom: space.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.md,
     paddingHorizontal: space.screenX,
+    paddingBottom: space.xl,
+    gap: space.md,
   },
+  header: { alignItems: 'center', gap: space.xs, marginBottom: space.lg },
   badge: {
     width: size.savedBadge,
     height: size.savedBadge,
@@ -291,15 +363,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: space.sm,
   },
-  savedTitle: { ...type.title, color: colors.text, textAlign: 'center' },
+  savedLabel: { ...type.body, color: colors.textSecondary },
+  savedAmount: { ...type.kpi, color: colors.text },
+  savedCurrency: { ...type.body, color: colors.textSecondary },
   savedMeta: { ...type.body, color: colors.textSecondary, textAlign: 'center' },
-  duplicate: { color: colors.error },
-  categories: { alignSelf: 'stretch', gap: space.md, marginTop: space.xl },
-  sectionLabel: { ...type.label, color: colors.textSecondary, textAlign: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
-  actions: { gap: space.md, paddingHorizontal: space.screenX },
-  actionRow: { flexDirection: 'row', gap: space.md },
-  action: { flex: 1 },
+  duplicate: { color: colors.error, marginTop: space.xxl },
+  sectionTitle: { ...type.label, color: colors.textSecondary },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  cell: {
+    flexGrow: 1,
+    flexBasis: '40%',
+    minHeight: size.touch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.button,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  cellSelected: { backgroundColor: colors.selectedTint, borderColor: colors.primary },
+  cellPressed: { opacity: opacity.pressed },
+  cellLabel: { ...type.body, color: colors.text, flexShrink: 1 },
+  cellLabelSelected: { color: colors.primaryText, fontFamily: type.button.fontFamily },
+  monthLine: { ...type.meta, color: colors.textSecondary, textAlign: 'center' },
+  actions: { gap: space.xs, paddingHorizontal: space.screenX, paddingTop: space.md },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: space.xxl },
+  textAction: { minHeight: size.touch, justifyContent: 'center', paddingHorizontal: space.md },
+  textActionLabel: { ...type.body, color: colors.primaryText },
   permissionTitle: { ...type.title, color: colors.text },
   permissionBody: { ...type.body, color: colors.textSecondary, marginBottom: space.lg },
 });
