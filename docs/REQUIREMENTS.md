@@ -308,3 +308,15 @@ Out of scope v1: native Excel charts (tables are laid out so a chart can be adde
 ## 8. Later (not v1)
 Home-screen widget / quick action for one-tap add · budgets per group · subcategory
 drill-down on the dashboard · multiple currencies · optional cloud backup.
+
+**Idea (7 Dec 2026, undecided): make the scan result match manual entry.** The screen after a scan (F12/F14,
+layout B2) and the Add sheet show the same things (amount, category, date) in different ways. Options drawn:
+- **A**: the scan result copies the Add sheet: the "✓ Receipt added" header where "New expense" is, the amount
+  at the top, the same category chip row (same order, last-used first, scrolled to the selected one; tap
+  again for Uncategorized; same "Category (optional)" label), Note and Date fields; the keypad's place
+  holds Undo, Scan another receipt and Open app / Close. The amount is no longer centred (undoes B2).
+- **B**: manual Save ends on the same success screen ("Expense added", Add another / Done); one more tap
+  per manual entry, against the under-5-seconds goal.
+- **C**: keep B2 (amount centred) and borrow the Add sheet's chip row and Note and Date fields, in the same
+  order as manual entry.
+Not chosen: the Add sheet taking B2's one category button (two taps instead of one).
