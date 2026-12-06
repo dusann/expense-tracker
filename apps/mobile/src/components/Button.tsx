@@ -11,8 +11,19 @@ type Props = {
   accessibilityHint?: string;
 };
 
-/** The one primary action of a screen or sheet (56 high, brand green). */
-export function PrimaryButton({ label, onPress, icon: Icon, disabled, accessibilityHint }: Props) {
+/**
+ * The one primary action of a screen or sheet (56 high, brand green). `tone="dark"` is its near-black
+ * twin, for a second equally strong action beside it (the scan success screen's Close).
+ */
+export function PrimaryButton({
+  label,
+  onPress,
+  icon: Icon,
+  disabled,
+  accessibilityHint,
+  tone = 'primary',
+}: Props & { tone?: 'primary' | 'dark' }) {
+  const dark = tone === 'dark';
   return (
     <Pressable
       accessibilityRole="button"
@@ -22,7 +33,9 @@ export function PrimaryButton({ label, onPress, icon: Icon, disabled, accessibil
       onPress={onPress}
       style={({ pressed }) => [
         styles.primary,
-        pressed && { backgroundColor: colors.primaryPressed },
+        dark && { backgroundColor: colors.text },
+        pressed &&
+          (dark ? { opacity: opacity.pressed } : { backgroundColor: colors.primaryPressed }),
         disabled && { opacity: opacity.disabled },
       ]}
     >

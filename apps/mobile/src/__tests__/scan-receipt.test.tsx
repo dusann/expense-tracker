@@ -28,18 +28,36 @@ import { useUiStore } from '@expense-tracker/core/store/ui';
 let mockDb: Db | undefined;
 jest.mock('@expense-tracker/core/db/client', () => ({ getDb: () => mockDb }));
 
-// The camera: a plain View; the test "shows" it a QR code by calling its onBarcodeScanned.
+// The camera: a plain View; the test "shows" it a QR code by calling its onBarcodeScanned. Take a
+// photo: takePictureAsync gives a file, scanFromURLAsync returns the QR codes "in" it.
 let mockScan: ((result: { data: string }) => void) | undefined;
+const mockTakePicture = jest.fn(async () => ({ uri: 'file:///cache/photo.jpg' }));
+const mockScanPhoto = jest.fn(async (): Promise<{ data: string }[]> => []);
 jest.mock('expo-camera', () => {
+  const { useImperativeHandle } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   return {
     useCameraPermissions: () => [{ granted: true }, jest.fn()],
-    CameraView: ({ onBarcodeScanned }: { onBarcodeScanned: (r: { data: string }) => void }) => {
+    scanFromURLAsync: () => mockScanPhoto(),
+    CameraView: ({
+      onBarcodeScanned,
+      ref,
+    }: {
+      onBarcodeScanned: (r: { data: string }) => void;
+      ref: unknown;
+    }) => {
       mockScan = onBarcodeScanned;
+      useImperativeHandle(ref, () => ({ takePictureAsync: mockTakePicture }));
       return <View />;
     },
   };
 });
+const mockDeleteFile = jest.fn();
+jest.mock('expo-file-system', () => ({
+  File: function File(this: { delete: () => void }, uri: string) {
+    this.delete = () => mockDeleteFile(uri);
+  },
+}));
 
 function TestRoot() {
   return (
@@ -79,8 +97,14 @@ beforeEach(async () => {
   useUiStore.setState({ toast: null, selectedPeriod: null });
 });
 
-const radio = (name: string, checked?: boolean) =>
-  screen.getByRole('radio', checked === undefined ? { name } : { name, checked });
+/** The success screen's category button ("Category: Food. Change"). */
+const category = (name: string) =>
+  screen.getByRole('button', { name: `Category: ${name}. Change` });
+/** Opens the category list and picks `name`. */
+async function pickCategory(current: string, name: string) {
+  await fireEvent.press(category(current));
+  await fireEvent.press(screen.getByRole('radio', { name }));
+}
 const added = () => screen.findByText('Receipt added');
 const byName = (name: string) => listCategories(mockDb!).find((c) => c.name === name)!;
 
@@ -100,7 +124,7 @@ describe('scanning from the app', () => {
     expect(screen.getByLabelText('1.234,56 RSD')).toBeOnTheScreen();
     expect(screen.getByText(/^Today, 0?9:15/)).toBeOnTheScreen();
     // An unknown shop goes to Other, the default receipt category, which isn't remembered for it.
-    expect(radio('Other', true)).toBeOnTheScreen();
+    expect(category('Other')).toBeOnTheScreen();
     expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
       {
         amountMinor: 123456,
@@ -116,22 +140,22 @@ describe('scanning from the app', () => {
     expect(screen.getByRole('button', { name: 'Scan receipt' })).toBeOnTheScreen();
   });
 
-  it('Close goes back to the app instead of leaving it', async () => {
+  it('offers only Back to app: no Open app, no Close', async () => {
     Platform.OS = 'android';
     await renderRouter(routes, { initialUrl: '/' });
     await scan(receipt);
     await added();
-    await press('Close');
+    expect(screen.queryByRole('button', { name: 'Open app' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    await press('Back to app');
     expect(exitApp).not.toHaveBeenCalled();
-    expect(screen.queryByText('Receipt added')).toBeNull();
-    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
   });
 
   it('remembers a category picked for the shop and uses it next time', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     await scan(receipt);
     await added();
-    await fireEvent.press(radio('Food'));
+    await pickCategory('Other', 'Food');
     expect(shopCategory(mockDb!, 'ABCD1234')).toBe(byName('Food').id);
 
     await press('Scan another receipt');
@@ -139,7 +163,7 @@ describe('scanning from the app', () => {
       mockScan!({ data: receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }) }),
     );
     expect(await screen.findByLabelText('500 RSD')).toBeOnTheScreen();
-    expect(radio('Food', true)).toBeOnTheScreen();
+    expect(category('Food')).toBeOnTheScreen();
   });
 
   it('puts an unknown shop in the receipt category chosen in Settings', async () => {
@@ -147,7 +171,7 @@ describe('scanning from the app', () => {
     await renderRouter(routes, { initialUrl: '/' });
     await scan(receipt);
     await added();
-    expect(radio('Home', true)).toBeOnTheScreen();
+    expect(category('Home')).toBeOnTheScreen();
   });
 
   it('catches a receipt that was already added and opens it instead', async () => {
@@ -185,6 +209,54 @@ describe('scanning from the app', () => {
   });
 });
 
+describe('a receipt the camera can’t read', () => {
+  // One character changed: a fiscal QR whose checksum doesn't match, like a misread.
+  const at = receipt.indexOf('vl=') + 30;
+  const misread = receipt.slice(0, at) + (receipt[at] === 'A' ? 'B' : 'A') + receipt.slice(at + 1);
+
+  it('offers tips and a photo after a misread, and reads the receipt from the photo', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(misread);
+    expect(screen.getByText(/^Couldn’t read this receipt/)).toBeOnTheScreen();
+
+    mockScanPhoto.mockResolvedValueOnce([{ data: 'https://example.com' }, { data: receipt }]);
+    await press('Take a photo');
+    expect(await added()).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
+    expect(mockDeleteFile).toHaveBeenCalledWith('file:///cache/photo.jpg');
+  });
+
+  it('says so when the photo has no QR code, and keeps scanning', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(misread);
+    mockScanPhoto.mockResolvedValueOnce([]);
+    await press('Take a photo');
+    expect(await screen.findByText(/^No QR code found in this photo/)).toBeOnTheScreen();
+
+    await act(async () => mockScan!({ data: receipt }));
+    expect(await added()).toBeOnTheScreen();
+  });
+
+  it('offers help after a few seconds without a receipt', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderRouter(routes, { initialUrl: '/scan' });
+      expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull();
+      await act(async () => jest.advanceTimersByTime(8000));
+      expect(screen.getByText(/^Hard to read\?/)).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Take a photo' })).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a QR code that isn’t a receipt gets no photo button', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan('https://example.com');
+    expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull();
+  });
+});
+
 it('draws the scan frame almost as wide as the screen', async () => {
   // A 412 × 915 pt phone: the width less 16 pt a side.
   const dimensions = jest
@@ -210,7 +282,7 @@ describe('quick scan from the home-screen widget (F14)', () => {
     expect(await added()).toBeOnTheScreen();
     expect(screen.getByLabelText('1.234,56 RSD')).toBeOnTheScreen();
     expect(screen.getByText(/^Today, 0?9:15/)).toBeOnTheScreen();
-    expect(radio('Other', true)).toBeOnTheScreen();
+    expect(category('Other')).toBeOnTheScreen();
     expect(screen.getByText('Other this month: 1.234,56 RSD')).toBeOnTheScreen();
     const other = listCategories(mockDb!).find((c) => c.name === 'Other')!;
     expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
@@ -228,23 +300,23 @@ describe('quick scan from the home-screen widget (F14)', () => {
     rememberShop(food.id);
     await quickScan(receipt);
     await added();
-    expect(radio('Food', true)).toBeOnTheScreen();
+    expect(category('Food')).toBeOnTheScreen();
   });
 
-  it('changes the category with a tap, and remembers it for the shop', async () => {
+  it('changes the category from the list, and remembers it for the shop', async () => {
     await quickScan(receipt);
     await added();
-    await fireEvent.press(radio('Home'));
-    expect(radio('Home', true)).toBeOnTheScreen();
-    expect(radio('Other', false)).toBeOnTheScreen();
+    await pickCategory('Other', 'Home');
+    expect(category('Home')).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Home' })).toBeNull(); // the list closed
     expect(screen.getByText('Home this month: 1.234,56 RSD')).toBeOnTheScreen();
     expect(listExpenses(mockDb!, ALL_TIME)[0]!.categoryId).toBe(byName('Home').id);
     expect(shopCategory(mockDb!, 'ABCD1234')).toBe(byName('Home').id);
 
-    // Tapping the selected one again: Uncategorized, and no month line.
-    await fireEvent.press(radio('Home'));
+    // Uncategorized: no month line.
+    await pickCategory('Home', 'Uncategorized');
     expect(listExpenses(mockDb!, ALL_TIME)[0]!.categoryId).toBeNull();
-    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+    expect(category('Uncategorized')).toBeOnTheScreen();
     expect(screen.queryByText(/this month/)).toBeNull();
   });
 

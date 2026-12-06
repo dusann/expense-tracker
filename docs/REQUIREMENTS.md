@@ -119,6 +119,11 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Scanning a receipt that is already added (not deleted) shows "This receipt is already added" with Open
   (edit that expense) and saves nothing.
 - Refunds, proformas, training receipts and copies are refused with a reason; so is any other QR code.
+- Android, a receipt that won't read (added 7 Dec 2026): after a misread, or 8 seconds with nothing read,
+  the hint gives tips ("Hard to read? Flatten the receipt, fill the frame with the QR code, or take a
+  photo") and a **Take a photo** button appears above Enter manually. It reads the QR code from one
+  full-resolution photo (the live scan uses ~720p frames for speed), then deletes the photo. No QR code in
+  it says so and scanning goes on.
 - Backups include the receipt reference and the remembered shops (format 4; formats 1–3 still restore).
 - Later: read the shop name and items from the receipt into the note.
 
@@ -134,23 +139,23 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
   - **Quick add** (a green round +): opens the new-expense sheet (`expensetracker://add`).
   - **Scan receipt** (a white round camera): opens the camera in **quick mode**
     (`expensetracker://scan?quick=1`).
-- Quick mode needs two touches: the widget, then × (close). The first good receipt is **saved at once**,
+- Quick mode needs two touches: the widget, then Close. The first good receipt is **saved at once**,
   with no sheet: its amount and date, the shop's category (else the receipt category, F12) and the active
   trip. The success screen ("Receipt added" / "Račun je dodat") shows:
-  - the amount and the receipt's date and time
-  - every group in a two-column grid, with the receipt's selected. Tapping another moves it there at once
-    (and teaches the shop, F12); tapping the selected one makes it Uncategorized.
+  - the amount (large, in the middle of the screen) and the receipt's date and time
+  - one category button ("● Food ⌄") that opens the list of groups (and Uncategorized); picking one moves
+    the receipt there at once and teaches the shop (F12). (Layout B2, decided 7 Dec.)
   - that group's total for the receipt's month ("Food this month: 21.610 RSD"; another month:
     "Food, November: …"), which follows the selection
-  - **Scan another receipt** (main button): the camera again; the receipt on screen stays saved.
+  - **Scan another receipt** (outline button): the camera again; the receipt on screen stays saved.
     No list of the receipts scanned so far (decided 6 Dec).
   - **Edit** opens the expense; **Undo** removes it and opens the camera again.
-  - Top bar: from the widget, **Open app** (top-left) goes to Home and **×** (top-right) closes the app,
-    back to the home screen (Android Back does the same). From the app's camera button, **Back to app**
-    and × both go back to where the camera was opened (decided 6 Dec).
+  - At the bottom, the strongest buttons: from the widget, **Open app** (green) goes to Home and **Close**
+    (dark) closes the app, back to the home screen (Android Back does the same); from the app's camera
+    button, one **Back to app** goes back to where the camera was opened (decided 7 Dec).
   - A receipt that is already added saves nothing: the "already added" line, Scan another receipt and Open.
-- The camera button in the app uses the same success screen (it saves at once too); only the top bar
-  differs. On the web, Scan receipt still opens the filled-in dialog (F12).
+- The camera button in the app uses the same success screen (it saves at once too); only the exit
+  buttons differ. On the web, Scan receipt still opens the filled-in dialog (F12).
 - Opened from a widget, the sheet or camera sits over Home, so closing it shows Home.
 - Widget names follow the phone's language (English, or Serbian Latin), since the launcher can't read
   the app's language setting.

@@ -24,6 +24,11 @@ export const receipts = defineMessages(
     'receipts.scanAnother': 'Scan another receipt',
     'receipts.openApp': 'Open app',
     'receipts.backToApp': 'Back to app',
+    'receipts.categoryButton': 'Category: {category}. Change',
+    'receipts.helpHint':
+      'Hard to read? Flatten the receipt, fill the frame with the QR code, or take a photo.',
+    'receipts.takePhoto': 'Take a photo',
+    'receipts.photoFailed': 'Couldn’t take the photo. Try again.',
     'receipts.groupThisMonth': '{category} this month: {amount} {currency}',
     'receipts.groupInMonth': '{category}, {month}: {amount} {currency}',
     'receipts.choosePhoto': 'Choose a photo',
@@ -56,6 +61,11 @@ export const receipts = defineMessages(
     'receipts.scanAnother': 'Skeniraj sledeći račun',
     'receipts.openApp': 'Otvori aplikaciju',
     'receipts.backToApp': 'Nazad u aplikaciju',
+    'receipts.categoryButton': 'Kategorija: {category}. Promeni',
+    'receipts.helpHint':
+      'Teško se čita? Izravnaj račun, neka QR kod popuni okvir, ili ga fotografiši.',
+    'receipts.takePhoto': 'Fotografiši',
+    'receipts.photoFailed': 'Fotografija nije snimljena. Pokušaj ponovo.',
     'receipts.groupThisMonth': '{category} ovog meseca: {amount} {currency}',
     'receipts.groupInMonth': '{category}, {month}: {amount} {currency}',
     'receipts.choosePhoto': 'Izaberi fotografiju',

@@ -219,10 +219,12 @@ Settings; native widget code lives in a local Expo module (no edits in `android/
 - [x] Both apps: Settings → Receipt category; scans pre-select it
 - [x] Android: quick scan (`/scan?quick=1`) saves at once, Saved panel (Done / Edit / Undo), duplicate caught
 - [x] Android: the camera button saves at once too (same success screen; Back to app / × go back)
+- [x] Android: success screen layout B2 (amount centred, one category button, Open app / Close at the
+  bottom) and help for a receipt that won't read (tips + Take a photo)
 - [x] Android: deep links open over the tabs (`unstable_settings.anchor`)
 - [x] Android: widgets module `apps/mobile/modules/home-widgets` (Quick add, Scan receipt)
 - [ ] **(you)** New APK (`npx eas-cli build -p android --profile preview`): add both widgets, tap +, scan a
-  receipt → Receipt added → ×, scan it again → "already added", then edit it in Entries
+  receipt → Receipt added → Close, scan it again → "already added", then edit it in Entries
 
 ## Polish backlog (found in M2–M4)
 - ~~Category chips "Recurring" vs "Recurring Expenses"~~: rename the group in Manage categories if you prefer the short name
