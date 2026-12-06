@@ -1,5 +1,5 @@
-// F12 end to end through the router: Home → camera button → scan a receipt QR → Add sheet filled in →
-// Save remembers the shop's category; scanning the same receipt again is caught.
+// F12/F14 end to end through the router: a scanned receipt QR is saved at once and the success screen
+// shows it, from the app's camera button (Back to app) or from the home-screen widget (Open app).
 import { Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { BackHandler, Dimensions, Platform, StyleSheet } from 'react-native';
@@ -79,37 +79,110 @@ beforeEach(async () => {
   useUiStore.setState({ toast: null, selectedPeriod: null });
 });
 
-it('adds a scanned receipt and pre-selects the shop category next time', async () => {
-  await renderRouter(routes, { initialUrl: '/' });
-  await scan(receipt);
+const radio = (name: string, checked?: boolean) =>
+  screen.getByRole('radio', checked === undefined ? { name } : { name, checked });
+const added = () => screen.findByText('Receipt added');
+const byName = (name: string) => listCategories(mockDb!).find((c) => c.name === name)!;
 
-  expect(await screen.findByRole('header', { name: 'New expense' })).toBeOnTheScreen();
-  expect(screen.getByLabelText('Amount 1.234,56 RSD')).toBeOnTheScreen();
-  expect(screen.getByText(/^From receipt · Today, 0?9:15/)).toBeOnTheScreen();
-  // An unknown shop starts in Other, the default receipt category.
-  expect(screen.getByRole('button', { name: 'Other', selected: true })).toBeOnTheScreen();
-  await press('Food');
-  await press('Save');
-
-  expect(await screen.findByText('Saved 1.234,56 RSD')).toBeOnTheScreen();
-  const food = listCategories(mockDb!).find((c) => c.name === 'Food')!;
-  expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
-    { amountMinor: 123456, categoryId: food.id, spentAt: expect.stringMatching(/T09:15:00$/) },
-  ]);
-  expect(shopCategory(mockDb!, 'ABCD1234')).toBe(food.id);
-
-  // Another receipt from the same shop: Food is already selected.
-  await scan(receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }));
-  expect(await screen.findByLabelText('Amount 500 RSD')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Food', selected: true })).toBeOnTheScreen();
+const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => {});
+const os = Platform.OS;
+afterEach(() => {
+  exitApp.mockClear();
+  Platform.OS = os;
 });
 
-it('starts an unknown shop in the receipt category chosen in Settings', async () => {
-  const home = listCategories(mockDb!).find((c) => c.name === 'Home')!;
-  setReceiptDefaultCategory(mockDb!, home.id);
-  await renderRouter(routes, { initialUrl: '/' });
-  await scan(receipt);
-  expect(await screen.findByRole('button', { name: 'Home', selected: true })).toBeOnTheScreen();
+describe('scanning from the app', () => {
+  it('saves the receipt at once, and Back to app returns to Home', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(receipt);
+
+    expect(await added()).toBeOnTheScreen();
+    expect(screen.getByLabelText('1.234,56 RSD')).toBeOnTheScreen();
+    expect(screen.getByText(/^Today, 0?9:15/)).toBeOnTheScreen();
+    // An unknown shop goes to Other, the default receipt category, which isn't remembered for it.
+    expect(radio('Other', true)).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)).toMatchObject([
+      {
+        amountMinor: 123456,
+        categoryId: byName('Other').id,
+        spentAt: expect.stringMatching(/T09:15:00$/),
+      },
+    ]);
+    expect(shopCategory(mockDb!, 'ABCD1234')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open app' })).toBeNull();
+
+    await press('Back to app');
+    expect(screen.queryByText('Receipt added')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Scan receipt' })).toBeOnTheScreen();
+  });
+
+  it('Close goes back to the app instead of leaving it', async () => {
+    Platform.OS = 'android';
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(receipt);
+    await added();
+    await press('Close');
+    expect(exitApp).not.toHaveBeenCalled();
+    expect(screen.queryByText('Receipt added')).toBeNull();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
+  });
+
+  it('remembers a category picked for the shop and uses it next time', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(receipt);
+    await added();
+    await fireEvent.press(radio('Food'));
+    expect(shopCategory(mockDb!, 'ABCD1234')).toBe(byName('Food').id);
+
+    await press('Scan another receipt');
+    await act(async () =>
+      mockScan!({ data: receiptUrl({ issued, total: 500_0000, totalCounter: 4712 }) }),
+    );
+    expect(await screen.findByLabelText('500 RSD')).toBeOnTheScreen();
+    expect(radio('Food', true)).toBeOnTheScreen();
+  });
+
+  it('puts an unknown shop in the receipt category chosen in Settings', async () => {
+    setReceiptDefaultCategory(mockDb!, byName('Home').id);
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(receipt);
+    await added();
+    expect(radio('Home', true)).toBeOnTheScreen();
+  });
+
+  it('catches a receipt that was already added and opens it instead', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(receipt);
+    await added();
+    await press('Back to app');
+
+    await scan(receipt);
+    expect(
+      await screen.findByText(/^This receipt is already added \(Today, 0?9:15/),
+    ).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
+    await press('Open');
+    expect(await screen.findByRole('header', { name: 'Edit expense' })).toBeOnTheScreen();
+  });
+
+  it('explains a QR code that is not a fiscal receipt and keeps scanning', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan('https://example.com');
+    expect(screen.getByText(/isn’t from a fiscal receipt/)).toBeOnTheScreen();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(0);
+
+    await act(async () => mockScan!({ data: receipt }));
+    expect(await added()).toBeOnTheScreen();
+  });
+
+  it('shows the success screen in Serbian', async () => {
+    setLanguage(mockDb!, 'sr');
+    await renderRouter(routes, { initialUrl: '/' });
+    await scan(receipt, 'Skeniraj račun');
+    expect(await screen.findByText('Račun je dodat')).toBeOnTheScreen();
+    expect(screen.getByText('Danas, 09:15')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Nazad u aplikaciju' })).toBeOnTheScreen();
+  });
 });
 
 it('draws the scan frame almost as wide as the screen', async () => {
@@ -123,55 +196,12 @@ it('draws the scan frame almost as wide as the screen', async () => {
   dimensions.mockRestore();
 });
 
-it('catches a receipt that was already added and opens it instead', async () => {
-  await renderRouter(routes, { initialUrl: '/' });
-  await scan(receipt);
-  await press('Save');
-  await screen.findByText('Saved 1.234,56 RSD');
-
-  await scan(receipt);
-  expect(
-    await screen.findByText(/^This receipt is already added \(Today, 0?9:15/),
-  ).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-  await press('Open');
-  expect(await screen.findByRole('header', { name: 'Edit expense' })).toBeOnTheScreen();
-  expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
-});
-
-it('explains a QR code that is not a fiscal receipt and keeps scanning', async () => {
-  await renderRouter(routes, { initialUrl: '/' });
-  await scan('https://example.com');
-  expect(screen.getByText(/isn’t from a fiscal receipt/)).toBeOnTheScreen();
-
-  await act(async () => mockScan!({ data: receipt }));
-  expect(await screen.findByLabelText('Amount 1.234,56 RSD')).toBeOnTheScreen();
-});
-
-it('shows the receipt line in Serbian', async () => {
-  setLanguage(mockDb!, 'sr');
-  await renderRouter(routes, { initialUrl: '/' });
-  await scan(receipt, 'Skeniraj račun');
-  expect(await screen.findByText('Sa računa · Danas, 09:15')).toBeOnTheScreen();
-});
-
 describe('quick scan from the home-screen widget (F14)', () => {
-  const exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => {});
-  const os = Platform.OS;
-  afterEach(() => {
-    exitApp.mockClear();
-    Platform.OS = os;
-  });
-
   /** Cold start at the widget's link, then the camera sees `text`. */
   async function quickScan(text: string) {
     await renderRouter(anchoredRoutes, { initialUrl: '/scan?quick=1' });
     await act(async () => mockScan!({ data: text }));
   }
-
-  const radio = (name: string, checked?: boolean) =>
-    screen.getByRole('radio', checked === undefined ? { name } : { name, checked });
-  const added = () => screen.findByText('Receipt added');
 
   it('saves the receipt at once, and Close leaves the app on Android', async () => {
     Platform.OS = 'android';
@@ -204,8 +234,6 @@ describe('quick scan from the home-screen widget (F14)', () => {
   it('changes the category with a tap, and remembers it for the shop', async () => {
     await quickScan(receipt);
     await added();
-    const byName = (name: string) => listCategories(mockDb!).find((c) => c.name === name)!;
-
     await fireEvent.press(radio('Home'));
     expect(radio('Home', true)).toBeOnTheScreen();
     expect(radio('Other', false)).toBeOnTheScreen();
@@ -233,6 +261,15 @@ describe('quick scan from the home-screen widget (F14)', () => {
     expect(await screen.findByLabelText('500 RSD')).toBeOnTheScreen();
     expect(screen.getByText('Other this month: 1.734,56 RSD')).toBeOnTheScreen();
     expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(2);
+  });
+
+  it('Open app goes to Home, with the receipt kept', async () => {
+    await quickScan(receipt);
+    await added();
+    await press('Open app');
+    expect(await screen.findByRole('button', { name: 'Scan receipt' })).toBeOnTheScreen();
+    expect(screen.queryByText('Receipt added')).toBeNull();
+    expect(listExpenses(mockDb!, ALL_TIME)).toHaveLength(1);
   });
 
   it('Edit opens the saved expense', async () => {

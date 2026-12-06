@@ -1,10 +1,19 @@
-// F12: scan the QR code on a fiscal receipt. The first valid receipt opens the Add sheet with the
-// total and date filled in; anything else shows why and keeps scanning. Decoding is offline (core).
-// F14: the home-screen widget opens `/scan?quick=1`, which saves the receipt at once and shows a
-// Saved panel: Done closes the app, so a scan takes two touches (the widget, then Done).
+// F12/F14: scan the QR code on a fiscal receipt. The first valid receipt is saved at once (offline
+// decoding in core) and a success screen shows it: change its category, scan another receipt, edit or
+// undo. Anything else shows why and keeps scanning.
+// Opened from the home-screen widget (`/scan?quick=1`) the corner button opens the app and × closes it,
+// so a scan takes two touches; opened from inside the app both go back to where the user was.
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, Flashlight, FlashlightOff, ScanLine, X } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Check,
+  Flashlight,
+  FlashlightOff,
+  House,
+  ScanLine,
+  X,
+} from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import {
   BackHandler,
@@ -79,6 +88,7 @@ export default function ScanScreen() {
     window.height * size.scanFrameMaxHeight,
   );
   const { quick } = useLocalSearchParams<{ quick?: string }>();
+  const fromWidget = quick === '1';
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [error, setError] = useState<ReceiptReadError | null>(null);
@@ -116,15 +126,7 @@ export default function ScanScreen() {
       return;
     }
     done.current = true;
-    if (quick === '1') {
-      setSaved(addScannedReceipt(getDb(), result.receipt));
-      return;
-    }
-    const { amountMinor, spentAt, receiptRef, shopId } = result.receipt;
-    router.replace({
-      pathname: '/add',
-      params: { amount: String(amountMinor), spentAt, receiptRef, shopId },
-    });
+    setSaved(addScannedReceipt(getDb(), result.receipt));
   };
 
   /** Back to the camera for the next receipt; the one on screen stays saved. */
@@ -162,7 +164,25 @@ export default function ScanScreen() {
     return (
       <View style={[styles.root, styles.panel]}>
         <View style={[styles.closeBar, { paddingTop: insets.top + space.sm }]}>
-          <IconButton icon={X} accessibilityLabel={t('common.close')} onPress={finish} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={fromWidget ? () => router.replace('/') : close}
+            style={({ pressed }) => [styles.openApp, pressed && styles.cellPressed]}
+          >
+            {fromWidget ? (
+              <House size={size.iconSmall + 2} color={colors.primaryText} strokeWidth={1.75} />
+            ) : (
+              <ArrowLeft size={size.iconSmall + 2} color={colors.primaryText} strokeWidth={1.75} />
+            )}
+            <Text style={styles.textActionLabel}>
+              {t(fromWidget ? 'receipts.openApp' : 'receipts.backToApp')}
+            </Text>
+          </Pressable>
+          <IconButton
+            icon={X}
+            accessibilityLabel={t('common.close')}
+            onPress={fromWidget ? finish : close}
+          />
         </View>
         <ScrollView style={styles.savedScroll} contentContainerStyle={styles.savedBody}>
           {'added' in saved ? (
@@ -345,7 +365,19 @@ const styles = StyleSheet.create({
     paddingTop: space.xxl,
   },
   panel: { backgroundColor: colors.surface },
-  closeBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.lg },
+  closeBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: space.lg,
+  },
+  openApp: {
+    minHeight: size.touch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.sm,
+  },
   savedScroll: { flex: 1 },
   savedBody: {
     flexGrow: 1,

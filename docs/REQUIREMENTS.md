@@ -106,9 +106,10 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
 - Android: a smaller round **camera button** floats bottom-right above the tab bar (the + stays). It opens a
   full-screen camera with a torch toggle, "Enter manually", and a camera-permission screen. Web: a
   "Scan receipt" button under "Add expense": choose or drop a photo, or use the webcam.
-- A good receipt opens the add sheet (dialog on the web) with the amount and date filled in and the line
-  "From receipt · {date}"; the user picks a category and saves. The category chosen for a shop is
-  remembered and pre-selected for that shop's next receipt.
+- Web: a good receipt opens the add dialog with the amount and date filled in and the line
+  "From receipt · {date}"; the user picks a category and saves. Android: a good receipt is **saved at
+  once** and shows the success screen (F14), from the camera button and from the widget alike (decided
+  6 Dec). The category chosen for a shop is remembered and pre-selected for that shop's next receipt.
 - A receipt from a shop with no remembered category starts in the **receipt category**: **Other** by
   default, changeable in Settings → Preferences → Receipt category (any active group, or
   Uncategorized). It is stored as the `receipt_category_id` setting (`''` = Uncategorized). Until one
@@ -116,7 +117,7 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
   archived means Uncategorized. (Added 3 Dec 2026.)
 - Changing the category of a scanned expense later (editing it) also remembers it for that shop.
 - Scanning a receipt that is already added (not deleted) shows "This receipt is already added" with Open
-  (edit that expense) instead of Save.
+  (edit that expense) and saves nothing.
 - Refunds, proformas, training receipts and copies are refused with a reason; so is any other QR code.
 - Backups include the receipt reference and the remembered shops (format 4; formats 1–3 still restore).
 - Later: read the shop name and items from the receipt into the note.
@@ -144,10 +145,12 @@ and a dashboard, a monthly history and an Excel export give the detail. Recurrin
   - **Scan another receipt** (main button): the camera again; the receipt on screen stays saved.
     No list of the receipts scanned so far (decided 6 Dec).
   - **Edit** opens the expense; **Undo** removes it and opens the camera again.
-  - **×** (top-right corner) closes the app, back to the home screen. Android Back does the same.
+  - Top bar: from the widget, **Open app** (top-left) goes to Home and **×** (top-right) closes the app,
+    back to the home screen (Android Back does the same). From the app's camera button, **Back to app**
+    and × both go back to where the camera was opened (decided 6 Dec).
   - A receipt that is already added saves nothing: the "already added" line, Scan another receipt and Open.
-- Only the widget saves automatically. The camera button in the app keeps the F12 flow (the filled-in Add
-  sheet, then Save).
+- The camera button in the app uses the same success screen (it saves at once too); only the top bar
+  differs. On the web, Scan receipt still opens the filled-in dialog (F12).
 - Opened from a widget, the sheet or camera sits over Home, so closing it shows Home.
 - Widget names follow the phone's language (English, or Serbian Latin), since the launcher can't read
   the app's language setting.
